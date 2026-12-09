@@ -8,6 +8,10 @@ import { defineConfig, loadEnv, type Plugin, type Rollup } from 'vite'
 // icon packs are big (≈28 MB together), and each person needs one interface language, so these are
 // cached the first time they're used instead
 const LAZY_ONLY = /^assets\/(icons|simple-icons|azure|aws|gcp|lucide|locale)-/
+// …and so is each lucide icon the UI kit loads by name (one small file per icon, ~1,500 of them,
+// named after the icon rather than a pack)
+const ONE_LUCIDE_ICON = /\/lucide-react\/dist\/esm\/icons\/[^/]+\.js$/
+const onDemand = (c: Rollup.OutputChunk) => LAZY_ONLY.test(c.fileName) || ONE_LUCIDE_ICON.test(c.facadeModuleId ?? '')
 
 // public files the installed app needs offline, from where it's served
 const PUBLIC_SHELL = ['', 'index.html', 'favicon.svg', 'favicon.ico', 'icons/favicon-32.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png']
@@ -125,7 +129,7 @@ function contentSecurityPolicy(relay: string | null): Plugin {
 /**
  * Writes `sw.js` for the installable app. It precaches the app and its on-demand pieces (diagram
  * layout, Mermaid, dialogs) with their CSS and fonts, so everything opens offline after the first
- * visit. Icon packs are cached the first time they're used.
+ * visit. Icons (the packs, and each lucide icon) are cached the first time they're used.
  */
 function serviceWorker(): Plugin {
   let base = '/'
@@ -147,7 +151,7 @@ function serviceWorker(): Plugin {
       const account = (c: Rollup.OutputChunk) =>
         c.name === 'account' || c.name === 'copilot' || !!c.facadeModuleId?.match(/\/(account|copilot)\.html$|\/src\/(account|copilot)\//)
       chunks.filter((c) => c.isEntry && !account(c)).forEach(visit)
-      chunks.filter((c) => !LAZY_ONLY.test(c.fileName) && !account(c)).forEach(visit)
+      chunks.filter((c) => !onDemand(c) && !account(c)).forEach(visit)
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'))
       files.filter((f) => f.endsWith('.woff2')).forEach((f) => shell.add(f))
       const at = (f: string) => `${base}${f}`
