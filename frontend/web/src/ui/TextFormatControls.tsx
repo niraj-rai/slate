@@ -1,0 +1,231 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Bold, Italic, Strikethrough, Underline } from "lucide-react";
+import type { XElement } from "../types";
+import {
+  FONT_SIZES,
+  TEXT_FLAGS,
+  flagOn,
+  textColorOf,
+  type TextFlag,
+} from "../lib/textFormat";
+import { setFontSize, setTextColor, toggleTextFlag } from "../lib/textActions";
+import { useT, type TKey } from "../i18n";
+
+const FLAG_ICON: Record<TextFlag, React.ElementType> = {
+  bold: Bold,
+  italic: Italic,
+  underline: Underline,
+  strikethrough: Strikethrough,
+};
+const FLAG_LABEL: Record<TextFlag, TKey> = {
+  bold: "style.bold",
+  italic: "style.italic",
+  underline: "style.underline",
+  strikethrough: "style.strikethrough",
+};
+const FLAG_KEYS: Record<TextFlag, string> = {
+  bold: "⌘B",
+  italic: "⌘I",
+  underline: "⌘U",
+  strikethrough: "⌘⇧X",
+};
+const ARIA_KEYS: Record<TextFlag, string> = {
+  bold: "Meta+B Control+B",
+  italic: "Meta+I Control+I",
+  underline: "Meta+U Control+U",
+  strikethrough: "Meta+Shift+X Control+Shift+X",
+};
+
+/** Bold, italic, underline and strikethrough toggles. */
+export function FormatToggles({
+  els,
+  size = 15,
+}: {
+  els: XElement[];
+  size?: number;
+}) {
+  const t = useT();
+  return (
+    <>
+      {TEXT_FLAGS.map((flag) => {
+        const Icon = FLAG_ICON[flag];
+        const on = flagOn(els, flag);
+        return (
+          <button
+            key={flag}
+            type="button"
+            className={on ? "active" : ""}
+            aria-pressed={on}
+            aria-label={t(FLAG_LABEL[flag])}
+            title={`${t(FLAG_LABEL[flag])} (${FLAG_KEYS[flag]})`}
+            aria-keyshortcuts={ARIA_KEYS[flag]}
+            data-format={flag}
+            onClick={() => toggleTextFlag(flag, els)}
+          >
+            <Icon size={size} strokeWidth={flag === "bold" ? 2.75 : 2} />
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+/** Font size as a short list of sizes; a size set some other way is listed too, so the box always shows it. */
+export function FontSizeSelect({
+  els,
+  className,
+}: {
+  els: XElement[];
+  className?: string;
+}) {
+  const t = useT();
+  const sizes = new Set(els.map((e) => e.fontSize));
+  const value = sizes.size === 1 ? [...sizes][0] : "";
+  const options = [
+    ...new Set([...FONT_SIZES, ...(typeof value === "number" ? [value] : [])]),
+  ].sort((a, b) => a - b);
+  return (
+    <select
+      className={className}
+      aria-label={t("style.fontSize")}
+      title={t("style.fontSize")}
+      value={value}
+      onChange={(e) => setFontSize(Number(e.target.value), els)}
+      data-testid="font-size"
+    >
+      {value === "" && <option value="">{t("style.mixed")}</option>}
+      {options.map((n) => (
+        <option key={n} value={n}>
+          {n}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** Text colour: a button showing the colour, opening a small palette of swatches below it. */
+export function TextColorButton({
+  els,
+  colors,
+}: {
+  els: XElement[];
+  colors: string[];
+}) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const current = els.length ? textColorOf(els[0]) : colors[0];
+  const same = els.every((e) => textColorOf(e) === current);
+
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) btn.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    pop.current
+      ?.querySelector<HTMLElement>('button[aria-pressed="true"], button')
+      ?.focus();
+    const away = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (!pop.current?.contains(target) && !btn.current?.contains(target))
+        close(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      close(true);
+    };
+    window.addEventListener("pointerdown", away, true);
+    window.addEventListener("keydown", key, true);
+    return () => {
+      window.removeEventListener("pointerdown", away, true);
+      window.removeEventListener("keydown", key, true);
+    };
+  }, [open]);
+
+  const toggle = () => {
+    if (open) return close(false);
+    // the palette is placed by the window, outside the toolbar, which scrolls sideways on phones and would clip it
+    const r = btn.current!.getBoundingClientRect();
+    setPos({
+      left: Math.max(8, Math.min(r.left, window.innerWidth - 220)),
+      top: r.bottom + 6,
+    });
+    setOpen(true);
+  };
+
+  return (
+    <>
+      <button
+        ref={btn}
+        type="button"
+        className="qt-text-color"
+        aria-label={t("canvas.textColor")}
+        title={t("canvas.textColor")}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        data-testid="text-color"
+        onClick={toggle}
+      >
+        <span aria-hidden="true">A</span>
+        <span
+          className="qt-color-bar"
+          aria-hidden="true"
+          style={{
+            background: same
+              ? current
+              : "linear-gradient(90deg, #e03131, #2f9e44, #1971c2)",
+          }}
+        />
+      </button>
+      {open &&
+        pos &&
+        createPortal(
+          <div
+            ref={pop}
+            id={id}
+            role="group"
+            aria-label={t("canvas.textColor")}
+            className="qt-color-pop island"
+            style={{ left: pos.left, top: pos.top }}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {colors.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className={`swatch ${same && current === c ? "active" : ""}`}
+                style={{ background: c }}
+                aria-label={t("canvas.textColorValue", { color: c })}
+                title={c}
+                aria-pressed={same && current === c}
+                onClick={() => {
+                  setTextColor(c, els);
+                  close(true);
+                }}
+              />
+            ))}
+            <label className="swatch custom" title={t("style.customColor")}>
+              <input
+                type="color"
+                aria-label={t("style.customColor")}
+                value={
+                  current.startsWith("#") && current.length === 7
+                    ? current
+                    : "#000000"
+                }
+                onChange={(e) => setTextColor(e.target.value, els)}
+              />
+            </label>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}

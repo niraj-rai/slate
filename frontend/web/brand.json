@@ -1,0 +1,7 @@
+{
+  "name": "Slate",
+  "title": "Slate",
+  "description": "A local-first whiteboard for diagrams, sketches and architecture, with diagrams as code and Claude built in.",
+  "themeColor": "#1e293b",
+  "backgroundColor": "#f8fafc"
+}

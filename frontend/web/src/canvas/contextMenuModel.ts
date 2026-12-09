@@ -1,0 +1,44 @@
+import type { Store } from '../store/store';
+import type { TKey } from '../i18n';
+
+/**
+ * What the canvas context menu shows. Every entry is a command from the actions registry
+ * (src/actions/registry.ts), so the menu runs exactly what the shortcuts and the palette run.
+ */
+export type MenuEntry =
+  | { kind: 'action'; id: string; checked?: boolean }
+  | { kind: 'separator' }
+  | { kind: 'submenu'; label: TKey; items: MenuEntry[] };
+
+export type MenuTarget = 'selection' | 'canvas';
+
+const act = (id: string, checked?: boolean): MenuEntry => (checked === undefined ? { kind: 'action', id } : { kind: 'action', id, checked });
+const sep: MenuEntry = { kind: 'separator' };
+
+export function buildContextMenu(target: MenuTarget, s: Pick<Store, 'elements' | 'selectedIds' | 'grid' | 'snap' | 'viewOnly'>): MenuEntry[] {
+  if (target === 'canvas' || !s.selectedIds.length) {
+    const entries: MenuEntry[] = [];
+    if (!s.viewOnly) entries.push(act('paste'));
+    entries.push(act('selectAll'), sep, act('grid', s.grid), act('snap', s.snap), sep, act('zoomIn'), act('zoomOut'), act('zoomReset'), act('zoomFit'));
+    return entries;
+  }
+  const selected = s.elements.filter((e) => s.selectedIds.includes(e.id));
+  const n = selected.length;
+  const allLocked = n > 0 && selected.every((e) => e.locked);
+  const grouped = selected.some((e) => e.groupIds.length > 0);
+  if (s.viewOnly) return [act('copy'), sep, act('zoomSelection')];
+
+  const entries: MenuEntry[] = [act('cut'), act('copy'), act('paste'), act('duplicate'), act('delete'), sep];
+  if (n === 1) entries.push(act('editText'), sep);
+  entries.push(act('bringForward'), act('bringToFront'), act('sendBackward'), act('sendToBack'), sep);
+  if (n > 1) entries.push(act('group'));
+  if (grouped) entries.push(act('ungroup'));
+  entries.push(act('lock', allLocked));
+  if (n > 1) {
+    const align: MenuEntry[] = ['left', 'hcenter', 'right', 'top', 'vcenter', 'bottom'].map((m) => act(`align.${m}`));
+    if (n > 2) align.push(sep, act('distribute.h'), act('distribute.v'));
+    entries.push({ kind: 'submenu', label: 'canvas.menuAlign', items: align });
+  }
+  entries.push(sep, act('zoomSelection'));
+  return entries;
+}

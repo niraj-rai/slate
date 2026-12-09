@@ -1,0 +1,136 @@
+import { nanoid } from 'nanoid';
+import type { ElementType, Point, StyleDefaults, XElement } from '../types';
+import { DEFAULT_STYLE } from './constants';
+import { measureText } from './text';
+import { separateCopies } from '../dsl/diagrams';
+
+export const newId = () => nanoid(10);
+export const randomSeed = () => Math.floor(Math.random() * 2 ** 31);
+
+export function createElement(
+  type: ElementType,
+  props: Partial<XElement> = {},
+  style: StyleDefaults = DEFAULT_STYLE,
+): XElement {
+  const isLinear = type === 'arrow' || type === 'line';
+  const base: XElement = {
+    id: newId(),
+    type,
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    angle: 0,
+    strokeColor: style.strokeColor,
+    backgroundColor: type === 'sticky' ? '#fff3bf' : style.backgroundColor,
+    fillStyle: style.fillStyle,
+    strokeWidth: style.strokeWidth,
+    strokeStyle: style.strokeStyle,
+    roughness: style.roughness,
+    opacity: style.opacity,
+    roundness: style.roundness,
+    seed: randomSeed(),
+    version: 1,
+    locked: false,
+    groupIds: [],
+    text: '',
+    fontSize: type === 'sticky' ? 20 : style.fontSize,
+    fontFamily: style.fontFamily,
+    textAlign: type === 'text' ? 'left' : style.textAlign,
+    verticalAlign: 'middle',
+  };
+  if (isLinear) {
+    base.points = [[0, 0]];
+    base.startBinding = null;
+    base.endBinding = null;
+    base.startArrowhead = type === 'arrow' ? style.startArrowhead : 'none';
+    base.endArrowhead = type === 'arrow' ? style.endArrowhead : 'none';
+    base.routing = style.routing;
+  }
+  if (type === 'freedraw') {
+    base.points = [[0, 0]];
+    base.pressures = [];
+  }
+  if (type === 'frame') {
+    base.name = 'Frame';
+    base.strokeColor = '#868e96';
+    base.backgroundColor = 'transparent';
+    base.strokeWidth = 1;
+    base.roughness = 0;
+  }
+  return { ...base, ...props };
+}
+
+/** Returns a new element with the patch applied and the version bumped. */
+export function mutate(el: XElement, patch: Partial<XElement>): XElement {
+  return { ...el, ...patch, version: el.version + 1 };
+}
+
+export function isLinear(el: XElement) {
+  return el.type === 'arrow' || el.type === 'line';
+}
+export function isShape(el: XElement) {
+  return el.type === 'rectangle' || el.type === 'ellipse' || el.type === 'diamond' || el.type === 'cylinder';
+}
+export function isBindable(el: XElement) {
+  return isShape(el) || el.type === 'sticky' || el.type === 'text' || el.type === 'icon' || el.type === 'image' || el.type === 'frame';
+}
+export function hasLabel(el: XElement) {
+  return isShape(el) || el.type === 'sticky' || isLinear(el) || el.type === 'icon';
+}
+
+/** Re-normalises a linear element so its first point is at (0,0), updating x/y/width/height. */
+export function normalizeLinear(_el: XElement, absPoints: Point[]): Partial<XElement> {
+  const [x0, y0] = absPoints[0];
+  const points = absPoints.map(([x, y]) => [x - x0, y - y0] as Point);
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return {
+    x: x0,
+    y: y0,
+    points,
+    width: Math.max(...xs) - Math.min(...xs),
+    height: Math.max(...ys) - Math.min(...ys),
+  };
+}
+
+export function absolutePoints(el: XElement): Point[] {
+  return (el.points ?? [[0, 0]]).map(([px, py]) => [el.x + px, el.y + py]);
+}
+
+export function fitTextElement(el: XElement): XElement {
+  if (el.type !== 'text') return el;
+  const m = measureText(el.text || ' ', el.fontSize, el.fontFamily, el);
+  return { ...el, width: m.width, height: m.height };
+}
+
+export function duplicateElements(els: XElement[], offset = 20): XElement[] {
+  const idMap = new Map<string, string>();
+  const groupMap = new Map<string, string>();
+  els.forEach((e) => idMap.set(e.id, newId()));
+  const copies = els.map((e) => {
+    const copy: XElement = {
+      ...structuredClone(e),
+      id: idMap.get(e.id)!,
+      x: e.x + offset,
+      y: e.y + offset,
+      seed: randomSeed(),
+      version: 1,
+      groupIds: e.groupIds.map((g) => {
+        if (!groupMap.has(g)) groupMap.set(g, newId());
+        return groupMap.get(g)!;
+      }),
+    };
+    if (copy.startBinding) copy.startBinding = idMap.has(copy.startBinding.elementId) ? { elementId: idMap.get(copy.startBinding.elementId)! } : null;
+    if (copy.endBinding) copy.endBinding = idMap.has(copy.endBinding.elementId) ? { elementId: idMap.get(copy.endBinding.elementId)! } : null;
+    return copy;
+  });
+  // copies of a diagram are diagrams of their own
+  return separateCopies(copies);
+}
+
+/** Sticky notes are top-aligned unless the user explicitly chose middle (older boards stored 'middle' by default). */
+export function effectiveVAlign(el: XElement): 'top' | 'middle' | 'bottom' {
+  if (el.type === 'sticky' && el.verticalAlign === 'middle' && el.meta?.valign !== 'middle') return 'top';
+  return el.verticalAlign ?? 'middle';
+}

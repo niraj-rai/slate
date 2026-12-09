@@ -1,0 +1,42 @@
+/** The AI providers page (/account/ai): which provider answers Copilot, and with whose key. */
+export default {
+  'aiSettings.menu': 'AI providers',
+  'aiSettings.title': 'AI providers',
+  'aiSettings.intro': 'Which AI provider answers Copilot, and with whose key. Copilot uses your own key first, then the board’s workspace’s, then the organisation’s.',
+  'aiSettings.loading': 'Loading…',
+  'aiSettings.failed': 'The AI settings couldn’t be loaded. Try again in a moment.',
+  'aiSettings.deploymentFallback': 'With none of these set, Copilot answers on this server’s own model.',
+  'aiSettings.noneAnswers': 'Nothing answers Copilot here yet: set a provider below.',
+
+  'aiSettings.mineTitle': 'Your own key',
+  'aiSettings.mineIntro': 'Used for you before anything else. Kept encrypted on the server and never shown again, only its last four characters.',
+  'aiSettings.mineNotAllowed': 'Your organisation doesn’t allow keys of your own. Its administrators can turn them on.',
+
+  'aiSettings.orgTitle': 'Organisation',
+  'aiSettings.orgIntro': 'Copilot answers on this for everyone in the organisation without a key of their own or a workspace provider.',
+  'aiSettings.orgAnswers': 'Copilot answers on {provider} for this organisation.',
+  'aiSettings.orgNone': 'The organisation has no provider of its own.',
+  'aiSettings.allowUserKeys': 'Let people use a key of their own',
+  'aiSettings.allowUserKeysHint': 'Their key is used for them before the workspace’s or the organisation’s, and they pay for what they use.',
+
+  'aiSettings.workspacesTitle': 'Workspaces',
+  'aiSettings.workspacesIntro': 'A workspace you manage can have a provider of its own, used for its boards.',
+
+  'aiSettings.provider': 'Provider',
+  'aiSettings.endpoint': 'Endpoint',
+  'aiSettings.endpointHint': 'The address of an OpenAI-compatible API, such as http://ollama:11434/v1.',
+  'aiSettings.model': 'Model',
+  'aiSettings.modelDefault': 'Default: {model}',
+  'aiSettings.key': 'API key',
+  'aiSettings.keyKept': 'A key ending {last4} is kept. Leave this empty to keep it.',
+  'aiSettings.keyOptional': 'Optional for this endpoint.',
+  'aiSettings.notSet': 'Not set',
+  'aiSettings.current': '{provider}, key ending {last4}',
+  'aiSettings.currentNoKey': '{provider}, no key',
+  'aiSettings.save': 'Save',
+  'aiSettings.remove': 'Remove',
+  'aiSettings.saved': 'Saved.',
+  'aiSettings.removed': 'Removed.',
+  'aiSettings.modelsTitle': 'Models people may choose in Copilot',
+  'aiSettings.modelsHint': 'Model ids separated by commas; an id ending * takes every model it starts. Empty offers every model the provider lists.',
+} satisfies Record<string, string>;

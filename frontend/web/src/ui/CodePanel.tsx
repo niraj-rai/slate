@@ -1,0 +1,267 @@
+import { PanelResizer } from './PanelResizer';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Play, Plus, X, BookOpen, AlignLeft, FilePlus2 } from 'lucide-react';
+import { useStore } from '../store/store';
+import type { ParseError } from '../dsl/parser';
+import { SAMPLE_CODE, type SampleKey } from '../dsl/samples';
+import { applyCode } from '../dsl/apply';
+import { diagramCode, diagramIds, LEGACY, selectedDiagram } from '../dsl/diagrams';
+import { isMermaid } from '../dsl/mermaid-detect';
+import { REFERENCE } from '../dsl/reference';
+import type { EditorHandle } from './code/CodeEditor';
+import { useT, type TKey } from '../i18n';
+import { LoadingRegion, SkeletonLines } from './Skeleton';
+
+// the editor (CodeMirror) loads with the panel, not with the app
+const CodeEditor = lazy(() => import('./code/CodeEditor'));
+
+/** The editor's box while CodeMirror downloads: a gutter and ragged lines of code. */
+function CodeEditorSkeleton() {
+  const t = useT();
+  return (
+    <LoadingRegion busy label={t('loading.codeEditor')} className="code-editor code-skeleton">
+      <span className="code-skeleton-gutter">
+        <SkeletonLines widths={['100%', '100%', '100%', '100%', '100%', '100%']} />
+      </span>
+      <span className="code-skeleton-lines">
+        <SkeletonLines widths={['38%', '72%', '64%', '20%', '81%', '55%']} />
+      </span>
+    </LoadingRegion>
+  );
+}
+
+const PLACEHOLDER_EXAMPLE = 'User > API > Database';
+const PLACEHOLDER_MERMAID = 'flowchart LR\n  A --> B';
+
+const SAMPLES: [SampleKey, TKey][] = [
+  ['architecture', 'code.sampleArchitecture'],
+  ['flowchart', 'code.sampleFlowchart'],
+  ['sequence', 'code.sampleSequence'],
+  ['erd', 'code.sampleErd'],
+  ['swimlane', 'code.sampleSwimlane'],
+  ['crossFunctional', 'code.sampleCrossFunctional'],
+  ['aws', 'code.sampleAws'],
+  ['azure', 'code.sampleAzure'],
+  ['gcp', 'code.sampleGcp'],
+  ['mermaidFlow', 'code.sampleMermaidFlow'],
+  ['mermaidSequence', 'code.sampleMermaidSequence'],
+  ['mermaidClass', 'code.sampleMermaidClass'],
+  ['mermaidState', 'code.sampleMermaidState'],
+];
+
+/**
+ * Which diagram the panel opens on: the selected one, else the one it was on, else the board's only
+ * diagram. null: the board's own code (an older board's diagram, or a board with none yet).
+ * 'new': a new diagram.
+ */
+function pickDiagram(): string | null | 'new' {
+  const s = useStore.getState();
+  const sel = selectedDiagram(s.elements, s.selectedIds);
+  if (sel) return sel === LEGACY ? null : sel;
+  const ids = diagramIds(s.elements);
+  if (s.codeDiagram && ids.includes(s.codeDiagram)) return s.codeDiagram;
+  if (ids.length === 1 && ids[0] !== LEGACY) return ids[0];
+  return !ids.length || ids.includes(LEGACY) ? null : 'new';
+}
+
+export function CodePanel() {
+  const t = useT();
+  const code = useStore((s) => s.code);
+  const target = useStore((s) => s.codeDiagram);
+  // the diagram's code as it is on the board (changes with undo, Copilot, others in a live session)
+  const stored = useStore((s) => (s.codeDiagram ? diagramCode(s.elements, s.codeDiagram, s.code) : undefined));
+  const set = useStore((s) => s.set);
+  const boardId = useStore((s) => s.boardId);
+  // the text on a diagram of its own, or for a new one; otherwise the text is the board's `code`
+  const [draft, setDraft] = useState('');
+  const [fresh, setFresh] = useState(false);
+  const own = !!target || fresh;
+  const text = own ? draft : code;
+  const textRef = useRef(text);
+  textRef.current = text;
+  const setText = (c: string) => (own ? setDraft(c) : set({ code: c }));
+  // the text as last loaded or drawn: Auto doesn't draw it again
+  const loaded = useRef(text);
+  const [errors, setErrors] = useState<ParseError[]>([]);
+  const [auto, setAuto] = useState(true);
+  const [sketch, setSketch] = useState(() => useStore.getState().style.roughness > 0);
+  const [note, setNote] = useState<string | undefined>();
+  const [showRef, setShowRef] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const lastSketch = useRef(sketch);
+  // a copy just inserted is selected, but the panel stays on the diagram it was on
+  const inserting = useRef(false);
+  const editor = useRef<EditorHandle>(null);
+  // Auto waits while the code has errors, so half-typed lines aren't drawn
+  const hasErrors = useRef(false);
+  const autoRef = useRef(auto);
+  autoRef.current = auto;
+  const onErrors = (e: boolean) => {
+    const fixed = hasErrors.current && !e;
+    hasErrors.current = e;
+    if (fixed && autoRef.current) void run('replace');
+  };
+
+  /** Puts the panel on a diagram (null: the board's own code; 'new': a new diagram, starting from `start`). */
+  const open = (d: string | null | 'new', start = '') => {
+    const s = useStore.getState();
+    setErrors([]);
+    setNote(undefined);
+    if (d === 'new') {
+      setFresh(true);
+      setDraft(start);
+      loaded.current = '';
+      s.set({ codeDiagram: null });
+      return;
+    }
+    setFresh(false);
+    const c = d ? diagramCode(s.elements, d, s.code) : undefined;
+    if (d && c !== undefined) {
+      setDraft(c);
+      loaded.current = c;
+      s.set({ codeDiagram: d });
+    } else {
+      loaded.current = s.code;
+      s.set({ codeDiagram: null });
+    }
+  };
+
+  // one run at a time, each reading the panel as it is when it starts: applying by hand while Auto
+  // is about to apply too would otherwise draw a new diagram twice
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const freshRef = useRef(fresh);
+  freshRef.current = fresh;
+  const sketchRef = useRef(sketch);
+  sketchRef.current = sketch;
+  const draw = async (mode: 'replace' | 'insert') => {
+    const s = useStore.getState();
+    const drawn = textRef.current;
+    // the board's own code redraws an older board's diagram, if it has one
+    const into = s.codeDiagram ?? (!freshRef.current && diagramIds(s.elements).includes(LEGACY) ? LEGACY : null);
+    inserting.current = mode === 'insert';
+    try {
+      const res = await applyCode(drawn, sketchRef.current, mode, into);
+      setErrors(res.errors);
+      setNote(res.note);
+      // from now on the panel edits the diagram it drew
+      if (mode === 'replace' && res.diagram) {
+        freshRef.current = false;
+        setFresh(false);
+        // keeping what was typed while it drew, which Auto then draws in turn
+        setDraft(textRef.current);
+        loaded.current = drawn;
+        useStore.getState().set({ codeDiagram: res.diagram });
+      }
+    } finally {
+      inserting.current = false;
+    }
+  };
+  const run = (mode: 'replace' | 'insert' = 'replace') => {
+    setBusy(true);
+    const next = queue.current.then(() => draw(mode)).catch((e: unknown) => console.error(e));
+    queue.current = next;
+    // busy until the last queued run is done
+    return next.then(() => {
+      if (queue.current === next) setBusy(false);
+    });
+  };
+
+  // opens on the selected diagram, and again when another board opens
+  useEffect(() => {
+    open(pickDiagram());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boardId]);
+
+  // selecting a diagram on the board puts the panel on it
+  useEffect(
+    () =>
+      useStore.subscribe((s, prev) => {
+        if (s.selectedIds === prev.selectedIds || inserting.current) return;
+        const d = selectedDiagram(s.elements, s.selectedIds);
+        if (!d) return;
+        if (d === LEGACY ? s.codeDiagram !== null || fresh : d !== s.codeDiagram) open(d === LEGACY ? null : d);
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fresh],
+  );
+
+  // the diagram's code changed on the board (undo, Copilot, someone else): show it
+  useEffect(() => {
+    if (stored === undefined || stored === loaded.current) return;
+    setDraft(stored);
+    loaded.current = stored;
+  }, [stored]);
+
+  // auto-apply on change (debounced); text that was just loaded or drawn isn't drawn again
+  useEffect(() => {
+    const restyled = lastSketch.current !== sketch;
+    lastSketch.current = sketch;
+    if (!auto || (!restyled && text === loaded.current)) return;
+    const t = setTimeout(() => !hasErrors.current && run('replace'), 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, auto, sketch]);
+
+  return (
+    <aside className="side-panel island code-panel">
+      <PanelResizer />
+      <header>
+        <strong>{t('code.title')}</strong>
+        {isMermaid(text) && <span className="badge">Mermaid</span>}
+        <div className="spacer" />
+        <button className="icon-btn ghost" title={t('code.formatTip', { key: '⇧⌥F' })} aria-label={t('code.format')} onClick={() => editor.current?.format()}>
+          <AlignLeft size={16} />
+        </button>
+        <button className="icon-btn ghost" title={t('code.syntaxReference')} onClick={() => setShowRef(!showRef)}>
+          <BookOpen size={16} />
+        </button>
+        <button className="icon-btn ghost" onClick={() => set({ panel: null })} title={t('common.close')} aria-label={t('common.close')}>
+          <X size={16} />
+        </button>
+      </header>
+      <div className="code-toolbar">
+        <select
+          aria-label={t('code.samples')}
+          value=""
+          onChange={(e) => {
+            const k = e.target.value as SampleKey;
+            if (!k) return;
+            // the board's own code is replaced, as before; on a diagram of its own, a template starts a new one
+            if (own) open('new', SAMPLE_CODE[k]);
+            else if (!code.trim() || confirm(t('code.replaceConfirm'))) set({ code: SAMPLE_CODE[k] });
+          }}
+        >
+          <option value="">{t('code.samples')}</option>
+          {SAMPLES.map(([k, label]) => (
+            <option key={k} value={k}>
+              {t(label)}
+            </option>
+          ))}
+        </select>
+        <label className="check">
+          <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> {t('code.auto')}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={sketch} onChange={(e) => setSketch(e.target.checked)} /> {t('code.sketchy')}
+        </label>
+      </div>
+      {showRef && <pre className="code-ref">{REFERENCE}</pre>}
+      <Suspense fallback={<CodeEditorSkeleton />}>
+        <CodeEditor ref={editor} code={text} onChange={setText} onRun={() => void run('replace')} extraErrors={errors} onErrors={onErrors} placeholder={t('code.placeholder', { example: PLACEHOLDER_EXAMPLE, mermaid: PLACEHOLDER_MERMAID })} />
+      </Suspense>
+      {note && !errors.length && <div className="code-note">{note}</div>}
+      <footer>
+        <button className="pill primary" disabled={busy} onClick={() => run('replace')} title={t('code.applyTip', { key: '⌘Enter' })}>
+          <Play size={14} /> {t('common.apply')}
+        </button>
+        <button className="pill" disabled={busy} onClick={() => run('insert')} title={t('code.insertCopyTip')}>
+          <Plus size={14} /> {t('code.insertCopy')}
+        </button>
+        <button className="pill" disabled={busy} aria-pressed={fresh} onClick={() => open('new')} title={t('code.newDiagramTip')}>
+          <FilePlus2 size={14} /> {t('code.newDiagram')}
+        </button>
+      </footer>
+      <p className="hint">{t('code.hint')}</p>
+    </aside>
+  );
+}

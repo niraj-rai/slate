@@ -1,0 +1,33 @@
+/*
+ * The Copilot frame's styles: Tailwind and the platform's design tokens, as on the account pages.
+ * Loads only in copilot.html, a frame the editor lays over the board, so none of it reaches the
+ * editor's own CSS (src/platform/copilotBridge.ts).
+ */
+@import 'tailwindcss';
+@import '@slate/ui/src/tokens/theme.css';
+
+@source '../../node_modules/@slate/ui/src';
+
+/* The frame is see-through: only the panel is drawn, over the board. */
+html,
+body {
+  background: transparent;
+}
+
+/*
+ * The editor sizes and places the frame for each of the panel's shapes (docked beside the board,
+ * floating in a corner), so the panel fills it rather than placing itself in a viewport that is
+ * only as big as the frame. Expanded fills the page, frame and all, and keeps its own layout.
+ */
+[data-mode='docked'],
+[data-mode='floating'] {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+}
+
+/* Over the board, nothing shows through a frame's backdrop, so floating is solid rather than glass. */
+[data-mode='floating'] {
+  background: var(--popover) !important;
+}

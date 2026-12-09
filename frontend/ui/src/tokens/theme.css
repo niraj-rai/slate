@@ -1,0 +1,1736 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   @slate/ui — design tokens (Tailwind v4)
+
+   This file defines *which* CSS variables exist and maps them onto Tailwind
+   utility classes via `@theme inline`. It also ships default (fallback)
+   values equal to Deep Petrol, the platform default and the company's own
+   brand, so consumers get a correctly-themed
+   first paint even before `ThemeProvider` runs. `ThemeProvider` overrides
+   these same variable names at runtime via `applyBrand()` when a different
+   `BrandConfig` is supplied — no Tailwind utility class ever needs to change
+   when the brand swaps, because everything is indirected through these vars.
+
+   Do not hardcode brand colors anywhere else — add/edit a BrandConfig in
+   `tokens/brands/` instead.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@import 'tw-animate-css';
+
+/* The faces every BrandConfig names. Fontsource publishes them under exactly
+   the family names `--font-family-sans`/`--font-family-mono` already declared
+   below ('Geist Variable', 'Geist Mono Variable'), self-hosted and subsetted,
+   so no request leaves the origin and no brand file changes. Without these two
+   imports the stack silently falls through to system-ui and every product
+   renders in San Francisco / Segoe / Roboto instead of its own typeface. */
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+/* The wordmark face, for the brand lockup only.
+
+   Inter, because Geist squares the dot on the i and the Slate symbol
+   carries a round dot at its centre — the lockup was asking a square to
+   answer a circle. The website sets its wordmark in Inter for the same
+   reason.
+
+   Subsetted rather than imported whole: printable ASCII with both axes
+   instanced away — 7.7 kB, against 29.4 kB for a full Geist latin face.
+
+   ASCII rather than only the glyphs in "Slate" (which would be 3.5 kB)
+   because branding is white-label. A deployment sets its own brandName, and
+   a tighter subset would fall back per glyph to Geist and render a
+   customer's name in two typefaces at once.
+
+   Both axes are pinned, not just weight. Inter also carries an optical size
+   axis, and with font-optical-sizing on by default the letterforms would
+   shift between the md and lg lockups. A wordmark should draw the same
+   everywhere, so opsz is fixed at 20 — between the 18px subheading and the
+   24px title the lockup renders at.
+
+   To regenerate from an Inter variable latin woff2:
+
+     python3 -c "from fontTools.ttLib import TTFont; from fontTools.varLib \
+       import instancer; f=TTFont('inter-latin.woff2'); \
+       instancer.instantiateVariableFont(f,{'wght':800},inplace=True); \
+       f.flavor=None; f.save('inter-800.ttf')"
+     pyftsubset inter-800.ttf --output-file=slate-wordmark.woff2 \
+       --flavor=woff2 --unicodes="U+0020-007E" --layout-features=kern \
+       --no-hinting
+
+   The 600 instance is the official the product site lockup's weight (the
+   lowercase "slate" in ProductLockup and Logo); 800 stays for the letter
+   tile and anything that asked for it. Same commands with {'wght':600,
+   'opsz':20} and slate-wordmark-600.woff2 — 7.7 kB, the same 101 glyphs. */
+@font-face {
+    font-family: 'Slate Wordmark';
+    src: url('../fonts/slate-wordmark.woff2') format('woff2');
+    font-weight: 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Slate Wordmark';
+    src: url('../fonts/slate-wordmark-600.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Glass as an opt-in surface mode, orthogonal to light and dark. Inert until
+   something sets `data-surface="glass"` — see SurfaceModeProvider. */
+@import './surfaces.css';
+
+/* Dark mode via .dark class on <html> (shadcn convention) */
+@custom-variant dark (&:is(.dark *));
+
+/* Expose CSS vars as Tailwind utility classes */
+@theme inline {
+    --shadow-elev-sm: var(--elev-sm);
+    --shadow-elev-md: var(--elev-md);
+    --shadow-elev-lg: var(--elev-lg);
+    /* ── shadcn standard tokens ─────────────────────────────── */
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent-pressed: var(--accent-pressed);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-border-strong: var(--border-strong);
+    --color-ring: var(--ring);
+    --color-brand-accent: var(--brand-accent);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+    --color-mark: var(--mark);
+    --color-mark-accent: var(--mark-accent);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    /* ── finance/enterprise semantic extensions ─────────────── */
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-warning-ink: var(--warning-ink);
+    --color-info: var(--info);
+    --color-scrim: var(--scrim);
+
+    /* ── named chart palette ─────────────────────────────────── */
+    --color-chart-inflow: var(--primary);
+    --color-chart-outflow: var(--destructive);
+
+    /* ── annotation palette ──────────────────────────────────────
+       For what a person wrote on top of a picture — a note on a canvas, a
+       highlight on a document — where the colour is the author's choice and
+       carries their meaning rather than the system's.
+
+       Deliberately not the semantic colours. `--warning` means the software
+       has something to warn about; a yellow note means a person wanted this
+       one to stand out, and the two drifting into one another is how a canvas
+       ends up looking alarming because somebody liked yellow.
+
+       A surface and a border per colour, and no foreground: each tint is pale
+       in light and deep in dark, so the ordinary ink reads on all of them.
+       Named rather than free, because a hex code cannot follow the reader's
+       theme and a palette anybody can extend is a palette that stops meaning
+       anything. */
+    --color-note-yellow: var(--note-yellow);
+    --color-note-yellow-edge: var(--note-yellow-edge);
+    --color-note-amber: var(--note-amber);
+    --color-note-amber-edge: var(--note-amber-edge);
+    --color-note-rose: var(--note-rose);
+    --color-note-rose-edge: var(--note-rose-edge);
+    --color-note-green: var(--note-green);
+    --color-note-green-edge: var(--note-green-edge);
+    --color-note-blue: var(--note-blue);
+    --color-note-blue-edge: var(--note-blue-edge);
+    --color-note-violet: var(--note-violet);
+    --color-note-violet-edge: var(--note-violet-edge);
+    --color-note-slate: var(--note-slate);
+    --color-note-slate-edge: var(--note-slate-edge);
+
+    /* ── radius scale ────────────────────────────────────────── */
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+
+    /* ── elevation ───────────────────────────────────────────────
+       Tailwind's own shadow scale, repointed at tokens this file owns. Every
+       existing `shadow-sm`/`shadow-lg` in every component keeps working and
+       starts being theme-aware: the light ramp is tinted with --foreground so
+       it belongs to the brand rather than being neutral black, and the dark
+       ramp is re-authored at much higher opacity, because a 10%-black shadow
+       over a near-black ground is not a shadow at all. */
+    --shadow-2xs: var(--elevation-2xs);
+    --shadow-xs: var(--elevation-xs);
+    --shadow-sm: var(--elevation-sm);
+    --shadow: var(--elevation-sm);
+    --shadow-md: var(--elevation-md);
+    --shadow-lg: var(--elevation-lg);
+    --shadow-xl: var(--elevation-xl);
+    --shadow-2xl: var(--elevation-2xl);
+
+    /* ── type scale ──────────────────────────────────────────────
+       Eight roles, named for what the text *is* rather than how big it is, so
+       the scale can be retuned in one place. Each binds a size to a line
+       height and a tracking — the three decisions that have to agree — while
+       leaving weight to the call site.
+
+       Tailwind's own text-xs…text-9xl are untouched and still work; these sit
+       alongside them. `caption` is the floor: 11px, deliberately, because the
+       thing this replaces had reached 9px.
+
+       Sizes multiply through --type-scale so a brand can size a whole product
+       up or down the way it already sizes radius — see BrandConfig.typeScale. */
+    --text-caption: calc(0.6875rem * var(--type-scale, 1));
+    --text-caption--line-height: 1.45;
+    --text-caption--letter-spacing: 0.01em;
+    --text-label: calc(0.75rem * var(--type-scale, 1));
+    --text-label--line-height: 1.4;
+    --text-label--letter-spacing: 0.005em;
+    --text-body-sm: calc(0.875rem * var(--type-scale, 1));
+    --text-body-sm--line-height: 1.55;
+    --text-body-sm--letter-spacing: 0em;
+    --text-body: calc(1rem * var(--type-scale, 1));
+    --text-body--line-height: 1.6;
+    --text-body--letter-spacing: 0em;
+    --text-subheading: calc(1.125rem * var(--type-scale, 1));
+    --text-subheading--line-height: 1.45;
+    --text-subheading--letter-spacing: -0.006em;
+    --text-heading: calc(1.25rem * var(--type-scale, 1));
+    --text-heading--line-height: 1.35;
+    --text-heading--letter-spacing: -0.012em;
+    --text-title: calc(1.5rem * var(--type-scale, 1));
+    --text-title--line-height: 1.25;
+    --text-title--letter-spacing: -0.018em;
+    --text-display: calc(2.25rem * var(--type-scale, 1));
+    --text-display--line-height: 1.1;
+    --text-display--letter-spacing: -0.026em;
+
+    /* ── font families ───────────────────────────────────────── */
+    --font-sans: var(--font-family-sans);
+    --font-mono: var(--font-family-mono);
+    --font-wordmark: var(--font-family-wordmark);
+}
+
+/* ── Default (fallback) theme — Deep Petrol, light ────────── */
+:root {
+    /* The Slate mark (SlateMark). Petrol in every product: the group's
+       mark does not repoint with a product's brand the way --primary does, so
+       these are tokens of their own and never part of a BrandConfig. The dot
+       is the one fixed warm signal in the identity. */
+    --mark: oklch(0.446 0.078 220);
+    --mark-accent: oklch(0.688 0.177 49);
+    /* One shape for every theme. A brand varies hue, motion and type scale —
+       not silhouette, because panels that change shape when someone picks a
+       different palette read as a different product rather than the same one
+       repainted. 0.375rem is the company's own 6px corner. */
+    --radius: 0.375rem;
+    --type-scale: 1;
+
+    /* Focus, sized once. See the `:focus-visible` rule in @layer base. */
+    --focus-ring-width: 2px;
+    --focus-ring-offset: 2px;
+
+    /* Elevation, as the design system draws it (ds.css `--elev-*`): drawn
+       from the foreground so every brand's shadows are its own ink. */
+    --elev-sm: 0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent),
+        0 4px 12px -8px color-mix(in oklch, var(--foreground) 18%, transparent);
+    --elev-md: 0 2px 4px -1px color-mix(in oklch, var(--foreground) 7%, transparent),
+        0 10px 24px -12px color-mix(in oklch, var(--foreground) 22%, transparent);
+    --elev-lg: 0 4px 8px -2px color-mix(in oklch, var(--foreground) 8%, transparent),
+        0 22px 48px -18px color-mix(in oklch, var(--foreground) 28%, transparent);
+
+    --font-family-sans: 'Geist Variable', system-ui, -apple-system, sans-serif;
+
+    /* Falls through to the UI face, so a console that has not picked up the
+       font file still renders a lockup rather than a system serif. */
+    --font-family-wordmark: 'Slate Wordmark', var(--font-family-sans);
+    --font-family-mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Code', monospace;
+
+    --anim-duration-fast: 150ms;
+    --anim-duration-base: 200ms;
+    --anim-duration-glow: 700ms;
+
+    /* The glow's own curve, and the reason it is not --anim-ease.
+       That one is cubic-bezier(0.16, 1, 0.3, 1) — an expo-out, right for a
+       panel arriving because it covers most of its distance immediately and
+       settles. Applied to a halo's opacity it means full brightness in the
+       first fifty milliseconds: the bloom reads as a flash, which is what
+       everybody noticed. A halo wants a symmetric curve, so it has one. */
+    --anim-ease-glow: cubic-bezier(0.4, 0, 0.2, 1);
+    --anim-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /*
+     * The brand's second note, for decoration only.
+     *
+     * <b>Derived from --primary rather than named, and never a chart slot.</b>
+     * The sign-in lattice, its orbs and the glass wash were all reaching into
+     * the chart ramp for a second colour — and that ramp is data-visualisation
+     * colour: five hues chosen to be told apart from one another, not to belong
+     * together. So the hue a deployment's sign-in screen lit up under the
+     * cursor was whichever one happened to sit at index two. On the lending
+     * brand that is a green; on Electric Lime it is oklch(0.50 0.19 268), which
+     * is why Money's lattice glowed blue on a lime product.
+     *
+     * A lift toward white instead. The node under the cursor should read as
+     * more of the brand, not as a different one — the lattice already separates
+     * its three bands by alpha and radius, so hue was never carrying that work.
+     * A brand that genuinely wants a second hue overrides this variable; it
+     * costs one line and it is then a decision somebody made. Deep Petrol is
+     * one (design system v3): its second note is the mark's own orange, so the
+     * fallback here is that, and applyBrand() writes the lift above for every
+     * brand that does not name one.
+     */
+    --brand-accent: oklch(0.688 0.177 49);
+
+    --background: oklch(0.982 0.003 211);
+    --foreground: oklch(0.254 0.019 239);
+    --card: oklch(1.000 0.000 0);
+    --card-foreground: oklch(0.254 0.019 239);
+    --popover: oklch(1.000 0.000 0);
+    --popover-foreground: oklch(0.254 0.019 239);
+    --primary: oklch(0.450 0.078 220);
+    --primary-foreground: oklch(1.000 0.000 0);
+    --secondary: oklch(0.961 0.004 214);
+    --secondary-foreground: oklch(0.333 0.024 239);
+    --muted: oklch(0.961 0.004 214);
+    --muted-foreground: oklch(0.50 0.019 225);
+    --accent: oklch(0.927 0.007 220);
+    --accent-foreground: oklch(0.254 0.019 239);
+    --destructive: oklch(0.500 0.182 30);
+    --destructive-foreground: oklch(1.000 0.000 0);
+    --border: oklch(0.927 0.007 220);
+    --border-strong: oklch(0.735 0.018 225);
+    --input: oklch(0.640 0.021 226);
+    --ring: oklch(0.544 0.089 218);
+
+    --chart-1: oklch(0.450 0.078 220);
+    --chart-2: oklch(0.62 0.17 49);
+    --chart-3: oklch(0.544 0.170 255);
+    --chart-4: oklch(0.547 0.114 79);
+    --chart-5: oklch(0.561 0.199 285);
+
+    --sidebar: oklch(0.965 0.005 214);
+    --sidebar-foreground: oklch(0.254 0.019 239);
+    --sidebar-primary: oklch(0.450 0.078 220);
+    --sidebar-primary-foreground: oklch(1.000 0.000 0);
+    --sidebar-accent: oklch(0.966 0.011 211);
+    --sidebar-accent-foreground: oklch(0.387 0.066 221);
+    --sidebar-border: oklch(0.927 0.007 220);
+    --sidebar-ring: oklch(0.544 0.089 218);
+
+    --success: oklch(0.498 0.115 155);
+    --success-foreground: oklch(1.000 0.000 0);
+    --warning: oklch(0.532 0.116 67);
+    --warning-foreground: oklch(1.000 0.000 0);
+    --warning-ink: color-mix(in oklch, var(--warning) 60%, var(--foreground));
+    --info: oklch(0.450 0.078 220);
+    /* The dim behind a dialog, sheet or the command menu: the brand's own ink
+       at 40%, so it tints toward the theme instead of toward pure black. */
+    --scrim: color-mix(in oklch, var(--foreground) 40%, transparent);
+
+    /* Paper tints: light enough that the page's own ink reads on them without
+       a foreground of their own, saturated enough to tell apart at the size of
+       a note on a canvas. One lightness and one chroma across the set, so no
+       colour shouts louder than another for reasons nobody chose.
+
+       The edge is much darker than the paper rather than a shade of it: an
+       11% lightness step reads as nothing at a border's width — 1.4:1, under
+       the 1.8 this system asks of a boundary — so the note had a tint and no
+       visible outline at all. */
+    --note-yellow: oklch(0.96 0.06 95);
+    --note-yellow-edge: oklch(0.74 0.13 95);
+    --note-amber: oklch(0.96 0.06 62);
+    --note-amber-edge: oklch(0.74 0.13 62);
+    --note-rose: oklch(0.96 0.045 20);
+    --note-rose-edge: oklch(0.74 0.12 20);
+    --note-green: oklch(0.96 0.05 155);
+    --note-green-edge: oklch(0.74 0.12 155);
+    --note-blue: oklch(0.96 0.045 250);
+    --note-blue-edge: oklch(0.74 0.11 250);
+    --note-violet: oklch(0.96 0.045 300);
+    --note-violet-edge: oklch(0.74 0.11 300);
+    --note-slate: oklch(0.96 0.005 280);
+    --note-slate-edge: oklch(0.74 0.012 280);
+
+    /* Tinted with the ink rather than neutral black, so a panel's shadow
+       belongs to the theme it sits in. */
+    --elevation-2xs: 0 1px 1px color-mix(in oklch, var(--foreground) 5%, transparent);
+    --elevation-xs: 0 1px 2px color-mix(in oklch, var(--foreground) 7%, transparent);
+    --elevation-sm:
+        0 1px 2px color-mix(in oklch, var(--foreground) 7%, transparent),
+        0 4px 10px -6px color-mix(in oklch, var(--foreground) 14%, transparent);
+    --elevation-md:
+        0 2px 4px -1px color-mix(in oklch, var(--foreground) 8%, transparent),
+        0 10px 20px -10px color-mix(in oklch, var(--foreground) 16%, transparent);
+    --elevation-lg:
+        0 4px 8px -2px color-mix(in oklch, var(--foreground) 9%, transparent),
+        0 18px 32px -14px color-mix(in oklch, var(--foreground) 20%, transparent);
+    --elevation-xl:
+        0 8px 16px -4px color-mix(in oklch, var(--foreground) 10%, transparent),
+        0 30px 56px -24px color-mix(in oklch, var(--foreground) 24%, transparent);
+    --elevation-2xl:
+        0 12px 24px -6px color-mix(in oklch, var(--foreground) 12%, transparent),
+        0 48px 80px -32px color-mix(in oklch, var(--foreground) 30%, transparent);
+}
+
+/* ── Default (fallback) theme — Deep Petrol, dark ─────────── */
+/*
+   <b>The palette belongs to the document, not to anything named "dark".</b>
+
+   This was `.dark`, which any element in the tree could match — and one did.
+   React Flow renders its canvas as `<div class="react-flow dark">` when it is
+   told the resolved colour mode, so the canvas re-declared this whole block
+   inside itself: every node, edge and control went back to the built-in brand,
+   discarding the one `applyBrand` had set as inline styles on the root. A
+   studio on Electric Lime drew a purple trigger and there was nothing in the
+   component to explain it.
+
+   `:root.dark` is still one class of specificity above the base `:root`, and
+   still below the inline styles a brand writes, so the cascade is unchanged
+   for everything that was already correct. Tailwind's own `dark:` variants are
+   unaffected: they match an ancestor with the class, which inside a dark canvas
+   is what they should do.
+*/
+:root.dark {
+    --mark: oklch(0.849 0.057 210);
+    --mark-accent: oklch(0.688 0.177 49);
+    --elev-sm: 0 1px 2px oklch(0 0 0 / 0.5), 0 4px 12px -8px oklch(0 0 0 / 0.7);
+    --elev-md: 0 2px 4px -1px oklch(0 0 0 / 0.55), 0 10px 24px -12px oklch(0 0 0 / 0.75);
+    --elev-lg: 0 4px 8px -2px oklch(0 0 0 / 0.6), 0 22px 48px -18px oklch(0 0 0 / 0.85);
+
+    /* Deep Petrol's orange, lifted for a dark ground. A brand without one gets
+       the primary lifted toward white instead (applyBrand). */
+    --brand-accent: oklch(0.747 0.153 56);
+
+    --background: oklch(0.195 0.016 236);
+    --foreground: oklch(0.961 0.004 214);
+    --card: oklch(0.254 0.019 239);
+    --card-foreground: oklch(0.961 0.004 214);
+    --popover: oklch(0.286 0.022 238);
+    --popover-foreground: oklch(0.961 0.004 214);
+    --primary: oklch(0.746 0.079 214);
+    --primary-foreground: oklch(0.224 0.035 222);
+    --secondary: oklch(0.333 0.024 239);
+    --secondary-foreground: oklch(0.961 0.004 214);
+    --muted: oklch(0.333 0.024 239);
+    --muted-foreground: oklch(0.735 0.018 225);
+    --accent: oklch(0.333 0.024 239);
+    --accent-foreground: oklch(0.961 0.004 214);
+    --destructive: oklch(0.683 0.170 27);
+    --destructive-foreground: oklch(0.195 0.016 236);
+    --border: oklch(0.333 0.024 239);
+    --border-strong: oklch(0.501 0.025 235);
+    --input: oklch(0.534 0.029 236);
+    --ring: oklch(0.637 0.091 216);
+
+    --chart-1: oklch(0.746 0.079 214);
+    --chart-2: oklch(0.747 0.153 56);
+    --chart-3: oklch(0.646 0.150 255);
+    --chart-4: oklch(0.647 0.130 80);
+    --chart-5: oklch(0.657 0.169 285);
+
+    --sidebar: oklch(0.220 0.019 235);
+    --sidebar-foreground: oklch(0.961 0.004 214);
+    --sidebar-primary: oklch(0.746 0.079 214);
+    --sidebar-primary-foreground: oklch(0.224 0.035 222);
+    --sidebar-accent: oklch(0.342 0.055 219);
+    --sidebar-accent-foreground: oklch(0.848 0.054 211);
+    --sidebar-border: oklch(0.333 0.024 239);
+    --sidebar-ring: oklch(0.746 0.079 214);
+
+    --success: oklch(0.725 0.149 160);
+    --success-foreground: oklch(0.231 0.039 169);
+    --warning: oklch(0.766 0.137 80);
+    --warning-foreground: oklch(0.225 0.037 83);
+    --warning-ink: color-mix(in oklch, var(--warning) 60%, var(--foreground));
+    --info: oklch(0.746 0.079 214);
+    /* Dark ink at 40% would lighten the page behind a dialog; black dims it. */
+    --scrim: oklch(0 0 0 / 60%);
+
+    /* <b>Not the light tints dimmed.</b> A pale yellow at 20% opacity over a
+       near-black ground is grey, and a set of them is seven greys — which is
+       the same as having no palette. Re-authored: dark enough to sit under the
+       pale ink, with the chroma kept up so the hue survives at that lightness. */
+    --note-yellow: oklch(0.32 0.055 95);
+    --note-yellow-edge: oklch(0.52 0.09 95);
+    --note-amber: oklch(0.32 0.055 62);
+    --note-amber-edge: oklch(0.52 0.09 62);
+    --note-rose: oklch(0.32 0.05 20);
+    --note-rose-edge: oklch(0.52 0.09 20);
+    --note-green: oklch(0.31 0.05 155);
+    --note-green-edge: oklch(0.52 0.09 155);
+    --note-blue: oklch(0.32 0.05 250);
+    --note-blue-edge: oklch(0.52 0.09 250);
+    --note-violet: oklch(0.32 0.05 300);
+    --note-violet-edge: oklch(0.52 0.09 300);
+    --note-slate: oklch(0.3 0.006 280);
+    --note-slate-edge: oklch(0.48 0.01 280);
+
+    /* Black, and much more of it. A shadow tinted with the pale dark-mode ink
+       would lighten the ground instead of deepening it. */
+    --elevation-2xs: 0 1px 1px oklch(0 0 0 / 0.4);
+    --elevation-xs: 0 1px 2px oklch(0 0 0 / 0.5);
+    --elevation-sm: 0 1px 2px oklch(0 0 0 / 0.5), 0 4px 10px -6px oklch(0 0 0 / 0.7);
+    --elevation-md: 0 2px 4px -1px oklch(0 0 0 / 0.55), 0 10px 20px -10px oklch(0 0 0 / 0.75);
+    --elevation-lg: 0 4px 8px -2px oklch(0 0 0 / 0.6), 0 18px 32px -14px oklch(0 0 0 / 0.8);
+    --elevation-xl: 0 8px 16px -4px oklch(0 0 0 / 0.65), 0 30px 56px -24px oklch(0 0 0 / 0.85);
+    --elevation-2xl: 0 12px 24px -6px oklch(0 0 0 / 0.7), 0 48px 80px -32px oklch(0 0 0 / 0.9);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Base layer — every consuming app needs this, so it lives here rather than
+   being re-implemented per app.
+
+   The border-color rule matters more than it looks: Tailwind v4 changed the
+   bare `border` utility's default color from gray-200 to `currentColor`. Every
+   primitive in this package uses plain `border`/`border-b`/etc. (the shadcn
+   convention), so without this reset, borders render in whatever text color
+   is ambient — invisible-thin in light mode, glaring white in dark mode.
+
+   The color-scheme rule matters for any native form control (date/color/range
+   inputs, native <select> popups) — without it, native chrome follows the OS's
+   own light/dark preference instead of this app's, which is how you get white
+   text in a light-mode dropdown when the OS is set to dark.
+   ───────────────────────────────────────────────────────────────────────── */
+@layer base {
+    *,
+    ::before,
+    ::after {
+        @apply border-border outline-ring/50;
+    }
+
+    /*
+       The pressed surface, derived rather than declared.
+
+       A control needs three states, not two: at rest, under the cursor, and
+       held down. `--accent` is the second; this is the third, and it is mixed
+       from `--accent` and `--foreground` instead of being another value every
+       brand has to supply. Mixing towards the foreground darkens it in a light
+       theme and lightens it in a dark one, automatically and in the right
+       direction, so a brand that only sets `--accent` still gets a press that
+       reads — including a white-labelled one whose colours arrive at runtime,
+       because `applyBrand` writes `--accent` and this re-resolves from it.
+    */
+    :root {
+        --accent-pressed: color-mix(in oklch, var(--foreground) 12%, var(--accent));
+    }
+
+    /*
+       One focus treatment, stated once.
+
+       There were four. `ring-1` on nine primitives, `ring-2 ring-offset-2` on
+       three more, the browser's own `outline: auto` on the toggles — which had
+       no focus styling of their own at all — and the accent highlight menus
+       use. Three of those four were saying the same thing in different widths,
+       which is how tabbing across a single dialog produced three different
+       rings.
+
+       An outline rather than a box-shadow ring: an outline is not clipped by a
+       scrolling ancestor, and the element does not have to reserve space for
+       it.
+
+       Two ways out, both deliberate:
+
+       - `outline-none` at a call site still wins, because Tailwind's utilities
+         layer outranks this one. That is what menu, option and command items
+         already do: they mark the active row by painting it `--accent`, which
+         is the right signal for a list you arrow through, and a ring on top of
+         it would be a second signal for the same thing.
+       - `--focus-ring-color` lets one control recolour its ring without
+         restating the rule — an invalid field points it at `--destructive`.
+    */
+    :focus-visible {
+        outline: var(--focus-ring-width) solid var(--focus-ring-color, var(--ring));
+        outline-offset: var(--focus-ring-offset);
+    }
+
+    /*
+       A panel is not a control.
+
+       Radix moves focus to a dialog or sheet's own container when it opens, so
+       a screen reader lands inside it rather than back at the top of the page.
+       Without this, opening any modal from the keyboard would draw a 2px ring
+       around the whole panel.
+
+       Matched by role rather than by `tabindex="-1"`, which was the first
+       attempt and was wrong. A roving-focus group — tabs, radio items, toolbar
+       buttons — parks `tabindex="-1"` on every item except the current one,
+       and arrowing onto one of those focuses it while it still carries the -1.
+       So that selector silently removed the ring from exactly the controls that
+       are navigated by keyboard and nothing else, which is the worst possible
+       set to lose it on.
+    */
+    :is([role='dialog'], [role='alertdialog']):focus-visible {
+        outline: none;
+    }
+
+    /*
+       Icons at the design system's stroke.
+
+       Lucide draws at 2; the design system draws every icon at 1.75 on its 24
+       grid (sections.js `icons`, ds.css `svg.i`). Set here rather than on each
+       of several hundred call sites, and matched on the default value only, so
+       an icon that asks for its own weight (the checkbox tick at 3) keeps it —
+       a property in a stylesheet outranks the presentation attribute, and the
+       attribute selector is what leaves explicit ones alone.
+    */
+    svg.lucide[stroke-width='2'] {
+        stroke-width: 1.75;
+    }
+
+    /*
+       Touch sizing under 640 px of shell (ds.css: `.btn, .input, .select,
+       .field { min-height: 40px }` in `@container app (max-width: 639px)`).
+
+       The shell's own width, not the window's, so a phone and a narrow split
+       view both get it and a laptop never does. A minimum, so a 32 px `sm`
+       button and a 36 px field stand 40 px tall without anyone passing a size,
+       and an icon button keeps its width. Left alone: a button that sets its
+       own `h-auto` (the link variant, a sheet's bare close), the top bar's
+       icons (the frame keeps them at 32), and anything inside a calendar grid.
+       The sign-in column is its own container and follows the same rule.
+    */
+    @container app (max-width: 639.98px) {
+        :is([data-slot='button']:not(.h-auto), [data-slot='select-trigger'], [data-slot='field'], input[data-slot='input']:not([type='checkbox'], [type='radio'], [type='range'])):not([data-slot='topbar'] *, [role='grid'] *) {
+            min-height: 2.5rem;
+        }
+    }
+    @container slate-auth (max-width: 639.98px) {
+        :is([data-slot='button']:not(.h-auto), [data-slot='select-trigger'], [data-slot='field'], input[data-slot='input']:not([type='checkbox'], [type='radio'], [type='range'])) {
+            min-height: 2.5rem;
+        }
+    }
+    /* A dialog or sheet is portalled out of the shell, so no shell container
+       holds it; on a phone-width window it gets the same 40 px controls. */
+    @media (max-width: 639.98px) {
+        :is([role='dialog'], [role='alertdialog']) :is([data-slot='button']:not(.h-auto), [data-slot='select-trigger'], [data-slot='field'], input[data-slot='input']:not([type='checkbox'], [type='radio'], [type='range'])):not([role='grid'] *) {
+            min-height: 2.5rem;
+        }
+    }
+
+    :root {
+        color-scheme: light;
+    }
+
+    .dark {
+        color-scheme: dark;
+    }
+
+    html,
+    body,
+    #root {
+        height: 100%;
+    }
+
+    body {
+        @apply bg-background text-foreground font-sans;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        transition:
+            background-color 150ms ease,
+            color 150ms ease;
+    }
+
+    /* Themed scrollbars — the framework's own, not the platform's.
+
+       No track, and the thumb is transparent until the scroller is hovered or
+       holds focus: a page of cards, tables and side panels otherwise grows a
+       grey bar on every one of them, which reads as clutter rather than as
+       "this scrolls". The thumb is the ink at 22% (40% under the pointer), so
+       it follows brand and mode without a token of its own.
+
+       `:focus-within` as well as `:hover`, so someone moving through a list
+       with the keyboard can see where they are in it too. */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+    }
+
+    *:hover,
+    *:focus-within {
+        scrollbar-color: color-mix(in oklch, var(--foreground) 22%, transparent) transparent;
+    }
+
+    *::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+        background: transparent;
+    }
+
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    *::-webkit-scrollbar-thumb {
+        background-color: transparent;
+        border-radius: 9999px;
+        border: 2px solid transparent;
+        background-clip: content-box;
+    }
+
+    *:hover::-webkit-scrollbar-thumb,
+    *:focus-within::-webkit-scrollbar-thumb {
+        background-color: color-mix(in oklch, var(--foreground) 22%, transparent);
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+        background-color: color-mix(in oklch, var(--foreground) 40%, transparent);
+    }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Modal entrance glow
+
+   A brand-tinted halo that blooms from the panel's edge as it opens and
+   fades out, so a modal announces itself instead of just appearing.
+
+   It lives on a `::after` rather than the element's own box-shadow because
+   the enter animation (tw-animate's fade/zoom) already owns the element's
+   single `animation` property — a second rule there would replace it, not
+   join it. The pseudo-element gets its own animation slot and inherits the
+   radius, so it fits any corner treatment.
+
+   It sits at `inset: 0` and never transforms, so it adds no overflow to a
+   panel that scrolls; its 1px ring shadow covers the border. A transparent
+   background means the halo never washes over the dialog's own content.
+   ───────────────────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────────────────
+   Modal entrance
+
+   A centred fade + scale, matching the spotlight's.
+
+   Written as explicit keyframes rather than tw-animate's
+   `zoom-in-95 slide-in-from-left-1/2 slide-in-from-top-[48%]` because those
+   fight the centering.
+
+   Tailwind v4 centres the panel with the `translate` *property*
+   (`translate: -50% -50%`), which composes with `transform` rather than being
+   overwritten by it. The slide utilities animate `transform: translate3d(...)`,
+   so their -50% lands on top of the centering one: the panel starts a full
+   half-size up and to the left and drifts diagonally into place — measured
+   travelling from (272, 423) to (528, 582) on open.
+
+   So these keyframes touch opacity and scale only. Re-stating the centering
+   translate here would double it right back.
+   ───────────────────────────────────────────────────────────────────────── */
+@keyframes slate-modal-pop-in {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes slate-modal-pop-out {
+    from {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+}
+
+.slate-modal-pop[data-state='open'] {
+    animation: slate-modal-pop-in var(--anim-duration-base) var(--anim-ease);
+}
+
+.slate-modal-pop[data-state='closed'] {
+    animation: slate-modal-pop-out var(--anim-duration-base) var(--anim-ease);
+}
+
+/* The caret in an empty one-time-code box.
+   Drawn rather than borrowed: the real input under those boxes is invisible, so
+   its own caret is too, and a code field with no caret gives no sign that typing
+   will go anywhere. Stilled under prefers-reduced-motion by the floor below. */
+/* The skeleton's sweep (ds.css `.skel`). */
+@keyframes slate-shimmer {
+    from {
+        background-position: 200% 0;
+    }
+    to {
+        background-position: -200% 0;
+    }
+}
+
+@keyframes caret-blink {
+    0%,
+    70%,
+    100% {
+        opacity: 1;
+    }
+    20%,
+    50% {
+        opacity: 0;
+    }
+}
+
+.animate-caret-blink {
+    animation: caret-blink 1.25s ease-out infinite;
+}
+
+@keyframes slate-modal-glow {
+    0% {
+        opacity: 0;
+    }
+
+    /* A crest rather than a spike. It used to reach full opacity at 35% under
+       an expo-out, which is a hard edge of brand colour a third of a second
+       after a dialog opens — on a financial product, where the surfaces
+       comment says plainly that a page which glows is a page people distrust.
+       Half the brightness, reached later, held briefly, then a long fade. */
+    40% {
+        opacity: 0.5;
+    }
+
+    62% {
+        opacity: 0.4;
+    }
+
+    /* No transform. The halo used to scale past the panel, and anything a
+       pseudo-element's transform pushes beyond its box is scrollable overflow:
+       inside a dialog that scrolls (the alert dialog does) it drew a horizontal
+       and a vertical scrollbar on every open. Box shadows paint but never
+       overflow, so the light stays and the scrollbars go. */
+    100% {
+        opacity: 0;
+    }
+}
+
+.slate-modal-glow::after {
+    content: '';
+    position: absolute;
+    /* 0, not -1px: a box 1px past its scrolling parent is overflow too. The
+       ring is a box shadow, so it still covers the border. */
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    /* A wash, not an outline. The 55% ring drew a hard brand-coloured line
+       around the dialog and the 6px spread pushed the bloom well clear of it;
+       both are now faint enough to be seen at the edge of attention, which is
+       where a modal's announcement belongs. */
+    box-shadow:
+        0 0 0 1px color-mix(in oklch, var(--primary) 24%, transparent),
+        0 0 28px 0 color-mix(in oklch, var(--primary) 14%, transparent);
+}
+
+.slate-modal-glow[data-state='open']::after {
+    animation: slate-modal-glow var(--anim-duration-glow) var(--anim-ease-glow) forwards;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Chart entrances
+
+   A chart arrives by drawing itself once: bars grow from their baseline,
+   ranked bars from their start, a line draws along its length, a donut's
+   arcs sweep out from where each begins. Once, on mount — never on a data
+   refresh, which would read as the numbers changing. `--i` staggers a series
+   by a few tens of milliseconds so the eye reads left to right. The
+   reduced-motion floor below stills all of it.
+   ───────────────────────────────────────────────────────────────────────── */
+@keyframes slate-grow-y {
+    from {
+        transform: scaleY(0);
+    }
+}
+
+@keyframes slate-grow-x {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+/* A line draws by being uncovered left to right, not by a dash running along
+   it: the lines are non-scaling strokes, and a dash measured with
+   pathLength on one ends short of the last point. */
+@keyframes slate {
+    from {
+        clip-path: inset(-4px 100% -4px -4px);
+    }
+
+    to {
+        clip-path: inset(-4px -4px -4px -4px);
+    }
+}
+
+@keyframes slate-arc {
+    from {
+        stroke-dasharray: 0 100000;
+    }
+}
+
+@keyframes slate-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.slate-grow-y {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: slate-grow-y 640ms var(--anim-ease) both;
+    animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+.slate-grow-x {
+    transform-origin: 0 50%;
+    animation: slate-grow-x 700ms var(--anim-ease) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+.slate {
+    animation: slate 900ms var(--anim-ease) both;
+}
+
+.slate-arc {
+    animation: slate-arc 800ms var(--anim-ease) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+.slate-fade-in {
+    animation: slate-fade-in 700ms var(--anim-ease) both;
+    animation-delay: 250ms;
+}
+
+/* Accessibility floor — overrides any AnimationPreset/brand regardless of
+   the active preset. !important legitimately overrides the inline styles
+   applyBrand() writes via root.style.setProperty(). */
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --anim-duration-fast: 0.01ms !important;
+        --anim-duration-base: 0.01ms !important;
+    }
+
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Auth backdrop
+
+   The hero panel behind sign-in, sign-up and password reset. Built entirely
+   out of `--primary` and `--background` through `color-mix`, so it is the
+   brand's gradient rather than a gradient — swap the BrandConfig, or switch
+   light to dark, and this follows without a second definition existing
+   anywhere.
+
+   Three drifting orbs over a static wash. The wash carries the colour; the
+   orbs carry the movement, on deliberately mismatched durations (37s, 43s,
+   53s — coprime) so the composition never visibly loops. Slow enough to read
+   as ambient: an auth screen that pulses is an auth screen people notice
+   instead of the form they came to fill in.
+
+   The reduced-motion block above already stops all of this dead — it clamps
+   `animation-duration` on every element and pseudo-element — so the orbs
+   settle at their first keyframe and the panel becomes a still gradient,
+   which is exactly the right degraded state.
+   ───────────────────────────────────────────────────────────────────────── */
+.slate-auth-backdrop {
+    background:
+        radial-gradient(
+            115% 85% at 12% 8%,
+            color-mix(in oklch, var(--primary) 26%, transparent) 0%,
+            transparent 58%
+        ),
+        radial-gradient(
+            95% 80% at 88% 92%,
+            color-mix(in oklch, var(--brand-accent) 20%, transparent) 0%,
+            transparent 62%
+        ),
+        linear-gradient(
+            150deg,
+            color-mix(in oklch, var(--primary) 8%, var(--secondary)) 0%,
+            var(--secondary) 45%,
+            color-mix(in oklch, var(--background) 70%, var(--secondary)) 100%
+        );
+}
+
+/* A hairline of brand along the seam between the hero and the form panel,
+   so the two do not simply abut. */
+.slate-auth-backdrop::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+        to bottom,
+        transparent,
+        color-mix(in oklch, var(--primary) 45%, transparent) 35%,
+        color-mix(in oklch, var(--primary) 45%, transparent) 65%,
+        transparent
+    );
+}
+
+.slate-auth-orb {
+    position: absolute;
+    border-radius: 9999px;
+    pointer-events: none;
+    filter: blur(64px);
+    will-change: transform, opacity;
+}
+
+@keyframes slate-auth-drift-a {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0) scale(1);
+        opacity: 0.85;
+    }
+    50% {
+        transform: translate3d(9%, 12%, 0) scale(1.14);
+        opacity: 1;
+    }
+}
+
+@keyframes slate-auth-drift-b {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0) scale(1.08);
+        opacity: 0.7;
+    }
+    50% {
+        transform: translate3d(-11%, -8%, 0) scale(0.92);
+        opacity: 0.95;
+    }
+}
+
+@keyframes slate-auth-drift-c {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0) scale(0.95);
+        opacity: 0.55;
+    }
+    50% {
+        transform: translate3d(7%, -14%, 0) scale(1.2);
+        opacity: 0.8;
+    }
+}
+
+.slate-auth-orb-a {
+    animation: slate-auth-drift-a 37s ease-in-out infinite;
+}
+.slate-auth-orb-b {
+    animation: slate-auth-drift-b 43s ease-in-out infinite;
+}
+.slate-auth-orb-c {
+    animation: slate-auth-drift-c 53s ease-in-out infinite;
+}
+
+/* The form panel's own entrance — one pass, not a loop. */
+@keyframes slate-auth-rise {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.slate-auth-rise {
+    animation: slate-auth-rise 420ms var(--anim-ease) both;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Auth layout (DS v3 `auth`)
+
+   The form column on the left and the brand panel on the right: a solid
+   `--primary` field with a masked dot lattice, one soft orb of
+   `--brand-accent`, a pill at the top and the claim, chips and compliance
+   line at the bottom. Everything is `--primary-foreground` on `--primary`, so
+   a tenant's brand repaints it with no second definition. Below 860px of
+   layout width the panel is dropped and the form takes the width.
+   ───────────────────────────────────────────────────────────────────────── */
+.slate-auth {
+    container-type: inline-size;
+    container-name: slate-auth;
+}
+
+.slate-auth-art {
+    position: relative;
+    overflow: hidden;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    padding: 40px;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 14px;
+}
+
+.slate-auth-lattice {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(
+        circle at 1px 1px,
+        color-mix(in oklch, var(--primary-foreground) 28%, transparent) 1px,
+        transparent 0
+    );
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse at 70% 30%, black, transparent 70%);
+}
+
+.slate-auth-art-orb {
+    position: absolute;
+    width: 380px;
+    height: 380px;
+    border-radius: 50%;
+    right: -90px;
+    top: -60px;
+    pointer-events: none;
+    background: radial-gradient(closest-side, var(--brand-accent), transparent);
+    opacity: 0.5;
+    filter: blur(10px);
+}
+
+.slate-auth-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: color-mix(in oklch, var(--primary-foreground) 14%, transparent);
+    border: 1px solid color-mix(in oklch, var(--primary-foreground) 22%, transparent);
+    font-size: var(--text-label);
+    font-weight: 540;
+}
+
+.slate-auth-claim {
+    margin: 0;
+    font-size: clamp(1.5rem, 3.4cqi, 2.25rem);
+    font-weight: 640;
+    letter-spacing: -0.024em;
+    line-height: 1.12;
+    text-wrap: balance;
+}
+
+/* An app that accents part of its headline with `text-primary` would paint
+   it the colour of the panel it sits on. On the panel, the accent is a step
+   of the panel's own ink instead. */
+.slate-auth-art .text-primary {
+    color: color-mix(in oklch, var(--primary-foreground) 78%, transparent);
+}
+
+.slate-auth-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: color-mix(in oklch, var(--primary-foreground) 12%, transparent);
+    border: 1px solid color-mix(in oklch, var(--primary-foreground) 22%, transparent);
+    font-size: var(--text-label);
+    font-weight: 560;
+}
+
+.slate-auth-chip:has(> .slate-auth-chip-mark) {
+    padding-left: 7px;
+}
+
+.slate-auth-chip-mark {
+    width: 18px;
+    height: 18px;
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--primary-foreground);
+    color: var(--primary);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: var(--text-caption);
+    font-style: normal;
+}
+
+.slate-auth-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: var(--text-label);
+}
+
+.slate-auth-meta > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Expressive visuals (expressive/*)
+
+   SavingsJar, BudgetPie, ScoreDials, WealthDonut, GrowthCurve and
+   GrowthStacks. Every movement is CSS, keyed off custom properties each
+   component sets on its own elements, so two on a page never share state.
+
+   Under prefers-reduced-motion nothing moves: the floor above already ends
+   each animation on its last frame, which is the value the picture is drawn
+   from; the rule below also removes the falling coins, whose last frame is
+   "gone" rather than "in place", and stops the loops outright.
+   ───────────────────────────────────────────────────────────────────────── */
+.xv {
+    display: inline-grid;
+    justify-items: center;
+    gap: 6px;
+    margin: 0;
+}
+.xv svg {
+    overflow: visible;
+    display: block;
+}
+.xv-cap {
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    text-align: center;
+}
+.xv-cap b {
+    display: block;
+    color: var(--foreground);
+    font-weight: 600;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+@keyframes xv-rise {
+    from { transform: translateY(var(--h)); }
+    to { transform: translateY(0); }
+}
+@keyframes xv-drop {
+    0% { transform: translateY(-26px); opacity: 0; }
+    12% { opacity: 1; }
+    55%, 100% { transform: translateY(var(--fall)); opacity: 0; }
+}
+@keyframes xv-serve {
+    0%, 6%, 34%, 100% { transform: translate(0, 0); }
+    12%, 28% { transform: translate(var(--dx), var(--dy)); }
+}
+@keyframes xv-flip {
+    0%, 100% { transform: scaleX(1); }
+    50% { transform: scaleX(0.08); }
+}
+@keyframes xv-spin-in {
+    from { transform: rotate(-90deg); }
+    to { transform: rotate(var(--a)); }
+}
+@keyframes xv-sweep {
+    from { stroke-dashoffset: var(--len); }
+    to { stroke-dashoffset: var(--off); }
+}
+@keyframes xv-draw {
+    from { stroke-dashoffset: var(--len); }
+    to { stroke-dashoffset: 0; }
+}
+@keyframes xv-pop {
+    0% { opacity: 0; transform: translateY(-18px); }
+    70% { opacity: 1; transform: translateY(2px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes xv-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes xv-sway {
+    0%, 100% { transform: rotate(-6deg); }
+    50% { transform: rotate(6deg); }
+}
+
+/* Slow enough to read as a level rising rather than a bar appearing; the
+   curve eases out hard so the last few per cent settle. */
+.xv-level { animation: xv-rise 1.9s cubic-bezier(0.16, 0.9, 0.28, 1) 0.15s both; }
+.xv-coin { animation: xv-drop 2.6s ease-in infinite; }
+.xv-slice {
+    transform-box: view-box;
+    animation: xv-serve var(--loop) cubic-bezier(0.34, 1.2, 0.64, 1) infinite;
+    animation-delay: var(--delay);
+}
+.xv-flip {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: xv-flip 2.4s ease-in-out infinite;
+}
+.xv-needle {
+    transform: rotate(var(--a));
+    animation: xv-spin-in 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+.xv-arc {
+    stroke-dashoffset: var(--off);
+    animation: xv-sweep 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--delay, 0s);
+}
+.xv-line {
+    stroke-dasharray: var(--len);
+    animation: xv-draw 1.6s cubic-bezier(0.33, 1, 0.68, 1) 0.2s both;
+}
+.xv-stackcoin {
+    animation: xv-pop 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+    animation-delay: var(--delay);
+}
+.xv-late {
+    animation: xv-fade 0.4s ease both;
+    animation-delay: var(--delay, 1.6s);
+}
+.xv-leaf {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: xv-sway 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .xv-level,
+    .xv-slice,
+    .xv-flip,
+    .xv-needle,
+    .xv-arc,
+    .xv-line,
+    .xv-stackcoin,
+    .xv-late,
+    .xv-leaf {
+        animation: none !important;
+    }
+    .xv-coin {
+        display: none;
+    }
+}
+
+/* CashScales, InsightBulb, FlowSplit and CardStack. The same rule as the
+   ones above: entrances end on the picture of the real number, and every
+   loop is stopped (or, for what falls, removed) under reduced motion. */
+@keyframes xv-tilt {
+    0% { transform: rotate(0deg); }
+    55% { transform: rotate(calc(var(--a) * 1.25)); }
+    78% { transform: rotate(calc(var(--a) * 0.92)); }
+    100% { transform: rotate(var(--a)); }
+}
+@keyframes xv-hang {
+    0% { transform: translate(var(--dx), var(--dy)); }
+    55% { transform: translate(calc(var(--dx) * -0.25), calc(var(--dy) * -0.25)); }
+    78% { transform: translate(calc(var(--dx) * 0.08), calc(var(--dy) * 0.08)); }
+    100% { transform: translate(0, 0); }
+}
+@keyframes xv-glow {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 0.9; }
+}
+@keyframes xv-flow {
+    to { stroke-dashoffset: -40; }
+}
+@keyframes xv-wipe {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+.xv-tilt {
+    transform: rotate(var(--a));
+    animation: xv-tilt 1.6s cubic-bezier(0.33, 1, 0.68, 1) 0.2s both;
+}
+.xv-hang { animation: xv-hang 1.6s cubic-bezier(0.33, 1, 0.68, 1) 0.2s both; }
+.xv-glow { animation: xv-glow 2.8s ease-in-out infinite; }
+.xv-flow { animation: xv-flow 1.8s linear infinite; }
+.xv-wipe {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: xv-wipe 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--delay, 0s);
+}
+
+/* CardStack: the cards are HTML, so their names and figures keep their size.
+   Each wears its own hue (--c) mixed into the card in OKLab; a loan is a sheet
+   with a folded corner rather than a card. */
+@keyframes xv-deal {
+    0% { opacity: 0; transform: translate(28px, var(--from)) rotate(0deg); }
+    35% { opacity: 1; transform: translate(0, var(--from)) rotate(0deg); }
+    100% { opacity: 1; transform: translateX(var(--x)) rotate(var(--r)); }
+}
+.xv-cards {
+    position: relative;
+    width: 100%;
+}
+.xv-cardi {
+    position: absolute;
+    inset-inline: 0;
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 9px 12px;
+    border: 1px solid color-mix(in oklab, var(--c) 42%, var(--card));
+    border-radius: 12px;
+    background: linear-gradient(
+        135deg,
+        color-mix(in oklab, var(--c) 26%, var(--card)),
+        color-mix(in oklab, var(--c) 10%, var(--card))
+    );
+    box-shadow: 0 -6px 14px -10px color-mix(in oklab, var(--foreground) 40%, transparent);
+    color: var(--foreground);
+    transform: translateX(var(--x)) rotate(var(--r));
+    transform-origin: 50% 100%;
+}
+.xv-cardi[data-kind='loan'] {
+    padding-right: 22px;
+    border-radius: 5px;
+    background: linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--c) 14%, var(--card)),
+        color-mix(in oklab, var(--c) 6%, var(--card))
+    );
+}
+.xv-cardi[data-kind='loan']::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 16px;
+    height: 16px;
+    border-bottom-left-radius: 4px;
+    background: linear-gradient(225deg, var(--card) 50%, color-mix(in oklab, var(--c) 45%, var(--card)) 50%);
+}
+.xv-deal {
+    animation: xv-deal 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+    animation-delay: var(--delay, 0s);
+}
+.xv-cardi-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    line-height: 1.3;
+}
+.xv-cardi-row > span {
+    overflow: hidden;
+    font-size: 11px;
+    color: var(--muted-foreground);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.xv-cardi-row > b {
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.xv-cardi-bar {
+    display: block;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--c) 20%, var(--card));
+}
+.xv-cardi-bar > i {
+    display: block;
+    width: var(--share);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--c);
+}
+.xv-cardi-chip {
+    position: absolute;
+    left: 12px;
+    bottom: 14px;
+    width: 26px;
+    height: 19px;
+    border-radius: 5px;
+    background: linear-gradient(
+        135deg,
+        color-mix(in oklab, var(--chart-4) 55%, var(--card)),
+        color-mix(in oklab, var(--chart-4) 30%, var(--card))
+    );
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--chart-4) 60%, var(--card));
+}
+.xv-cardi-mark {
+    position: absolute;
+    right: 12px;
+    bottom: 14px;
+    width: 34px;
+    height: 20px;
+    background:
+        radial-gradient(circle at 10px 50%, var(--c) 9.5px, transparent 10px),
+        radial-gradient(circle at 24px 50%, color-mix(in oklab, var(--c) 45%, var(--card)) 9.5px, transparent 10px);
+}
+.xv-cardi-lines {
+    position: absolute;
+    left: 12px;
+    bottom: 14px;
+    width: 46%;
+    height: 18px;
+    background: repeating-linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--c) 35%, var(--card)) 0 2px,
+        transparent 2px 8px
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .xv-tilt,
+    .xv-hang,
+    .xv-glow,
+    .xv-flow,
+    .xv-wipe,
+    .xv-deal {
+        animation: none !important;
+    }
+}
+
+/* BudgetPie `highlight`: one budget singled out on its own sheet. Its slice is
+   served out once and stays out; the others go pale and stand still. Under
+   reduced motion the slice is simply out — the still picture of the same fact. */
+@keyframes xv-pull {
+    from { transform: translate(0, 0); }
+    to { transform: translate(var(--dx), var(--dy)); }
+}
+.xv-pull {
+    transform-box: view-box;
+    transform: translate(var(--dx), var(--dy));
+    animation: xv-pull 0.9s cubic-bezier(0.34, 1.2, 0.64, 1) 0.3s both;
+}
+.xv-dim {
+    opacity: 0.8;
+}
+@media (prefers-reduced-motion: reduce) {
+    .xv-pull {
+        animation: none !important;
+    }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Art motion (Artwork `motion` — a section hero's scene; the DS's art.js)
+
+   A hero's scene is alive, quietly. Once, on mount, it fades and rises in.
+   Then, looping and eased: the subject floats a few pixels over 8 s; the
+   hills drift sideways against it — the near band further than the far one —
+   and the sun a little less, a soft parallax; the floating marks twinkle
+   and bob out of phase (`--i`). Every move is a transform or an opacity, so
+   nothing reflows, and every one is small and slow so the eye stays on the
+   figure beside it. A still scene (a product card) only lifts its subject
+   a hair while its card is hovered. Under reduced motion none of it runs.
+   ───────────────────────────────────────────────────────────────────────── */
+@keyframes slate-art-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@keyframes slate-art-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-4px);
+    }
+}
+
+@keyframes slate-art-drift {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    50% {
+        transform: translateX(var(--art-drift, 4px));
+    }
+}
+
+@keyframes slate-art-twinkle {
+    0%,
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    50% {
+        opacity: 0.45;
+        transform: translateY(-3px) scale(0.86);
+    }
+}
+
+.slate-art-live {
+    animation: slate-art-enter 700ms var(--anim-ease, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+.slate-art-live .slate-art-subject {
+    animation: slate-art-float 8s ease-in-out infinite;
+}
+
+.slate-art-live .slate-art-hill {
+    --art-drift: -3px;
+    animation: slate-art-drift 10s ease-in-out infinite;
+}
+
+.slate-art-live .slate-art-hill[data-depth='near'] {
+    --art-drift: -7px;
+}
+
+.slate-art-live .slate-art-sun {
+    --art-drift: 2px;
+    animation: slate-art-drift 9s ease-in-out infinite;
+}
+
+.slate-art-live .slate-art-accent {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: slate-art-twinkle 6s ease-in-out infinite;
+    /* Negative delays: every mark is already mid-cycle on mount, each at its own point. */
+    animation-delay: calc(var(--i, 0) * -1.3s);
+}
+
+.slate-art:not(.slate-art-live) .slate-art-subject {
+    transition: transform 500ms var(--anim-ease, ease-out);
+}
+
+.group:hover .slate-art:not(.slate-art-live) .slate-art-subject {
+    transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .slate-art-live,
+    .slate-art-live .slate-art-subject,
+    .slate-art-live .slate-art-hill,
+    .slate-art-live .slate-art-sun,
+    .slate-art-live .slate-art-accent {
+        animation: none !important;
+    }
+
+    .slate-art .slate-art-subject,
+    .group:hover .slate-art .slate-art-subject {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+
+/*
+   comp-data `view-switcher`: 36 px items below 640 px of shell. Outside the
+   base layer on purpose — the items size themselves with utilities (h-7 w-7),
+   and only an unlayered rule outranks a utility.
+*/
+@container app (max-width: 639.98px) {
+    [data-slot='view-switcher'] {
+        height: auto;
+    }
+    [data-slot='view-switcher'] [role='radio'] {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+}
+
+/*
+   The motion floor, asked for by the app rather than by the system.
+
+   An app that offers its own "Reduce motion" switch (Money's Settings ›
+   Appearance) puts `reduce-motion` on <html>; everything below is the
+   prefers-reduced-motion blocks above, under that class, so the switch and
+   the system setting still exactly the same things. The class can only take
+   motion away: with it off, the system's setting still applies.
+*/
+:root.reduce-motion {
+    --anim-duration-fast: 0.01ms !important;
+    --anim-duration-base: 0.01ms !important;
+}
+
+:root.reduce-motion *,
+:root.reduce-motion ::before,
+:root.reduce-motion ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}
+
+:root.reduce-motion :is(.xv-level, .xv-slice, .xv-flip, .xv-needle, .xv-arc, .xv-line, .xv-stackcoin, .xv-late, .xv-leaf),
+:root.reduce-motion :is(.xv-tilt, .xv-hang, .xv-glow, .xv-flow, .xv-wipe, .xv-deal, .xv-pull),
+:root.reduce-motion :is(.slate-art-live, .slate-art-live .slate-art-subject, .slate-art-live .slate-art-hill),
+:root.reduce-motion :is(.slate-art-live .slate-art-sun, .slate-art-live .slate-art-accent) {
+    animation: none !important;
+}
+
+:root.reduce-motion .xv-coin {
+    display: none;
+}
+
+:root.reduce-motion :is(.slate-art .slate-art-subject, .group:hover .slate-art .slate-art-subject) {
+    transition: none !important;
+    transform: none !important;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   The wordmark — the official the product site lockup (logo.svelte; DS ds.css
+   .wordmark). Lowercase Inter 600 at −0.025em, painted petrol → orange →
+   petrol with the mark's own two tokens, so the word and the symbol beside it
+   agree in every product and both themes. The ramp is symmetrical; on hover of
+   its lockup the warm band slides across. Solid foreground where text cannot
+   take a background clip. No travel under reduced motion.
+   ───────────────────────────────────────────────────────────────────────── */
+.slate-wordmark {
+    font-family: var(--font-wordmark);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    text-transform: lowercase;
+    color: var(--foreground);
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .slate-wordmark {
+        background-image: linear-gradient(100deg, var(--mark), var(--mark-accent) 50%, var(--mark));
+        background-size: 200% 100%;
+        background-position: 0% 50%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        transition: background-position 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .slate-lockup:hover .slate-wordmark {
+        background-position: 100% 50%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .slate-wordmark {
+        transition: none;
+    }
+}
+
+.reduce-motion .slate-wordmark {
+    transition: none;
+}
+
