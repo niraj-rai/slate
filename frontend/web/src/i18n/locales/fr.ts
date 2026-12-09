@@ -1739,7 +1739,7 @@ export default {
   // themes: the platform's brands
   'themes.platformGroup': "Palettes de marque",
   'themes.appPlatformDeepPetrol': "Par défaut : bleu pétrole profond, calme et professionnel.",
-  'themes.appPlatformCobaltBlue': 'Le bleu cobalt de la plateforme : clair et calme.',
+  'themes.appPlatformCobaltBlue': "Bleu cobalt : clair et apaisant.",
   'themes.appPlatformVioletEmber': "Violet avec une chaude lueur de braise.",
   'themes.appPlatformElectricLime': "Citron vert vif sur des neutres froids.",
   'themes.appPlatformAntiqueGold': "Or antique et ivoire.",

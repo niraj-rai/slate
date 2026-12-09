@@ -1688,7 +1688,7 @@ export default {
   // themes: the platform's brands
   'themes.platformGroup': "品牌配色",
   'themes.appPlatformDeepPetrol': "默认：深石油蓝，沉稳而专业。",
-  'themes.appPlatformCobaltBlue': '平台的钴蓝：清爽而沉稳。',
+  'themes.appPlatformCobaltBlue': "钴蓝：清爽而沉静。",
   'themes.appPlatformVioletEmber': "紫罗兰色，带一抹温暖的余烬光。",
   'themes.appPlatformElectricLime': "明亮的青柠色搭配冷调中性色。",
   'themes.appPlatformAntiqueGold': "古金与象牙白。",

@@ -1725,7 +1725,7 @@ export default {
   // themes: the platform's brands
   'themes.platformGroup': "Paletas de marca",
   'themes.appPlatformDeepPetrol': "Predeterminado: azul petróleo profundo, sereno y profesional.",
-  'themes.appPlatformCobaltBlue': 'El azul cobalto de la plataforma: claro y sereno.',
+  'themes.appPlatformCobaltBlue': "Azul cobalto: claro y sereno.",
   'themes.appPlatformVioletEmber': "Violeta con un cálido brillo de brasa.",
   'themes.appPlatformElectricLime': "Lima brillante sobre neutros fríos.",
   'themes.appPlatformAntiqueGold': "Oro antiguo y marfil.",

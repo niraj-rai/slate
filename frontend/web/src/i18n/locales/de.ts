@@ -1694,7 +1694,7 @@ export default {
   // themes: the platform's brands
   'themes.platformGroup': "Markenpaletten",
   'themes.appPlatformDeepPetrol': "Standard: tiefes Petrolblau, ruhig und professionell.",
-  'themes.appPlatformCobaltBlue': 'Das Kobaltblau der Plattform: klar und ruhig.',
+  'themes.appPlatformCobaltBlue': "Kobaltblau: klar und ruhig.",
   'themes.appPlatformVioletEmber': "Violett mit warmem Glutschimmer.",
   'themes.appPlatformElectricLime': "Helles Limettengrün auf kühlen Neutraltönen.",
   'themes.appPlatformAntiqueGold': "Antikgold und Elfenbein.",
