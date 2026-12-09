@@ -37,7 +37,8 @@ export type ToFrame =
   | { type: 'copilot:open' }
   | { type: 'copilot:close' }
   | { type: 'copilot:board'; board: CopilotBoardContext | null }
-  | { type: 'copilot:theme' }
+  // `dark`: the appearance the editor shows, which the frame wears rather than working it out
+  | { type: 'copilot:theme'; dark: boolean }
   | { type: 'copilot:token'; id: number; token: string | null }
   // a question the person asked from the knowledge center or the Explain panel, sent as their turn
   | { type: 'copilot:ask'; text: string };

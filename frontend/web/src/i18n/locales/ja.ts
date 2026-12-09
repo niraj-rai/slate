@@ -1706,7 +1706,7 @@ export default {
   // themes: the platform's brands
   'themes.platformGroup': "ブランドパレット",
   'themes.appPlatformDeepPetrol': "既定：落ち着いたプロフェッショナルなディープペトロール。",
-  'themes.appPlatformCobaltBlue': 'プラットフォームのコバルトブルー。すっきりと落ち着いた色。',
+  'themes.appPlatformCobaltBlue': "コバルトブルー：澄んで落ち着いた色。",
   'themes.appPlatformVioletEmber': "温かな残り火の輝きを添えたバイオレット。",
   'themes.appPlatformElectricLime': "クールなニュートラルに映える鮮やかなライム。",
   'themes.appPlatformAntiqueGold': "アンティークゴールドとアイボリー。",

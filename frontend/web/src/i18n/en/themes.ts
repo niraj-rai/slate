@@ -88,7 +88,7 @@ export default {
   // application theme descriptions
   'themes.platformGroup': "Brand palettes",
   'themes.appPlatformDeepPetrol': "Default: deep petrol blue, calm and professional.",
-  'themes.appPlatformCobaltBlue': 'The platform’s cobalt blue: clear and calm.',
+  'themes.appPlatformCobaltBlue': "Cobalt blue: clear and calm.",
   'themes.appPlatformVioletEmber': "Violet with a warm ember glow.",
   'themes.appPlatformElectricLime': "Bright lime on cool neutrals.",
   'themes.appPlatformAntiqueGold': "Antique gold and ivory.",

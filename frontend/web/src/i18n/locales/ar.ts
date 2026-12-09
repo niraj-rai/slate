@@ -1779,7 +1779,7 @@ export default {
   // themes: the platform's brands
   'themes.platformGroup': "لوحات ألوان العلامة",
   'themes.appPlatformDeepPetrol': "الافتراضي: أزرق بترولي عميق، هادئ واحترافي.",
-  'themes.appPlatformCobaltBlue': 'الأزرق الكوبالتي الخاص بالمنصة: صافٍ وهادئ.',
+  'themes.appPlatformCobaltBlue': "أزرق كوبالتي: صافٍ وهادئ.",
   'themes.appPlatformVioletEmber': "بنفسجي مع توهج جمرٍ دافئ.",
   'themes.appPlatformElectricLime': "أخضر ليموني زاهٍ على ألوان محايدة باردة.",
   'themes.appPlatformAntiqueGold': "ذهبي عتيق وعاجي.",

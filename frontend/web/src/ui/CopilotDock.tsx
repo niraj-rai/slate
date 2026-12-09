@@ -102,6 +102,7 @@ export function CopilotDock() {
       if (!message) return;
       switch (message.type) {
         case 'copilot:ready':
+          tell({ type: 'copilot:theme', dark: useStore.getState().theme === 'dark' });
           sendBoard();
           copilotReady();
           break;
@@ -136,7 +137,7 @@ export function CopilotDock() {
         timer = setTimeout(sendBoard, 300);
       }
       if (s.themeMode !== prev.themeMode || s.appThemeId !== prev.appThemeId || s.appAccent !== prev.appAccent || s.theme !== prev.theme)
-        setTimeout(() => tell({ type: 'copilot:theme' }), 50);
+        setTimeout(() => tell({ type: 'copilot:theme', dark: useStore.getState().theme === 'dark' }), 50);
     });
 
     return () => {

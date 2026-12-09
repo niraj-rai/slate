@@ -71,7 +71,7 @@ export function CopilotApp() {
       const message = received<ToFrame>(event);
       if (!message) return;
       if (message.type === 'copilot:board') board = message.board;
-      else if (message.type === 'copilot:theme') applyTheme();
+      else if (message.type === 'copilot:theme') applyTheme(message.dark);
       else if (message.type === 'copilot:token') {
         waiting.get(message.id)?.(message.token);
         waiting.delete(message.id);

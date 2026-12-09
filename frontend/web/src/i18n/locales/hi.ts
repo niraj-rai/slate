@@ -1711,7 +1711,7 @@ export default {
   // themes: the platform's brands
   'themes.platformGroup': "ब्रांड पैलेट",
   'themes.appPlatformDeepPetrol': "डिफ़ॉल्ट: गहरा पेट्रोल नीला, शांत और पेशेवर।",
-  'themes.appPlatformCobaltBlue': 'प्लेटफ़ॉर्म का कोबाल्ट नीला: साफ़ और शांत।',
+  'themes.appPlatformCobaltBlue': "कोबाल्ट नीला: साफ़ और शांत।",
   'themes.appPlatformVioletEmber': "गर्म अंगारे की चमक के साथ बैंगनी।",
   'themes.appPlatformElectricLime': "ठंडे न्यूट्रल रंगों पर चमकीला लाइम।",
   'themes.appPlatformAntiqueGold': "एंटीक गोल्ड और हाथीदांत।",
