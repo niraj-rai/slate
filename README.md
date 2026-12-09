@@ -14,7 +14,7 @@ Slate runs entirely in your browser. Boards are saved on your device, nothing ne
 
 - **Sketch and diagram**: shapes, arrows that stay connected, text, sticky notes, frames, freehand drawing, a hand-drawn or a clean look, and themes for both.
 - **Diagrams as code**: write a flowchart, sequence diagram, ERD or swimlane as text and see it drawn; every diagram keeps its code, so you can change it later either way. Mermaid, draw.io and Excalidraw files import too.
-- **Copilot**: ask Claude about your board, or have it draw a diagram for you. In Auto mode the diagram is drawn on the board as Claude writes it. Copilot uses your own Anthropic API key, which stays in your browser and is sent only to Anthropic.
+- **Copilot**: ask the Copilot agent about your board, or have it draw a diagram for you. In Auto mode the diagram is drawn on the board as Copilot writes it. Copilot runs on Claude with your own Anthropic API key, which stays in your browser and is sent only to Anthropic.
 - **27,000+ icons**, including AWS, Azure, Google Cloud and brand icons, for architecture diagrams.
 - **Diagram guide**: what each common kind of diagram is for and how to read it, with an example you can insert.
 - **Present** a board as slides, with a laser pointer whose colour and trail you choose.
