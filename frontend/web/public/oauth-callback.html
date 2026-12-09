@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Signing in…</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <style>
+      body { font: 15px system-ui, sans-serif; display: grid; place-items: center; height: 100vh; margin: 0; color: #334; }
+    </style>
+  </head>
+  <body>
+    <p id="msg">Finishing sign-in…</p>
+    <script>
+      // Hands the authorization code back to the app window (same origin only), then closes.
+      // The code is useless without the PKCE verifier, which never leaves the app window.
+      (function () {
+        var p = new URLSearchParams(location.search);
+        var data = { type: 'slate-oauth', code: p.get('code') || undefined, state: p.get('state') || undefined, error: p.get('error') || undefined, error_description: p.get('error_description') || undefined };
+        history.replaceState(null, '', location.pathname);
+        try { if ('BroadcastChannel' in window) { var c = new BroadcastChannel('slate-oauth'); c.postMessage(data); c.close(); } } catch (e) {}
+        try { if (window.opener) window.opener.postMessage(data, location.origin); } catch (e) {}
+        document.getElementById('msg').textContent = data.error ? 'Sign-in did not complete. You can close this window.' : 'Signed in. You can close this window.';
+        setTimeout(function () { window.close(); }, 300);
+      })();
+    </script>
+  </body>
+</html>

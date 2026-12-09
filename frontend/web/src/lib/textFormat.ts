@@ -1,0 +1,70 @@
+import type { XElement } from "../types";
+import { isLinear, isShape } from "./element";
+
+/**
+ * Text formatting for a whole label: bold, italic, underline, strikethrough, colour and size.
+ * The properties are optional on elements, so boards saved before they existed load unchanged.
+ */
+
+export type TextFlag = "bold" | "italic" | "underline" | "strikethrough";
+export const TEXT_FLAGS: TextFlag[] = [
+  "bold",
+  "italic",
+  "underline",
+  "strikethrough",
+];
+
+/** Font sizes offered by the quick toolbar's size picker. */
+export const FONT_SIZES = [12, 14, 16, 20, 24, 28, 32, 40, 48, 64, 80];
+
+/** Elements whose text can be formatted: text boxes, and shapes, sticky notes, icons and connectors that have a label. */
+export function hasFormattableText(el: XElement): boolean {
+  if (el.type === "text") return true;
+  if (!el.text) return false;
+  return (
+    isShape(el) || isLinear(el) || el.type === "sticky" || el.type === "icon"
+  );
+}
+
+/** The colour the element's text is drawn in. */
+export function textColorOf(el: XElement): string {
+  return el.type === "text" ? el.strokeColor : (el.textColor ?? el.strokeColor);
+}
+
+/** The patch that sets the text colour: a text box's text is its stroke; other elements keep a separate label colour. */
+export function textColorPatch(el: XElement, color: string): Partial<XElement> {
+  return el.type === "text" ? { strokeColor: color } : { textColor: color };
+}
+
+/** On when every target has it. */
+export function flagOn(els: XElement[], flag: TextFlag): boolean {
+  return els.length > 0 && els.every((e) => !!e[flag]);
+}
+
+/** Underline and strikethrough as CSS text-decoration (for the text editor). */
+export function textDecorationOf(
+  el: Pick<XElement, "underline" | "strikethrough">,
+): string | undefined {
+  const parts = [
+    el.underline && "underline",
+    el.strikethrough && "line-through",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" ") : undefined;
+}
+
+/** ⌘/Ctrl shortcuts that format the text being edited. */
+export function formatKey(
+  e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">,
+): TextFlag | null {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return null;
+  const k = e.key.toLowerCase();
+  if (!e.shiftKey)
+    return k === "b"
+      ? "bold"
+      : k === "i"
+        ? "italic"
+        : k === "u"
+          ? "underline"
+          : null;
+  return k === "x" ? "strikethrough" : null;
+}

@@ -1,0 +1,93 @@
+import type { XElement } from '../types';
+import { useStore } from '../store/store';
+import { pickFile } from './export';
+import { insertImageFile, parseXDrawFile } from './insert';
+import { parseExcalidrawJSON } from './excalidraw';
+import { readDrawioFile } from './drawio';
+import { openExcalidrawScene } from '../store/importExcalidraw';
+import { openDrawioDiagram } from '../store/importDrawio';
+import { createBoard } from '../store/boards';
+import { t } from '../i18n';
+
+/**
+ * Board actions shared by the main menu, the keyboard shortcuts and the command palette,
+ * so each one is written once.
+ */
+
+/** Converts every element on the board to the sketchy or clean look (undoable). */
+export function restyleBoard(sketch: boolean) {
+  const s = useStore.getState();
+  s.setStyle({ roughness: sketch ? 0.5 : 0, fontFamily: sketch ? 'hand' : 'sans' });
+  if (!s.elements.length) return;
+  s.record();
+  s.updateElements(
+    s.elements.map((e) => e.id),
+    (e) => ({ roughness: sketch ? e.roughness || 0.5 : 0, fontFamily: e.fontFamily === 'mono' ? 'mono' : sketch ? 'hand' : 'sans' }),
+  );
+  s.toast(sketch ? t('menu.switchedSketch') : t('menu.switchedClean'));
+}
+
+/** Opens a .xdraw, .excalidraw or .drawio file as a new board. */
+export async function openFile() {
+  const f = await pickFile('.xdraw,.excalidraw,.drawio,.dio,.xml,.json,application/json');
+  if (!f) return;
+  const text = await f.text();
+  const name = f.name.replace(/\.\w+$/, '');
+  const fail = (err: Error) => useStore.getState().toast(err.message, 'error');
+  const data = parseXDrawFile(text);
+  if (data) return createBoard(data.name || name, data.elements, data.code ?? '', { themeId: data.themeId, canvas: data.canvas, presentation: data.presentation });
+  const excalidraw = parseExcalidrawJSON(text);
+  if (excalidraw) return openExcalidrawScene(excalidraw, name).catch(fail);
+  const drawio = await readDrawioFile(f);
+  if (drawio) return openDrawioDiagram(drawio, name).catch(fail);
+  useStore.getState().toast(t('menu.invalidFile'), 'error');
+}
+
+/** Asks for an image file and places it in the middle of the view. */
+export async function insertImage() {
+  const f = await pickFile('image/*');
+  if (f) insertImageFile(f);
+}
+
+/** Empties the board after a confirmation (undoable). */
+export function clearCanvas() {
+  const s = useStore.getState();
+  if (!s.elements.length || !confirm(t('menu.clearConfirm'))) return;
+  s.record();
+  s.set({ elements: [], selectedIds: [] });
+}
+
+export const CLIP_MIME = 'slate/elements';
+/** The clipboard format before the rename to Slate, still accepted when pasting. */
+export const LEGACY_CLIP_MIME = 'slate/elements';
+/** Last copied elements, for pasting when the system clipboard can't be read. */
+export const clipboard: { elements: XElement[] } = { elements: [] };
+
+/** Copies (or cuts) the selection to the clipboard. */
+export async function copySelection(cut = false) {
+  const s = useStore.getState();
+  const sel = s.elements.filter((e) => s.selectedIds.includes(e.id));
+  if (!sel.length) return;
+  clipboard.elements = sel;
+  try {
+    await navigator.clipboard.writeText(JSON.stringify({ type: CLIP_MIME, elements: sel }));
+  } catch {
+    /* clipboard not available */
+  }
+  if (cut) s.deleteElements(sel.map((e) => e.id));
+}
+
+/** Deletes the selected elements that are not locked. */
+export function deleteSelection() {
+  const s = useStore.getState();
+  s.deleteElements(s.selectedIds.filter((id) => !s.elements.find((x) => x.id === id)?.locked));
+}
+
+/** Opens find on canvas, or, when it is already open, puts the cursor back in its box. */
+export function openFind() {
+  const s = useStore.getState();
+  if (!s.findOpen) return s.set({ findOpen: true, paletteOpen: false });
+  const input = document.querySelector<HTMLInputElement>('.find-bar input');
+  input?.focus();
+  input?.select();
+}

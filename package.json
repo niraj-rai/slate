@@ -1,0 +1,13 @@
+{
+  "name": "slate-repo",
+  "private": true,
+  "description": "Slate: a local-first whiteboard (frontend/web) and its UI kit (frontend/ui). These scripts run the usual commands from the repository root.",
+  "scripts": {
+    "postinstall": "npm --prefix frontend/web install",
+    "dev": "npm --prefix frontend/web run dev --",
+    "build": "npm --prefix frontend/web run build",
+    "preview": "npm --prefix frontend/web run preview --",
+    "lint": "npm --prefix frontend/web run lint",
+    "test": "npm --prefix frontend/web test"
+  }
+}

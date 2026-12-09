@@ -1,0 +1,238 @@
+import type { SymbolKind } from '../help/guide';
+
+/**
+ * The small picture beside a notation in the diagram guide: drawn here, in the text colour, so it
+ * reads the same in light and dark themes.
+ */
+export function NotationSymbol({ kind }: { kind: SymbolKind }) {
+  return (
+    <svg className="notation-symbol" viewBox="0 0 64 32" width={64} height={32} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+      {SYMBOLS[kind]}
+    </svg>
+  );
+}
+
+const filledHead = (x: number, y: number) => <path d={`M${x - 8} ${y - 5} L${x} ${y} L${x - 8} ${y + 5} Z`} fill="currentColor" />;
+const openHead = (x: number, y: number) => <path d={`M${x - 8} ${y - 5} L${x} ${y} L${x - 8} ${y + 5}`} />;
+const hollowTri = (x: number, y: number) => <path d={`M${x - 10} ${y - 6} L${x} ${y} L${x - 10} ${y + 6} Z`} fill="var(--island)" />;
+const diamondAt = (x: number, y: number, fill: string) => <path d={`M${x} ${y} L${x - 7} ${y - 5} L${x - 14} ${y} L${x - 7} ${y + 5} Z`} fill={fill} />;
+const hline = (dashed = false, x1 = 6, x2 = 58) => <line x1={x1} y1={16} x2={x2} y2={16} strokeDasharray={dashed ? '4 3' : undefined} />;
+const crow = (x: number) => <path d={`M${x - 10} 16 L${x} 9 M${x - 10} 16 L${x} 16 M${x - 10} 16 L${x} 23`} />;
+
+const SYMBOLS: Record<SymbolKind, React.ReactNode> = {
+  terminal: <rect x={10} y={7} width={44} height={18} rx={9} />,
+  rect: <rect x={12} y={7} width={40} height={18} />,
+  rounded: <rect x={12} y={7} width={40} height={18} rx={5} />,
+  diamond: <path d="M32 4 L48 16 L32 28 L16 16 Z" />,
+  'diamond-x': (
+    <>
+      <path d="M32 4 L48 16 L32 28 L16 16 Z" />
+      <path d="M28 12 L36 20 M36 12 L28 20" />
+    </>
+  ),
+  'diamond-plus': (
+    <>
+      <path d="M32 4 L48 16 L32 28 L16 16 Z" />
+      <path d="M32 10 L32 22 M26 16 L38 16" />
+    </>
+  ),
+  parallelogram: <path d="M18 7 L54 7 L46 25 L10 25 Z" />,
+  cylinder: (
+    <>
+      <ellipse cx={32} cy={8} rx={14} ry={4} />
+      <path d="M18 8 L18 24 A14 4 0 0 0 46 24 L46 8" />
+    </>
+  ),
+  arrow: (
+    <>
+      {hline(false, 6, 56)}
+      {filledHead(58, 16)}
+    </>
+  ),
+  'arrow-dashed': (
+    <>
+      {hline(true, 6, 56)}
+      {openHead(58, 16)}
+    </>
+  ),
+  'arrow-open': (
+    <>
+      {hline(false, 6, 57)}
+      {openHead(58, 16)}
+    </>
+  ),
+  'arrow-both': (
+    <>
+      {hline(false, 8, 56)}
+      {filledHead(58, 16)}
+      <path d="M14 11 L6 16 L14 21 Z" fill="currentColor" />
+    </>
+  ),
+  line: hline(),
+  'line-dotted': hline(true),
+  participant: (
+    <>
+      <rect x={18} y={3} width={28} height={12} />
+      <line x1={32} y1={15} x2={32} y2={30} strokeDasharray="3 3" />
+    </>
+  ),
+  lifeline: <line x1={32} y1={2} x2={32} y2={30} strokeDasharray="3 3" />,
+  activation: (
+    <>
+      <line x1={32} y1={2} x2={32} y2={30} strokeDasharray="3 3" />
+      <rect x={28} y={8} width={8} height={16} fill="var(--island)" />
+    </>
+  ),
+  self: (
+    <>
+      <line x1={18} y1={2} x2={18} y2={30} strokeDasharray="3 3" />
+      <path d="M18 9 L40 9 L40 22 L22 22" />
+      {openHead(19, 22)}
+    </>
+  ),
+  fragment: (
+    <>
+      <rect x={6} y={4} width={52} height={24} />
+      <path d="M6 12 L20 12 L23 9 L23 4" />
+    </>
+  ),
+  class: (
+    <>
+      <rect x={16} y={2} width={32} height={28} />
+      <line x1={16} y1={11} x2={48} y2={11} />
+      <line x1={16} y1={20} x2={48} y2={20} />
+    </>
+  ),
+  inherit: (
+    <>
+      {hline(false, 6, 48)}
+      {hollowTri(58, 16)}
+    </>
+  ),
+  realize: (
+    <>
+      {hline(true, 6, 48)}
+      {hollowTri(58, 16)}
+    </>
+  ),
+  compose: (
+    <>
+      {hline(false, 6, 44)}
+      {diamondAt(58, 16, 'currentColor')}
+    </>
+  ),
+  aggregate: (
+    <>
+      {hline(false, 6, 44)}
+      {diamondAt(58, 16, 'var(--island)')}
+    </>
+  ),
+  dot: <circle cx={32} cy={16} r={7} fill="currentColor" />,
+  bullseye: (
+    <>
+      <circle cx={32} cy={16} r={9} />
+      <circle cx={32} cy={16} r={5} fill="currentColor" />
+    </>
+  ),
+  'circle-thin': <circle cx={32} cy={16} r={10} strokeWidth={1.2} />,
+  'circle-thick': <circle cx={32} cy={16} r={10} strokeWidth={3.5} />,
+  bar: <rect x={10} y={13} width={44} height={6} fill="currentColor" />,
+  actor: (
+    <>
+      <circle cx={32} cy={6} r={4} />
+      <path d="M32 10 L32 20 M24 14 L40 14 M32 20 L26 29 M32 20 L38 29" />
+    </>
+  ),
+  oval: <ellipse cx={32} cy={16} rx={22} ry={10} />,
+  boundary: (
+    <>
+      <rect x={14} y={2} width={46} height={28} />
+      <ellipse cx={37} cy={16} rx={14} ry={7} />
+    </>
+  ),
+  component: (
+    <>
+      <rect x={14} y={6} width={40} height={20} />
+      <rect x={10} y={10} width={8} height={4} fill="var(--island)" />
+      <rect x={10} y={18} width={8} height={4} fill="var(--island)" />
+    </>
+  ),
+  lollipop: (
+    <>
+      <line x1={8} y1={16} x2={40} y2={16} />
+      <circle cx={47} cy={16} r={7} />
+    </>
+  ),
+  socket: (
+    <>
+      <line x1={8} y1={16} x2={40} y2={16} />
+      <path d="M50 8 A8 8 0 0 0 50 24" />
+    </>
+  ),
+  group: <rect x={6} y={4} width={52} height={24} rx={4} strokeDasharray="5 3" />,
+  lane: (
+    <>
+      <rect x={4} y={6} width={56} height={20} />
+      <line x1={16} y1={6} x2={16} y2={26} />
+    </>
+  ),
+  phase: (
+    <>
+      <rect x={4} y={4} width={56} height={24} />
+      <line x1={4} y1={11} x2={60} y2={11} />
+      <line x1={32} y1={4} x2={32} y2={28} strokeDasharray="3 3" />
+    </>
+  ),
+  table: (
+    <>
+      <rect x={14} y={2} width={36} height={28} />
+      <rect x={14} y={2} width={36} height={8} fill="currentColor" />
+      <line x1={18} y1={16} x2={44} y2={16} />
+      <line x1={18} y1={23} x2={40} y2={23} />
+    </>
+  ),
+  'er-one': (
+    <>
+      {hline()}
+      <line x1={50} y1={9} x2={50} y2={23} />
+    </>
+  ),
+  'er-many': (
+    <>
+      {hline()}
+      {crow(58)}
+    </>
+  ),
+  'er-zero-one': (
+    <>
+      {hline(false, 6, 40)}
+      <circle cx={44} cy={16} r={4} />
+      <line x1={48} y1={16} x2={58} y2={16} />
+      <line x1={53} y1={9} x2={53} y2={23} />
+    </>
+  ),
+  'er-zero-many': (
+    <>
+      {hline(false, 6, 38)}
+      <circle cx={42} cy={16} r={4} />
+      <line x1={46} y1={16} x2={48} y2={16} />
+      {crow(58)}
+    </>
+  ),
+  'icon-box': (
+    <>
+      <rect x={14} y={2} width={36} height={28} rx={4} />
+      <rect x={26} y={7} width={12} height={10} rx={2} />
+      <line x1={22} y1={23} x2={42} y2={23} />
+    </>
+  ),
+  centre: <ellipse cx={32} cy={16} rx={18} ry={10} fill="currentColor" fillOpacity={0.15} />,
+  branch: (
+    <>
+      <circle cx={12} cy={16} r={5} fill="currentColor" fillOpacity={0.15} />
+      <path d="M17 16 C30 16 30 8 44 8 M17 16 C30 16 30 24 44 24" />
+      <rect x={44} y={4} width={16} height={8} rx={3} />
+      <rect x={44} y={20} width={16} height={8} rx={3} />
+    </>
+  ),
+};

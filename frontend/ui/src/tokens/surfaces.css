@@ -1,0 +1,285 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   @slate/ui — surface mode
+
+   Glass as a switch, orthogonal to light and dark rather than a third theme.
+
+   A product has two independent questions about appearance: *what colour is it*
+   (light / dark / system, on `.dark`) and *what are its panels made of* (solid /
+   glass, on `[data-surface]`). Folding the second into the first would mean four
+   themes to maintain instead of two settings, and every brand added later would
+   need a glass variant hand-authored for it. So they compose: any brand, either
+   surface, and neither knows about the other.
+
+   Imported by `theme.css`, so a consumer gets it with the tokens and nothing has
+   to be wired up. It does nothing at all until something sets
+   `data-surface="glass"` on the document — `SurfaceModeProvider` is what does
+   that, and an app that never mounts it pays a few hundred bytes of unmatched
+   CSS and no behaviour.
+
+   ── The constraint this file has to keep ──
+
+   It reaches every panel in a product by restyling Tailwind's own `.bg-card`,
+   `.bg-popover` and `.bg-background` utilities, which is what lets it work
+   without a single component changing. The cost is that these rules compete with
+   Tailwind's *state variants* at equal specificity, and equal specificity is
+   settled by source order — so a rule here can silently beat a
+   `group-hover:bg-primary` an app wrote on a control.
+
+   That is not hypothetical. An earlier version also restyled `.bg-secondary`,
+   which is the class on small chips and rows; a circular button using
+   `group-hover:bg-primary` then changed its icon colour on hover but not its
+   background, and rendered as a dark arrow on a dark circle. It read as the
+   control disappearing.
+
+   **So: panels only — card, popover, background, and the opt-in `.xp-surface`.
+   Never insets, never anything an app is likely to give a hover background.**
+   Adding a fourth utility here is a decision to check every state variant in
+   three products, not a one-line change.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+    /*
+     * How much of the underlying surface survives.
+     *
+     * Two values, because a panel holding dense text needs a thicker film than
+     * one holding a headline — legibility beats the effect wherever they
+     * disagree.
+     */
+    --glass-opacity: 62%;
+    --glass-opacity-strong: 82%;
+
+    /* In light the edge is a shadow line, not a highlight: glass over a pale
+       ground is darker at its border, not brighter. */
+    --glass-border: color-mix(in oklch, var(--foreground) 10%, transparent);
+    --glass-sheen: oklch(1 0 0 / 0.7);
+
+    --glass-blur: 14px;
+    --glass-shadow: 0 8px 32px -8px color-mix(in oklch, var(--foreground) 14%, transparent);
+}
+
+/* Scoped to the root for the reason given in tokens/theme.css. */
+:root.dark {
+    --glass-opacity: 58%;
+    --glass-opacity-strong: 80%;
+
+    /* In dark the edge is the whole effect. A dark panel on a dark ground is
+       invisible without the line where light catches its lip. */
+    --glass-border: oklch(1 0 0 / 0.1);
+    --glass-sheen: oklch(1 0 0 / 0.18);
+
+    --glass-shadow: 0 8px 32px -8px oklch(0 0 0 / 0.5);
+}
+
+/*
+ * The switch.
+ *
+ * Redefining the tokens is what makes this product-wide. `--card` is what every
+ * panel paints with, `--popover` is what every menu, dialog and select paints
+ * with, and `--secondary` is what the quieter insets paint with — so three
+ * declarations reach surfaces in twelve modules and in the design system itself.
+ *
+ * `--card-solid` is kept so anything that genuinely needs an opaque panel can
+ * still ask for one. A dropdown over a dropdown is the case: two translucent
+ * menus stacked are two menus nobody can read.
+ */
+/*
+ * The switch.
+ *
+ * <b>Painting the surfaces, not redefining the token — and the first attempt
+ * did the latter, which cannot work.</b> `--card: color-mix(in oklch, var(--card)
+ * 82%, transparent)` reads its own value inside its own declaration, and a
+ * custom property that refers to itself is a cycle: it computes to the
+ * guaranteed-invalid value, which for an inherited property means it resolves to
+ * nothing at all. Every panel went fully transparent while the blur applied
+ * perfectly, which reads as a rendering bug rather than as a cascade one.
+ *
+ * (Moving the declaration to `body` to escape `ThemeProvider`'s inline styles on
+ * `<html>` — which do beat a selector on the same element — did not help. The
+ * cycle is per element, not per document.)
+ *
+ * So the mode sets `background-color` on the utilities themselves instead. Here
+ * `var(--card)` resolves to the brand's inherited value, there is no cycle, and
+ * the attribute-plus-class selector outranks Tailwind's own `.bg-card`. It still
+ * reaches the whole product for the same reason the token approach would have:
+ * every panel in the app already paints itself with one of these three classes,
+ * including the ones inside `@slate/ui` that this app cannot edit.
+ */
+[data-surface='glass'] :is(.bg-card, .bg-popover, .xp-surface) {
+    background-color: color-mix(in oklch, var(--card) var(--glass-opacity-strong), transparent);
+    border-color: var(--glass-border);
+
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+    box-shadow: var(--glass-shadow);
+}
+
+[data-surface='glass'] .bg-popover {
+    background-color: color-mix(in oklch, var(--popover) var(--glass-opacity-strong), transparent);
+}
+
+/*
+ * Opting a surface out of glass.
+ *
+ * Two cases need it, and both are about a panel that already has a material.
+ *
+ * A card carrying full-bleed artwork is the first: its top half is a painting
+ * and putting a frosted film under the bottom half makes the card two materials
+ * arguing, which is muddier than either alone. The artwork is what gives that
+ * card its identity — glass takes away from it rather than adding.
+ *
+ * The second is anything stacked over something already translucent: a menu on a
+ * menu, a dialog over a glass page. Two films is a surface nobody can read
+ * through.
+ */
+[data-surface='glass'] .surface-opaque,
+[data-surface='glass'] .surface-opaque.bg-card {
+    background-color: var(--card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+}
+
+/*
+ * The insets are deliberately left alone, and that is a bug fix.
+ *
+ * `.bg-secondary` used to take a thinner film here. It is the class on small
+ * chips and rows — including the circular arrow on an offer card, which sets its
+ * own background on hover with `group-hover:bg-primary`. Both selectors compute
+ * to the same specificity, and this one was generated later, so it won: on hover
+ * the icon turned to `--primary-foreground` (dark) while the circle stayed the
+ * colour of the card behind it. A dark arrow on a dark circle is an arrow that
+ * has vanished, which is exactly how it was reported.
+ *
+ * Narrowing the mode to actual panels — card, popover, surface — removes the
+ * whole class of conflict rather than patching this one instance, and costs
+ * nothing: an inset is small, glassing it says little, and a solid inset inside
+ * a glass panel reads correctly as content sitting on glass.
+ */
+
+/*
+ * No backdrop-filter, no glass.
+ *
+ * Falls back to the opaque token rather than leaving a translucent panel over an
+ * unblurred background — which is the one outcome worse than not trying, since
+ * the text then sits on whatever happens to be behind it.
+ */
+@supports not (backdrop-filter: blur(1px)) {
+    [data-surface='glass'] :is(.bg-card, .bg-popover, .xp-surface) {
+        background-color: var(--card);
+    }
+
+    [data-surface='glass'] .bg-secondary {
+        background-color: var(--secondary);
+    }
+}
+
+/* Denser film for panels holding dense text; no lip for an inset, because a lip
+   inside a lip reads as two panels rather than as one containing something. */
+[data-surface='glass'] .xp-surface--strong {
+    background-color: color-mix(in oklch, var(--card) 92%, transparent);
+}
+
+[data-surface='glass'] .xp-surface--quiet::before {
+    display: none;
+}
+
+[data-surface='glass'] .xp-surface {
+    position: relative;
+}
+
+/*
+ * The lip. One pixel along the top edge, brightest in the middle, which is where
+ * light would actually catch a curved surface.
+ *
+ * Only on `.xp-surface`, deliberately. It needs a positioned ancestor and
+ * `border-radius: inherit` to sit right, and forcing `position: relative` onto
+ * every `.bg-card` in the product would change the stacking of panels that never
+ * asked for it. Panels that want the full treatment say so.
+ */
+[data-surface='glass'] .xp-surface {
+    position: relative;
+}
+
+/* Denser film for panels holding dense text; no lip for an inset, because a
+   lip inside a lip reads as two panels rather than as one containing
+   something. */
+[data-surface='glass'] .xp-surface--quiet::before {
+    display: none;
+}
+
+[data-surface='glass'] .xp-surface::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 1px;
+    border-radius: inherit;
+    background: linear-gradient(90deg, transparent, var(--glass-sheen), transparent);
+    pointer-events: none;
+}
+
+/*
+ * No backdrop-filter, no glass.
+ *
+ * Falls back to the opaque token rather than leaving a translucent panel over an
+ * unblurred background — which is the one outcome worse than not trying, since
+ * the text then sits on whatever happens to be behind it.
+ */
+/*
+ * Something for the glass to refract, across the whole window.
+ *
+ * <b>Painted as the shell's own background rather than as a layer behind it.</b>
+ * The first version put a fixed `::before` at `z-index: -1` inside the page body,
+ * which had two problems. It sat inside a stacking context created by that
+ * element, so it could not reach behind the navigation — and `PageShell` paints
+ * an opaque `bg-background` across the entire shell anyway, so anything *behind*
+ * that is invisible whatever its z-index.
+ *
+ * `.bg-background` is the class on that element. Setting a `background-image` on
+ * it puts the field exactly where it has to be: above nothing, below everything,
+ * spanning the window, and behind the sidebar as well as the content — without a
+ * single change to `@slate/ui`, which is a pinned submodule.
+ *
+ * Built from `--primary` and `--brand-accent` through `color-mix`, and deliberately
+ * faint: this is a financial product, and a page that glows is a page people
+ * distrust. It should be noticeable only by its absence.
+ *
+ * <b>The lobes are placed to leave the navigation quiet.</b> Both sit to the
+ * right of the sidebar's width, so the nav crosses the field at its weakest
+ * point rather than sitting under a lobe. That is a deliberate answer to how
+ * much colour belongs behind navigation: the one region of the app that should
+ * stay predictable is the one region that does not want a wash moving under it.
+ * Geometry rather than a second layer, so there is one field and one place to
+ * tune it.
+ */
+[data-surface='glass'] .bg-background {
+    background-image:
+        radial-gradient(
+            52% 42% at 76% 8%,
+            color-mix(in oklch, var(--primary) 13%, transparent) 0%,
+            transparent 70%
+        ),
+        radial-gradient(
+            46% 40% at 38% 94%,
+            color-mix(in oklch, var(--brand-accent) 11%, transparent) 0%,
+            transparent 72%
+        );
+}
+
+/*
+ * A thicker film behind the navigation.
+ *
+ * The sidebar is a panel like any other and takes the mode with everything else,
+ * but it is the one surface somebody looks *past* rather than at — so it lets
+ * less of the field through than a card does. Nine tenths rather than eight, on
+ * top of the lobes already being placed away from it.
+ *
+ * Matched on `slate-sidebar`, which the platform's `Sidebar` now carries for
+ * exactly this — see the Styling hooks table in its layout docs. It replaces
+ * `.sticky.h-screen.bg-card`, a selector that named what the element currently
+ * looked like rather than what it was, and would have stopped matching silently
+ * the first time that markup was tidied.
+ */
+[data-surface='glass'] .slate-sidebar {
+    background-color: color-mix(in oklch, var(--card) 92%, transparent);
+}
