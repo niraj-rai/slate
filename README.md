@@ -2,7 +2,7 @@
 
 <h1 align="center">Slate</h1>
 
-<p align="center">A local-first whiteboard for diagrams, sketches and architecture, with diagrams as code and Claude built in.</p>
+<p align="center">A local-first whiteboard for diagrams, sketches and architecture, with diagrams as code and an AI copilot built in.</p>
 
 <p align="center"><a href="https://niraj-rai.github.io/slate/"><b>Open Slate</b></a></p>
 
