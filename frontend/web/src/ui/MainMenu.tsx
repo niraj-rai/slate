@@ -111,8 +111,19 @@ export function MainMenu() {
       setOpen(false);
       setSub(null);
     };
+    // Esc closes it from anywhere: Safari doesn't focus a button when it is clicked, so after
+    // opening the menu with the mouse the key goes to the page, not to the menu
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || ref.current?.contains(document.activeElement)) return;
+      setOpen(false);
+      setSub(null);
+    };
     window.addEventListener('pointerdown', away);
-    return () => window.removeEventListener('pointerdown', away);
+    window.addEventListener('keydown', esc);
+    return () => {
+      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', esc);
+    };
   }, [open]);
 
   const toast = (msg: string) => useStore.getState().toast(msg);
