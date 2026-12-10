@@ -34,7 +34,7 @@ npm install
 npm run dev
 ```
 
-Then open the address it prints. `npm test` runs the tests, and `npm run build` writes the site to `frontend/web/dist`. To serve it from a folder rather than a domain's root, set `VITE_BASE` when building, for example `VITE_BASE=/slate/ npm run build`.
+Then open the address it prints. `npm test` runs the unit tests, `npm run test:e2e` the browser tests (after `npx playwright install chromium webkit`), and `npm run build` writes the site to `frontend/web/dist`. To serve it from a folder rather than a domain's root, set `VITE_BASE` when building, for example `VITE_BASE=/slate/ npm run build`.
 
 The product's name, description and colours are in [`frontend/web/brand.json`](frontend/web/brand.json), and its mark is [`frontend/web/src/ui/Logo.tsx`](frontend/web/src/ui/Logo.tsx).
 

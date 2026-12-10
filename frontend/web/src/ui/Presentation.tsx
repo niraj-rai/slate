@@ -43,7 +43,14 @@ export function Presentation() {
       setSize((n) => n + 1);
       goToSlide(useStore.getState().presenting ?? 0, { animate: false, step: useStore.getState().presentStep });
     };
-    const onFs = () => setFullscreen(!!document.fullscreenElement);
+    const onFs = () => {
+      const fs = !!document.fullscreenElement;
+      setFullscreen(fs);
+      // the browser takes the first Esc to leave full screen and doesn't pass it on, so leaving
+      // full screen ends the presentation, unless the person left it with F or the button
+      if (!fs && !leavingOnPurpose) stopPresentation();
+      leavingOnPurpose = false;
+    };
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', onResize);
     document.addEventListener('fullscreenchange', onFs);
@@ -111,7 +118,13 @@ export function Presentation() {
   );
 }
 
+/** Set while the presentation leaves full screen itself, so leaving doesn't end it. */
+let leavingOnPurpose = false;
+
 function toggleFullscreen() {
-  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  if (document.fullscreenElement) {
+    leavingOnPurpose = true;
+    document.exitFullscreen?.().catch(() => (leavingOnPurpose = false));
+  }
   else document.documentElement.requestFullscreen?.().catch(() => {});
 }
