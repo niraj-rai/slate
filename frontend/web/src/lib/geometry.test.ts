@@ -8,6 +8,7 @@ import {
   bindingAt,
   boundaryPoint,
   getElementBounds,
+  hitTest,
   nearestAnchor,
   polylineLength,
   polylineMidpoint,
@@ -166,5 +167,32 @@ describe('polylines and labels', () => {
     expect(one.width).toBeCloseTo(5 * 14 * 0.55 + 12);
     expect(two.width).toBeCloseTo(6 * 14 * 0.55 + 12);
     expect(two.height).toBeGreaterThan(one.height);
+  });
+});
+
+describe('triangles', () => {
+  const tri = createElement('triangle', { x: 0, y: 0, width: 100, height: 80 });
+
+  it('are hit inside and on their outline, not in the corners of their box', () => {
+    expect(hitTest(tri, [50, 50], 2)).toBe(true);
+    expect(hitTest(tri, [50, 1], 2)).toBe(true);
+    expect(hitTest(tri, [5, 5], 2)).toBe(false);
+    expect(hitTest(tri, [95, 10], 2)).toBe(false);
+  });
+
+  it('take arrows on their slanted sides', () => {
+    // towards the left middle of the box: the left side is at x = 25 there
+    const p = boundaryPoint(tri, [-100, 40]);
+    expect(p[0]).toBeGreaterThan(15);
+    expect(p[0]).toBeLessThan(25);
+    expect(p[1]).toBeCloseTo(40);
+    // straight down: the base
+    expect(boundaryPoint(tri, [50, 300])[1]).toBeGreaterThan(80);
+  });
+
+  it('turn with their angle', () => {
+    const down = { ...tri, angle: Math.PI };
+    expect(hitTest(down, [50, 75], 2)).toBe(true);
+    expect(hitTest(down, [5, 75], 2)).toBe(false);
   });
 });

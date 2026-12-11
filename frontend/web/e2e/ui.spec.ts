@@ -116,7 +116,8 @@ test.describe('toolbar', () => {
   test('shows every tool on wide screens and the rest in a menu on phones', async ({ app }) => {
     const more = app.locator('.toolbar-more > button');
     const vp = app.viewportSize()!;
-    if (vp.width >= 768) {
+    // touch screens have 44 px tool buttons: a portrait tablet has room for most, not all
+    if (vp.width >= 768 && !(await isTouch(app))) {
       await expect(more).toHaveCount(0);
       await expect(app.locator('.toolbar .tool-btn')).toHaveCount(17); // lock + 14 tools + image + library
     } else {

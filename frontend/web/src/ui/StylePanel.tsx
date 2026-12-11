@@ -188,12 +188,14 @@ export function StylePanel() {
   // phones and tablets: the panel would cover the drawing, so it opens on demand as a sheet
   const compact = useMediaQuery(COMPACT_QUERY);
   const sheetOpen = useStore((st) => st.styleSheet);
+  const shapeRecognition = useStore((st) => st.shapeRecognition);
+  const recognitionHint = useId();
   if (!selected.length && !drawingTool) return null;
   if (compact && !sheetOpen) return null;
 
   const types = new Set(selected.length ? selected.map((e) => e.type) : [tool]);
   const has = (...kinds: string[]) => kinds.some((x) => types.has(x as XElement['type']));
-  const anyShape = selected.some(isShape) || has('rectangle', 'ellipse', 'diamond', 'cylinder');
+  const anyShape = selected.some(isShape) || has('rectangle', 'ellipse', 'diamond', 'cylinder', 'triangle');
   const anyLinear = selected.some(isLinear) || has('arrow', 'line');
   const anyText = has('text', 'sticky') || selected.some((e) => !!e.text) || anyShape || anyLinear;
   const onlyImage = selected.length > 0 && selected.every((e) => e.type === 'image');
@@ -369,6 +371,17 @@ export function StylePanel() {
               />
             )}
           </Field>
+        )}
+        {tool === 'freedraw' && !selected.length && (
+          <div className="sp-field wide sp-recognise">
+            <label className="check">
+              <input type="checkbox" checked={shapeRecognition} aria-describedby={recognitionHint} onChange={(e) => s.set({ shapeRecognition: e.target.checked })} data-testid="shape-recognition" />{' '}
+              {t('style.shapeRecognition')}
+            </label>
+            <p id={recognitionHint} className="sp-note">
+              {t('style.shapeRecognitionHint')}
+            </p>
+          </div>
         )}
         {anyLinear && (
           <>

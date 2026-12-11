@@ -70,7 +70,7 @@ export function isLinear(el: XElement) {
   return el.type === 'arrow' || el.type === 'line';
 }
 export function isShape(el: XElement) {
-  return el.type === 'rectangle' || el.type === 'ellipse' || el.type === 'diamond' || el.type === 'cylinder';
+  return el.type === 'rectangle' || el.type === 'ellipse' || el.type === 'diamond' || el.type === 'cylinder' || el.type === 'triangle';
 }
 export function isBindable(el: XElement) {
   return isShape(el) || el.type === 'sticky' || el.type === 'text' || el.type === 'icon' || el.type === 'image' || el.type === 'frame';

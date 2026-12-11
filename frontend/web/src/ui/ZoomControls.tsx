@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, Code2, Compass, Grid3x3, HelpCircle, Keyboard, Library, Lightbulb, Map as MapIcon, Maximize, Minus, Palette, Pause, Play, Plus, Redo2, ScanSearch, Sparkle, Undo2 } from 'lucide-react';
 import { hasLoopingAnimation } from '../lib/animation';
 import { toggleAnimations, toggleAutoAnimate } from '../lib/animationControl';
@@ -8,6 +8,7 @@ import { startTour } from './tourControl';
 import { canRedo, canUndo, useStore } from '../store/store';
 import { zoomToFit } from '../lib/viewport';
 import { StyleToggle } from './TopRight';
+import { useFitInViewport } from './fitInViewport';
 import { useT } from '../i18n';
 
 /** "?" button with quick links to the tour, shortcuts, syntax and tips. */
@@ -15,7 +16,9 @@ function HelpMenu() {
   const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const set = useStore((s) => s.set);
+  useFitInViewport(menu, open);
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
@@ -41,7 +44,7 @@ function HelpMenu() {
         <HelpCircle size={18} />
       </button>
       {open && (
-        <div className="dropdown island up">
+        <div className="dropdown island up" ref={menu}>
           {item(<Compass size={16} />, t('app.takeTour'), () => startTour())}
           {item(<Keyboard size={16} />, t('app.keyboardShortcuts'), () => set({ helpOpen: true, helpTab: 'shortcuts' }), '?')}
           {item(<BookOpen size={16} />, t('app.gettingStarted'), () => set({ helpOpen: true, helpTab: 'start' }))}
@@ -71,16 +74,30 @@ export function ZoomControls() {
   const hasSelection = useStore((s) => s.selectedIds.length > 0);
   const connectors = useStore((s) => s.elements.some(isLinear));
   const s = useStore.getState();
+  // the bars above this one (the tool bar on phones, the style sheet) sit on top of it: tell them
+  // how tall it is, which is two rows when a narrow screen wraps it
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => root.style.setProperty('--bottom-left-h', `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty('--bottom-left-h');
+    };
+  }, []);
   return (
-    <div className="bottom-left" data-tour="bottom-bar">
+    <div className="bottom-left" data-tour="bottom-bar" ref={bar}>
       <div className="island group">
-        <button className="icon-btn ghost" onClick={() => s.zoomAt(1 / 1.2)} title={t('app.zoomOut', { key: '⌘-' })}>
+        <button className="icon-btn ghost zoom-step" onClick={() => s.zoomAt(1 / 1.2)} title={t('app.zoomOut', { key: '⌘-' })}>
           <Minus size={16} />
         </button>
         <button className="zoom-label" onClick={() => s.setViewport({ zoom: 1 })} title={t('app.resetZoom', { key: '⌘0' })}>
           {Math.round(zoom * 100)}%
         </button>
-        <button className="icon-btn ghost" onClick={() => s.zoomAt(1.2)} title={t('app.zoomIn', { key: '⌘+' })}>
+        <button className="icon-btn ghost zoom-step" onClick={() => s.zoomAt(1.2)} title={t('app.zoomIn', { key: '⌘+' })}>
           <Plus size={16} />
         </button>
         <button className="icon-btn ghost" onClick={() => zoomToFit()} title={t('app.zoomToFit', { key: '⇧1' })}>

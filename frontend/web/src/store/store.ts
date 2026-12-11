@@ -73,6 +73,8 @@ interface State {
    * so a palm or finger resting on the screen doesn't leave marks. Turned on by the first pen touch.
    */
   penMode: boolean;
+  /** Shape recognition: a pen stroke held still at its end snaps to the shape it looks like (lib/shapeRecognition.ts). */
+  shapeRecognition: boolean;
   // interaction
   tool: ToolType;
   toolLocked: boolean;
@@ -235,6 +237,7 @@ export const useStore = create<Store>()(withViewOnlyGuard((set, get) => ({
   dragPan: true,
   laser: DEFAULT_LASER,
   penMode: false,
+  shapeRecognition: true,
   tool: 'selection',
   toolLocked: false,
   selectedIds: [],

@@ -11,6 +11,13 @@ export const LONG_PRESS_MS = 500;
 /** Screen pixels a finger may drift during a long press. */
 export const LONG_PRESS_SLOP = 10;
 
+/** A pen stroke held still this long at its end snaps to the shape it looks like (shape recognition). */
+export const SNAP_HOLD_MS = 500;
+/** Screen pixels the pointer may drift and still be holding still: a hand on a pen or a finger shakes a little. */
+export function holdSlop(pointerType: string): number {
+  return pointerType === 'touch' ? 6 : pointerType === 'pen' ? 4 : 2;
+}
+
 /** Extra reach (screen px) for grabbing selection handles with a finger or pen. */
 export function handleSlop(pointerType: string): number {
   return pointerType === 'touch' ? 14 : pointerType === 'pen' ? 8 : 2;

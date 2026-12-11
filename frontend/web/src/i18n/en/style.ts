@@ -53,6 +53,8 @@ export default {
   'style.penInkHint': 'Pressure-sensitive ink',
   'style.penBrush': 'Brush',
   'style.penBrushHint': 'Expressive tapered brush',
+  'style.shapeRecognition': 'Shape recognition',
+  'style.shapeRecognitionHint': 'Hold still at the end of a stroke to snap it to a neat shape',
 
   // sloppiness levels: Clean / Architect / Artist / Cartoonist are names of drawing styles
   'style.sloppyClean': 'Clean — precise, smooth geometry',

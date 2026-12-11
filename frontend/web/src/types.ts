@@ -1,6 +1,6 @@
 export type Point = [number, number];
 
-export type ShapeType = 'rectangle' | 'diamond' | 'ellipse' | 'cylinder';
+export type ShapeType = 'rectangle' | 'diamond' | 'ellipse' | 'cylinder' | 'triangle';
 export type LinearType = 'arrow' | 'line';
 export type ElementType =
   | ShapeType
@@ -281,6 +281,8 @@ export interface Prefs {
   dragPan?: boolean;
   /** The laser pointer's colour and how long its strokes stay. */
   laser?: { color: string; duration: string };
+  /** Holding still at the end of a pen stroke snaps it to the shape it looks like. On unless turned off. */
+  shapeRecognition?: boolean;
   lastBoardId: string | null;
   style: StyleDefaults;
   /** How the My boards dialog lists boards. */

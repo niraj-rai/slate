@@ -158,6 +158,8 @@ function cleanOutline(el: XElement): string[] {
       return [ellipsePath(w, h)];
     case 'diamond':
       return [polygonPath([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]])];
+    case 'triangle':
+      return [polygonPath([[w / 2, 0], [w, h], [0, h]])];
     case 'cylinder': {
       const ry = Math.min(h * 0.15, 18);
       return [
@@ -226,6 +228,9 @@ function sketchPaths(el: XElement): PathInfo[] {
       break;
     case 'diamond':
       drawables = [gen.polygon([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]], o)];
+      break;
+    case 'triangle':
+      drawables = [gen.polygon([[w / 2, 0], [w, h], [0, h]], o)];
       break;
     case 'cylinder': {
       const ry = Math.min(h * 0.15, 18);

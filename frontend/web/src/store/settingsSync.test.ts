@@ -54,17 +54,18 @@ beforeEach(() => {
   account.reset();
   localStorage.clear();
   signOut();
-  useStore.setState({ grid: true, snap: false, profile: null, library: [], customThemes: [] });
+  useStore.setState({ grid: true, snap: false, shapeRecognition: true, profile: null, library: [], customThemes: [] });
 });
 
 describe('settings that follow a signed-in person', () => {
   it('brings the account’s settings to a new device', async () => {
-    account.mine().set('canvas:prefs', { updatedAt: 100, value: { grid: false, snap: true } });
+    account.mine().set('canvas:prefs', { updatedAt: 100, value: { grid: false, snap: true, shapeRecognition: false } });
     account.mine().set('canvas:profile', { updatedAt: 100, value: profile('Ada') });
     signIn('u_ada');
     await sync.syncSettings();
 
-    expect(useStore.getState()).toMatchObject({ grid: false, snap: true });
+    expect(useStore.getState()).toMatchObject({ grid: false, snap: true, shapeRecognition: false });
+    expect((await storage.loadPrefs())?.shapeRecognition).toBe(false);
     expect(useStore.getState().profile?.name).toBe('Ada');
     expect((await storage.loadProfile())?.name).toBe('Ada');
     expect((await storage.loadPrefs())?.grid).toBe(false);
