@@ -368,6 +368,19 @@ test.describe('Copilot’s settings', () => {
     await opensOverThePanel(app);
   });
 
+  test('leave the message box its width: the text across it, the buttons under it', async ({ app }) => {
+    await signedOutWithKey(app);
+    const frame = await openCopilot(app);
+    const box = frame.locator('textarea');
+    await box.fill('Create a new architecture diagram for a model training pipeline, with alerts and remediation.');
+    const text = (await box.boundingBox())!;
+    const around = (await box.locator('xpath=..').boundingBox())!;
+    expect(text.width).toBeGreaterThan(around.width * 0.85);
+    // the settings button sits below the text, not beside it
+    const settings = (await frame.getByTestId('copilot-settings').boundingBox())!;
+    expect(settings.y).toBeGreaterThanOrEqual(text.y + text.height - 1);
+  });
+
   test('open over the panel in dark mode', async ({ app }) => {
     await signedOutWithKey(app);
     await app.keyboard.press('Alt+Shift+KeyD');
