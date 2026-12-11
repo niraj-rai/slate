@@ -60,3 +60,20 @@ body > :not(#root) {
     border-radius: 1rem;
   }
 }
+
+/*
+ * The message box, docked or floating: the text across the whole box and its buttons (settings,
+ * picture, voice, send) on a line under it. In a row beside them, as the platform lays it out for
+ * a wide panel, they left the text about half of a panel this narrow, a few words to a line.
+ */
+[data-mode='docked'] div:has(> textarea),
+[data-mode='floating'] div:has(> textarea) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 0;
+}
+[data-mode='docked'] div:has(> textarea) > textarea,
+[data-mode='floating'] div:has(> textarea) > textarea {
+  flex-basis: 100%;
+  padding-inline-end: 0.375rem;
+}
