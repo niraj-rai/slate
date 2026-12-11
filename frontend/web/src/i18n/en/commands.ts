@@ -85,6 +85,8 @@ export default {
   'action.align.bottom': 'Align bottom',
   'action.distribute.h': 'Distribute horizontally',
   'action.distribute.v': 'Distribute vertically',
+  'action.layout.vertical': 'Auto-layout top to bottom',
+  'action.layout.horizontal': 'Auto-layout left to right',
 
   // view
   'action.zoomIn': 'Zoom in',

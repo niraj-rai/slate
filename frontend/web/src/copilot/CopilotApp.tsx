@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { create } from 'zustand';
-import { CopilotPanel, CopilotProvider, useCopilot, type CopilotContext, type CopilotDraft } from '@slate/ui/src/copilot';
+import { CopilotPanel, CopilotProvider, useCopilot, type CopilotContext, type CopilotDraft, type CopilotSuggestion, type CopilotTransport } from '@slate/ui/src/copilot';
 import { LocaleProvider } from '@slate/ui/src/i18n';
 import { UI_MESSAGES } from '@slate/ui/src/i18n/messages';
 import { KeyRound } from 'lucide-react';
 import { useLanguage, useT } from '../i18n';
-import { ELEMENT_LINK, MOST_ASKED, received, type CopilotBoardContext, type FromFrame, type ToFrame } from '../platform/copilotBridge';
+import { ELEMENT_LINK, MOST_ASKED, received, type ToFrame } from '../platform/copilotBridge';
 import { applyTheme } from '../account/theme';
 import { canvasCopilotTransport } from './transport';
 import { browserCopilotTransport } from './browser/transport';
@@ -13,11 +13,15 @@ import { KeySetup } from './KeySetup';
 import { loadBrowserKey } from './browser/key';
 import { canvasCopilotRegistry } from './registry';
 import { BRAND } from '../brand';
+import { boardAnswered, currentBoard, post, readElements, useBoard } from './board';
+import { catalogForModel } from './catalog';
+import { ContextBar } from './ContextBar';
+import { selectionWanted, withAttachments } from './context';
+import { withMarkdown } from './cards/segments';
+import { boardSuggestions } from './suggestions';
 
 /** The languages the platform's panel is written in; anything else reads it in English. */
 const PANEL_LANGUAGES = ['en', 'de', 'fr', 'es'];
-
-const post = (message: FromFrame) => window.parent.postMessage(message, location.origin);
 
 /** A diagram Copilot is still writing, in Auto, drawn on the board as a ghost; null when its reply has ended. */
 const onDraft = (draft: CopilotDraft | null) => {
@@ -26,9 +30,8 @@ const onDraft = (draft: CopilotDraft | null) => {
   post({ type: 'copilot:draft', code: draft.data.code, replace: draft.data.mode === 'replace' });
 };
 
-/** What the board shows, as it last said. */
-let board: CopilotBoardContext | null = null;
-
+/** The templates and library shapes, as the model reads them; loaded while the frame is idle. */
+let catalog: string | null = null;
 // the token, from the board: the frame never refreshes the session itself
 const waiting = new Map<number, (token: string | null) => void>();
 let asked = 0;
@@ -49,10 +52,41 @@ const inBrowser = new URLSearchParams(location.search).get('mode') === 'browser'
 const useKeySetup = create<{ open: boolean }>(() => ({ open: inBrowser && !loadBrowserKey().apiKey }));
 
 // a citation of an element on the board is linked, so a click selects it
-const onBoard = (id: string) => !!board?.description.includes(`[${id}]`);
-const transport = inBrowser
-  ? browserCopilotTransport(() => useKeySetup.setState({ open: true }), onBoard)
-  : canvasCopilotTransport(token, onBoard, () => board?.workspaceId);
+const onBoard = (id: string) => !!currentBoard()?.description.includes(`[${id}]`);
+const base = inBrowser
+  ? browserCopilotTransport(() => useKeySetup.setState({ open: true }), onBoard, { readElements, catalog: () => catalog })
+  : canvasCopilotTransport(token, onBoard, () => currentBoard()?.workspaceId);
+const transport = withCards(base);
+
+/**
+ * The transport, with what the person attached going with each turn (context.ts), and replies
+ * with code or sections drawn by the frame's own renderer (cards/Markdown.tsx).
+ */
+function withCards(inner: CopilotTransport): CopilotTransport {
+  return {
+    ...inner,
+    send: async (input, options) => {
+      const turn = await inner.send(withAttachments(input), options);
+      return { ...turn, message: withMarkdown(turn.message) };
+    },
+    ...(inner.stream
+      ? {
+          stream: async (input, options) => {
+            const turn = await inner.stream!(withAttachments(input), options);
+            return { ...turn, message: withMarkdown(turn.message) };
+          },
+        }
+      : {}),
+    ...(inner.loadConversation
+      ? {
+          loadConversation: async (id) => {
+            const conversation = await inner.loadConversation!(id);
+            return { ...conversation, messages: conversation.messages.map(withMarkdown) };
+          },
+        }
+      : {}),
+  };
+}
 // a diagram to insert, sticky notes to add: drawn here, put on the board only when the person presses the button
 const registry = canvasCopilotRegistry();
 
@@ -65,13 +99,22 @@ export function CopilotApp() {
   const language = useLanguage();
   const locale = PANEL_LANGUAGES.find((l) => language === l || language.startsWith(`${l}-`)) ?? 'en';
   const askingForKey = useKeySetup((s) => s.open);
+  const t = useT();
+  const board = useBoard((s) => s.board);
+  // prompts for the board in front of them: an empty one, a selection, a board with things on it
+  const suggestions = useMemo<CopilotSuggestion[]>(() => boardSuggestions(board, t), [board, t]);
+
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1000));
+    idle(() => void catalogForModel().then((c) => (catalog = c)).catch(() => {}));
+  }, []);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       const message = received<ToFrame>(event);
       if (!message) return;
-      if (message.type === 'copilot:board') board = message.board;
-      else if (message.type === 'copilot:theme') applyTheme(message.dark);
+      if (boardAnswered(message)) return;
+      if (message.type === 'copilot:theme') applyTheme(message.dark);
       else if (message.type === 'copilot:token') {
         waiting.get(message.id)?.(message.token);
         waiting.delete(message.id);
@@ -82,7 +125,7 @@ export function CopilotApp() {
   }, []);
 
   const context = useCallback((): CopilotContext => {
-    const b = board;
+    const b = currentBoard();
     if (!b) return { path: '/', module: 'canvas' };
     return {
       path: '/',
@@ -92,8 +135,13 @@ export function CopilotApp() {
       extra: {
         board: b.name,
         kept: b.cloudId ? `on the cloud, as board ${b.cloudId}` : 'in this browser only',
-        selected: b.selection,
+        ...(b.editable === false ? { viewOnly: 'This board is open view-only: offer no changes to it.' } : {}),
+        // the person took the selection's chip off: "this" means the board
+        selected: selectionWanted(b.selection) ? b.selection : [],
         shows: b.description,
+        ...(b.boards?.length ? { otherBoards: b.boards.filter((x) => x.id !== b.boardId).map((x) => `${x.id}: ${x.name}`).join('\n') } : {}),
+        // last: the longest, and the least needed when there's too much to send
+        ...(catalog ? { catalog } : {}),
       },
     };
   }, []);
@@ -105,7 +153,18 @@ export function CopilotApp() {
 
   return (
     <LocaleProvider sources={[UI_MESSAGES]} locales={PANEL_LANGUAGES} locale={locale}>
-      <CopilotProvider transport={transport} assistantName="Copilot" context={context} navigate={navigate} registry={registry} acceptImages modes onDraft={onDraft} composerExtra={inBrowser ? <KeyButton /> : undefined}>
+      <CopilotProvider
+        transport={transport}
+        assistantName="Copilot"
+        context={context}
+        navigate={navigate}
+        registry={registry}
+        suggestions={suggestions}
+        acceptImages
+        modes
+        onDraft={onDraft}
+        composerExtra={<ContextBar>{inBrowser ? <KeyButton /> : null}</ContextBar>}
+      >
         <Bridge />
         <CopilotPanel />
         {askingForKey && <KeySetup onDone={() => useKeySetup.setState({ open: false })} />}

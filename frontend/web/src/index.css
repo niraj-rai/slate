@@ -3143,6 +3143,28 @@ body.dragging-part .library-panel {
   width: 24px;
   height: 24px;
 }
+/* auto-layout: a button with a small menu of the two directions, placed by the window like the colour palette */
+.quick-toolbar button.qt-layout {
+  display: flex;
+  gap: 1px;
+  width: 38px;
+}
+.qt-layout-pop {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+}
+@media (pointer: coarse) {
+  .quick-toolbar button.qt-layout {
+    width: 54px;
+  }
+  /* no keyboard to press them on */
+  .qt-layout-pop kbd {
+    display: none;
+  }
+}
 .qt-divider {
   width: 1px;
   height: 18px;

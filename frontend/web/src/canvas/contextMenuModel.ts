@@ -14,12 +14,15 @@ export type MenuTarget = 'selection' | 'canvas';
 
 const act = (id: string, checked?: boolean): MenuEntry => (checked === undefined ? { kind: 'action', id } : { kind: 'action', id, checked });
 const sep: MenuEntry = { kind: 'separator' };
+const LAYOUT: MenuEntry[] = [act('layout.vertical'), act('layout.horizontal')];
 
 export function buildContextMenu(target: MenuTarget, s: Pick<Store, 'elements' | 'selectedIds' | 'grid' | 'snap' | 'viewOnly'>): MenuEntry[] {
   if (target === 'canvas' || !s.selectedIds.length) {
     const entries: MenuEntry[] = [];
     if (!s.viewOnly) entries.push(act('paste'));
-    entries.push(act('selectAll'), sep, act('grid', s.grid), act('snap', s.snap), sep, act('zoomIn'), act('zoomOut'), act('zoomReset'), act('zoomFit'));
+    entries.push(act('selectAll'));
+    if (!s.viewOnly && s.elements.length) entries.push({ kind: 'submenu', label: 'canvas.autoLayout', items: LAYOUT });
+    entries.push(sep, act('grid', s.grid), act('snap', s.snap), sep, act('zoomIn'), act('zoomOut'), act('zoomReset'), act('zoomFit'));
     return entries;
   }
   const selected = s.elements.filter((e) => s.selectedIds.includes(e.id));
@@ -39,6 +42,8 @@ export function buildContextMenu(target: MenuTarget, s: Pick<Store, 'elements' |
     if (n > 2) align.push(sep, act('distribute.h'), act('distribute.v'));
     entries.push({ kind: 'submenu', label: 'canvas.menuAlign', items: align });
   }
+  // several shapes, or a diagram from code
+  if (n > 1 || selected.some((e) => e.meta?.source === 'code')) entries.push({ kind: 'submenu', label: 'canvas.autoLayout', items: LAYOUT });
   entries.push(sep, act('zoomSelection'));
   return entries;
 }

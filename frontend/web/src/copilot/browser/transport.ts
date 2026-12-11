@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { CopilotTransport, CopilotTurn } from '@slate/ui/src/copilot';
 import { BROWSER_MODELS, loadBrowserKey } from './key';
-import { BrowserTurnError, runBrowserTurn } from './turn';
+import { BrowserTurnError, runBrowserTurn, type ToolHost } from './turn';
 import { linkElements } from '../transport';
 
 /** Where each conversation's words are kept for the model, in this browser only. */
@@ -38,9 +38,10 @@ function keep(conversationId: string, messages: Anthropic.Beta.BetaMessageParam[
  * this transport lists none; this keeps what the model needs to carry one on.
  *
  * `onKeyNeeded` is called when there's no key, or the key was refused, so the frame can ask for one;
- * `onBoard` says whether an id is an element of the board, so a citation of one links to it.
+ * `onBoard` says whether an id is an element of the board, so a citation of one links to it; `host`
+ * is what the model's tools reach beyond it (the board's elements, the app's catalogue).
  */
-export function browserCopilotTransport(onKeyNeeded: () => void, onBoard: (id: string) => boolean = () => false): CopilotTransport {
+export function browserCopilotTransport(onKeyNeeded: () => void, onBoard: (id: string) => boolean = () => false, host: ToolHost = {}): CopilotTransport {
   const turn = async (
     input: Parameters<CopilotTransport['send']>[0],
     signal: AbortSignal,
@@ -66,6 +67,7 @@ export function browserCopilotTransport(onKeyNeeded: () => void, onBoard: (id: s
         shows: input.context?.extra,
         images: input.images,
         mode: input.mode,
+        host,
         signal,
         onEvent,
       });

@@ -159,6 +159,22 @@ export function setHistoryDelegate(d: HistoryDelegate | null) {
   historyDelegate = d;
 }
 
+let batching = 0;
+/**
+ * Runs `change` as one undo step, however many of the store's actions it calls and however long it
+ * takes: the step is marked once, before it starts, and every `record` inside is passed over.
+ * Copilot's plans run this way (ai/ops.ts), so one Undo takes a whole plan back.
+ */
+export async function inOneStep<T>(change: () => T | Promise<T>): Promise<T> {
+  if (!batching) useStore.getState().record();
+  batching++;
+  try {
+    return await change();
+  } finally {
+    batching--;
+  }
+}
+
 /** Board content. With a view-only link, changes to these made through the store's actions are dropped. */
 const CONTENT: (keyof State)[] = ['elements', 'boardName', 'code', 'themeId', 'canvas', 'presentation', 'past', 'future'];
 let viewOnlyNotice: () => void = () => {};
@@ -289,6 +305,8 @@ export const useStore = create<Store>()(withViewOnlyGuard((set, get) => ({
   setElements: (elements) => set({ elements }),
 
   record: () => {
+    // inside inOneStep: the step was marked when it began
+    if (batching) return;
     if (historyDelegate) return historyDelegate.record();
     const { past, elements } = get();
     const last = past[past.length - 1];

@@ -14,6 +14,7 @@ import { useActiveTheme } from '../themes/apply';
 import { useT, type TKey } from '../i18n';
 import { hasFormattableText } from '../lib/textFormat';
 import { FontSizeSelect, FormatToggles, TextColorButton } from '../ui/TextFormatControls';
+import { AutoLayoutButton } from '../ui/AutoLayoutMenu';
 
 const SHAPE_ICONS: Partial<Record<ElementType, React.ElementType>> = {
   rectangle: Square,
@@ -287,10 +288,12 @@ export function QuickToolbar() {
   const current = single?.backgroundColor;
   // text actions when everything selected has text that can be formatted (a text box, or a labelled shape)
   const textEls = selected.every((e) => hasFormattableText(e) && !e.locked) ? selected : [];
+  // auto-layout for several shapes, or a diagram drawn from code
+  const canLayout = !s.viewOnly && !selected.every((e) => e.locked) && (selected.length > 1 || selected.some((e) => e.meta?.source === 'code'));
   // keep the toolbar inside the window: centred on the selection, nudged in from the edges
   const estWidth = Math.min(
     window.innerWidth - 16,
-    (allShapes ? 4 * 30 + 8 : 0) + (allShapes || allSticky ? colors.length * 26 + 8 : 0) + (textEls.length ? 5 * 30 + 58 + 8 : 0) + (compact ? 30 : 0) + 3 * 30 + 8,
+    (allShapes ? 4 * 30 + 8 : 0) + (allShapes || allSticky ? colors.length * 26 + 8 : 0) + (textEls.length ? 5 * 30 + 58 + 8 : 0) + (compact ? 30 : 0) + (canLayout ? 46 : 0) + 3 * 30 + 8,
   );
   const centre = Math.min(Math.max((l + r) / 2, estWidth / 2 + 8), window.innerWidth - estWidth / 2 - 8);
 
@@ -337,6 +340,12 @@ export function QuickToolbar() {
         <button title={t('canvas.style')} className={sheetOpen ? 'active' : ''} onClick={() => s.set({ styleSheet: !sheetOpen })}>
           <Palette size={15} />
         </button>
+      )}
+      {canLayout && (
+        <>
+          <AutoLayoutButton />
+          <span className="qt-divider" />
+        </>
       )}
       <button title={t('canvas.duplicate', { key: '⌘D' })} onClick={() => s.duplicateSelected()}>
         <Copy size={15} />

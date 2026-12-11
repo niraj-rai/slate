@@ -28,8 +28,28 @@ export async function applyCode(code: string, sketch: boolean, mode: 'replace' |
   const res = await generateFromCode(code, sketch, activeTheme());
   if (!res.elements.length) return { errors: res.errors.length ? res.errors : [{ line: 0, message: t('code.nothingToDraw') }], inserted: 0 };
   const s = useStore.getState();
-  const old = mode === 'replace' && target ? diagramElements(s.elements, target) : [];
-  const nb = getCommonBounds(res.elements)!;
+  const into = mode === 'replace' ? target : null;
+  const redrawn = !!into && diagramElements(s.elements, into).length > 0;
+  const { elements, placed, diagram } = placeGenerated(s.elements, res.elements, code, into);
+  s.record();
+  s.set({ elements, selectedIds: mode === 'insert' ? placed.map((e) => e.id) : [], tool: 'selection' });
+  if (!redrawn) zoomToFit(placed);
+  return { errors: res.errors, note: res.note, inserted: placed.length, diagram };
+}
+
+/**
+ * Puts generated elements on the board as diagram `target` (dsl/diagrams.ts), in place of what it
+ * was and where it was; with no target, or one no longer on the board, as a new diagram at the
+ * viewport centre. Frames go to the back, the rest on top. Changes nothing in the store.
+ */
+export function placeGenerated(
+  elements: XElement[],
+  generated: XElement[],
+  code: string,
+  target?: string | null,
+): { elements: XElement[]; placed: XElement[]; diagram: string } {
+  const old = target ? diagramElements(elements, target) : [];
+  const nb = getCommonBounds(generated)!;
   let anchor: [number, number];
   if (old.length) {
     const ob = getCommonBounds(old)!;
@@ -43,16 +63,13 @@ export async function applyCode(code: string, sketch: boolean, mode: 'replace' |
   // a redrawn diagram keeps its id; an older board's one gets an id of its own now
   const diagram = old.length && target !== LEGACY ? target! : newDiagramId();
   const placed: XElement[] = tagDiagram(
-    res.elements.map((e) => ({ ...e, x: e.x + dx, y: e.y + dy })),
+    generated.map((e) => ({ ...e, x: e.x + dx, y: e.y + dy })),
     diagram,
     code,
   );
-  s.record();
   const gone = new Set(old.map((e) => e.id));
-  const keep = s.elements.filter((e) => !gone.has(e.id));
+  const keep = elements.filter((e) => !gone.has(e.id));
   const frames = placed.filter((e) => e.type === 'frame');
   const rest = placed.filter((e) => e.type !== 'frame');
-  s.set({ elements: [...frames, ...keep, ...rest], selectedIds: mode === 'insert' ? placed.map((e) => e.id) : [], tool: 'selection' });
-  if (!old.length) zoomToFit(placed);
-  return { errors: res.errors, note: res.note, inserted: placed.length, diagram };
+  return { elements: [...frames, ...keep, ...rest], placed, diagram };
 }

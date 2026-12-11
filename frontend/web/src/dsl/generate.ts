@@ -129,11 +129,13 @@ function nodeElement(n: NodeDef, look: Look): XElement {
   return el;
 }
 
-const RANKDIR = { right: 'LR', left: 'RL', down: 'TB', up: 'BT' } as const;
+/** Dagre's name for each direction, and the spacing flowcharts use (auto-layout lays shapes out the same way). */
+export const RANKDIR = { right: 'LR', left: 'RL', down: 'TB', up: 'BT' } as const;
+export const FLOW_SPACING = { nodesep: 50, ranksep: 90 } as const;
 
 function generateFlowchart(d: Diagram, look: Look): XElement[] {
   const g = new dagre.graphlib.Graph({ compound: true, multigraph: true });
-  g.setGraph({ rankdir: RANKDIR[d.direction], nodesep: 50, ranksep: 90, marginx: 0, marginy: 0 });
+  g.setGraph({ rankdir: RANKDIR[d.direction], ...FLOW_SPACING, marginx: 0, marginy: 0 });
   g.setDefaultEdgeLabel(() => ({}));
 
   const groupIds = new Map<string, string>();

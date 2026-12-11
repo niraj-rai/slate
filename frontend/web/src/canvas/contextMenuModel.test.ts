@@ -15,9 +15,9 @@ const b = createElement('rectangle', { id: 'b', groupIds: ['g'] });
 const c = createElement('rectangle', { id: 'c', groupIds: ['g'], locked: true });
 
 describe('context menu entries', () => {
-  it('on empty canvas: paste, select all, grid and zoom', () => {
+  it('on empty canvas: paste, select all, auto-layout, grid and zoom', () => {
     const entries = buildContextMenu('canvas', { ...base, elements: [a], selectedIds: [] });
-    expect(ids(entries)).toEqual(['paste', 'selectAll', 'grid', 'snap', 'zoomIn', 'zoomOut', 'zoomReset', 'zoomFit']);
+    expect(ids(entries)).toEqual(['paste', 'selectAll', 'layout.vertical', 'layout.horizontal', 'grid', 'snap', 'zoomIn', 'zoomOut', 'zoomReset', 'zoomFit']);
     expect(entries.find((e) => e.kind === 'action' && e.id === 'grid')).toMatchObject({ checked: true });
     expect(entries.find((e) => e.kind === 'action' && e.id === 'snap')).toMatchObject({ checked: false });
   });
@@ -28,6 +28,14 @@ describe('context menu entries', () => {
     expect(list).not.toContain('group');
     expect(list).not.toContain('ungroup');
     expect(list).not.toContain('align.left');
+    expect(list).not.toContain('layout.vertical');
+  });
+
+  it('auto-layout on several shapes, on a diagram from code, and not on an empty board', () => {
+    expect(ids(buildContextMenu('selection', { ...base, elements: [a, b], selectedIds: ['a', 'b'] }))).toEqual(expect.arrayContaining(['layout.vertical', 'layout.horizontal']));
+    const coded = createElement('rectangle', { id: 'd', meta: { source: 'code', diagram: 'x' } });
+    expect(ids(buildContextMenu('selection', { ...base, elements: [coded], selectedIds: ['d'] }))).toContain('layout.horizontal');
+    expect(ids(buildContextMenu('canvas', { ...base, elements: [], selectedIds: [] }))).not.toContain('layout.vertical');
   });
 
   it('on several shapes: group, ungroup when grouped, align, and distribute from three', () => {

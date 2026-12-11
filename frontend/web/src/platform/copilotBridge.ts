@@ -9,7 +9,8 @@
  *   and a question to ask that the person wrote or picked outside the panel (help/askCopilot.ts);
  * - from the frame: it's ready, where the panel is now (closed, docked, floating, expanded),
  *   "select these elements" when a reply's citation is clicked, a request for the access token, and
- *   a diagram or sticky notes the person pressed a reply's button to put on the board.
+ *   a diagram or sticky notes the person pressed a reply's button to put on the board, a plan of
+ *   changes they applied (and taking it back), and what Copilot's tools read from the board.
  *
  * Nothing here imports the design system, so the editor never loads it.
  */
@@ -31,6 +32,34 @@ export interface CopilotBoardContext {
   selection: string[];
   /** The board, described as Copilot reads it (see describeForCopilot). */
   description: string;
+  /** The person's other boards in this browser, newest first, so Copilot can open one by its id. */
+  boards?: { id: string; name: string }[];
+  /** Whether the board can be changed (not opened view-only). */
+  editable?: boolean;
+}
+
+/** What the board did with each operation of a plan the frame asked it to run (ai/ops.ts). */
+export interface CopilotRan {
+  outcomes: { ok: boolean; problem?: string }[];
+  /** Whether the plan changed the board's content, so the card can offer to take it back. */
+  undoable: boolean;
+}
+
+/** An element as Copilot's tools read it: where it is, how big, and how it looks. */
+export interface CopilotElementDetail {
+  id: string;
+  type: string;
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  stroke: string;
+  fill: string;
+  from?: string;
+  to?: string;
+  group?: string;
+  locked?: boolean;
 }
 
 export type ToFrame =
@@ -41,7 +70,11 @@ export type ToFrame =
   | { type: 'copilot:theme'; dark: boolean }
   | { type: 'copilot:token'; id: number; token: string | null }
   // a question the person asked from the knowledge center or the Explain panel, sent as their turn
-  | { type: 'copilot:ask'; text: string };
+  | { type: 'copilot:ask'; text: string }
+  // what the board did with a plan, an undo, or a question the frame asked (see FromFrame)
+  | { type: 'copilot:ran'; id: string; ran: CopilotRan }
+  | { type: 'copilot:undone'; id: string; ok: boolean }
+  | { type: 'copilot:answer'; id: string; answer: unknown };
 
 /**
  * `copilot:token` asks the board for the person's access token: the frame never refreshes the
@@ -55,7 +88,12 @@ export type FromFrame =
   | { type: 'copilot:diagram'; code: string; replace: boolean }
   // the diagram being written, to draw as a ghost (ai/draft.ts); null when the reply has ended
   | { type: 'copilot:draft'; code: string | null; replace: boolean }
-  | { type: 'copilot:stickies'; topic: string; themes: CopilotStickiesTheme[] };
+  | { type: 'copilot:stickies'; topic: string; themes: CopilotStickiesTheme[] }
+  // a plan of operations (copilot/tools/ops.ts) the person applied, run as one undo step; and taking it back
+  | { type: 'copilot:run'; id: string; ops: unknown }
+  | { type: 'copilot:undo'; id: string }
+  // what Copilot's tools read from the board: elements in detail, or a picture of the selection
+  | { type: 'copilot:query'; id: string; what: 'elements' | 'snapshot'; ids?: string[] };
 
 /** One column of sticky notes a reply offers: a theme and its ideas. */
 export interface CopilotStickiesTheme {

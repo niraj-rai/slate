@@ -123,4 +123,12 @@ export default {
   'canvas.penModeOn': 'Pen mode on: the pen draws, one finger pans, two fingers pan and zoom',
   'canvas.shapeRecognised': 'Turned into a shape: {kind}',
   'canvas.penModeOff': 'Pen mode off: fingers draw again',
+  // auto-layout: the button above a selection, its menu ({dir} is one of the two directions) and what it reports
+  'canvas.autoLayout': 'Auto-layout',
+  'canvas.autoLayoutTip': 'Tidy the selection, or the whole board when nothing is selected',
+  'canvas.layoutVertical': 'Top to bottom',
+  'canvas.layoutHorizontal': 'Left to right',
+  'canvas.layoutDone': 'Laid out: {dir}',
+  'canvas.layoutNothing': 'Nothing to lay out. Join shapes with arrows, or select a diagram or some shapes.',
+  'canvas.layoutFixed': 'This kind of diagram has a set layout, so it was left as it is.',
 } satisfies Record<string, string>;
