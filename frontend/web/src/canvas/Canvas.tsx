@@ -34,8 +34,8 @@ import { useAppPalette } from '../themes/useAppPalette';
 import { activeTheme } from '../themes/apply';
 import { luminance } from '../themes/themes';
 import { insertElementsAt, insertIcon, insertImageFile, parseXDrawFile } from '../lib/insert';
-import { loadIcons } from '../icons/registry';
-import { SHAPE_ITEMS, buildShape } from '../templates/library';
+import { findPart } from '../parts/sets';
+import { placePart } from '../parts/place';
 import { parseExcalidrawJSON } from '../lib/excalidraw';
 import { openExcalidrawScene } from '../store/importExcalidraw';
 import { readDrawioFile } from '../lib/drawio';
@@ -1063,11 +1063,8 @@ export function Canvas() {
     if (iconId) return insertIcon(iconId, p);
     const shapeId = e.dataTransfer.getData('application/x-xdraw-shape');
     if (shapeId) {
-      const item = SHAPE_ITEMS.find((i) => i.id === shapeId);
-      if (item) {
-        await loadIcons();
-        insertElementsAt(buildShape(item, useStore.getState().style), p);
-      }
+      const part = findPart(shapeId);
+      if (part) await placePart(part.item, part.set, p);
       return;
     }
     const libId = e.dataTransfer.getData('application/x-xdraw-library');

@@ -20,7 +20,8 @@ export function templateElements(t: Template, style: StyleDefaults): Promise<XEl
       // builders may use icons (status bars, trucks…), so the icon sets load first
       // arrows start and end at the shapes' edges, as when drawn by hand
       // code templates are diagrams that keep their code; inserting copies them, which gives each an id of its own
-      t.build ? loadIcons().then(() => updateBoundArrows(t.build!(style))) : generateFromCode(t.code ?? '', sketch, activeTheme()).then((r) => tagDiagram(r.elements, 'template', t.code ?? '')),
+      // build templates leave their id on their elements, so the parts panel knows the board's kind (parts/detect.ts)
+      t.build ? loadIcons().then(() => updateBoundArrows(t.build!(style)).map((e) => ({ ...e, meta: { ...e.meta, template: t.id } }))) : generateFromCode(t.code ?? '', sketch, activeTheme()).then((r) => tagDiagram(r.elements, 'template', t.code ?? '')),
     );
   }
   return cache.get(key)!;

@@ -147,10 +147,15 @@ export function sanitizeElement(id: string, raw: Raw): XElement | null {
   if (image && /^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,/i.test(image)) el.imageData = image;
   set('name', str(raw.name));
   set('link', str(raw.link, LIMITS.link));
+  if (raw.meta && typeof raw.meta === 'object') {
+    // the template or diagram part an element came from (parts/detect.ts, parts/place.ts)
+    const m = raw.meta as Raw;
+    for (const k of ['template', 'part'] as const) if (typeof m[k] === 'string' && ID.test(m[k] as string)) el.meta = { ...el.meta, [k]: m[k] };
+  }
   if (raw.meta && typeof raw.meta === 'object' && (raw.meta as Raw).source === 'code') {
     // generated from code: which diagram, and on one of its elements that diagram's code (dsl/diagrams.ts)
     const m = raw.meta as Raw;
-    el.meta = { source: 'code' };
+    el.meta = { ...el.meta, source: 'code' };
     if (typeof m.diagram === 'string' && ID.test(m.diagram)) {
       el.meta.diagram = m.diagram;
       const code = str(m.code, LIMITS.code);

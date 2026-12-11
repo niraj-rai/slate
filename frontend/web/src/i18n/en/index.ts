@@ -30,6 +30,7 @@ import anim from './anim';
 import account from './account';
 import aiSettings from './aiSettings';
 import kc from './kc';
+import parts from './parts';
 
 const en = {
   ...common,
@@ -60,6 +61,7 @@ const en = {
   ...account,
   ...aiSettings,
   ...kc,
+  ...parts,
 };
 
 export default en;

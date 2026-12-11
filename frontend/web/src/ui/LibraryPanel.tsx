@@ -18,7 +18,8 @@ import { IconGlyph, ElementView } from '../render/ElementView';
 import { insertElementsAt, insertIcon } from '../lib/insert';
 import { getCommonBounds } from '../lib/geometry';
 import type { XElement } from '../types';
-import { SHAPE_GROUPS, buildShape } from '../templates/library';
+import { PartsTab } from './PartsTab';
+import { detectDiagramType } from '../parts/detect';
 import { saveLibrary } from '../store/boards';
 import { download, pickFile } from '../lib/export';
 import { useT, type TKey } from '../i18n';
@@ -91,74 +92,17 @@ function LibraryPreview({ elements }: { elements: XElement[] }) {
   );
 }
 
-/** Built-in shapes (process pieces, device frames, UI widgets), drawn in the current look. */
-function ShapesTab() {
-  const t = useT();
-  const style = useStore((s) => s.style);
-  const [query, setQuery] = useState('');
-  const [built, setBuilt] = useState<Map<string, XElement[]> | null>(null);
-  useEffect(() => {
-    // device frames and widgets use icons (status bars, tab bars…)
-    let cancelled = false;
-    loadIcons().then(() => {
-      if (!cancelled) setBuilt(new Map(SHAPE_GROUPS.flatMap((g) => g.items).map((i) => [i.id, buildShape(i, style)])));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [style]);
-  const q = query.toLowerCase().trim();
-  const groups = SHAPE_GROUPS.map((g) => ({
-    ...g,
-    items: g.items.filter((i) => !q || q.split(/\s+/).every((w) => `${t(i.nameKey)} ${i.tags ?? ''} ${t(g.labelKey)} ${i.id}`.toLowerCase().includes(w))),
-  })).filter((g) => g.items.length);
-  return (
-    <>
-      <div className="search">
-        <Search size={14} />
-        <input autoFocus aria-label={t('library.searchShapes')} placeholder={t('library.searchShapes')} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
-      </div>
-      <LoadingRegion className="panel-scroll shapes-tab" busy={!built} label={t('loading.icons')}>
-        {groups.map((g) => (
-          <section key={g.id} aria-label={t(g.labelKey)}>
-            <h4>{t(g.labelKey)}</h4>
-            <div className="lib-grid">
-              {g.items.map((item) => {
-                const els = built?.get(item.id);
-                return els ? (
-                  <button
-                    key={item.id}
-                    className="lib-item"
-                    data-shape={item.id}
-                    draggable
-                    onDragStart={(e) => e.dataTransfer.setData('application/x-xdraw-shape', item.id)}
-                    onClick={() => insertElementsAt(els)}
-                    title={t('library.clickToInsert')}
-                  >
-                    <LibraryPreview elements={els} />
-                    <div className="lib-meta">
-                      <span>{t(item.nameKey)}</span>
-                    </div>
-                  </button>
-                ) : (
-                  <Skeleton key={item.id} className="lib-item" radius={8} />
-                );
-              })}
-            </div>
-          </section>
-        ))}
-        {!groups.length && <p className="hint">{t('library.noShapes', { query })}</p>}
-        <p className="hint">{t('library.shapesHint')}</p>
-      </LoadingRegion>
-    </>
-  );
-}
-
 export function LibraryPanel() {
   const t = useT();
   const set = useStore((s) => s.set);
   const library = useStore((s) => s.library);
-  const [tab, setTab] = useState<'icons' | 'shapes' | 'library'>('icons');
+  // until the person picks a tab, a board of a known kind opens on its parts (the Shapes tab)
+  const [firstTab] = useState(() => {
+    const st = useStore.getState();
+    return detectDiagramType(st.elements, st.code).from === 'none' ? 'icons' : 'shapes';
+  });
+  const tab = useStore((s) => s.libraryTab) ?? firstTab;
+  const setTab = (libraryTab: 'icons' | 'shapes' | 'library') => set({ libraryTab });
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<Group>('all');
   const [source, setSource] = useState<IconSet | 'any'>('any');
@@ -220,13 +164,13 @@ export function LibraryPanel() {
       <PanelResizer />
       <header>
         <div className="tabs">
-          <button className={tab === 'icons' ? 'active' : ''} onClick={() => setTab('icons')}>
+          <button className={tab === 'icons' ? 'active' : ''} aria-pressed={tab === 'icons'} onClick={() => setTab('icons')}>
             {t('library.icons')}
           </button>
-          <button className={tab === 'shapes' ? 'active' : ''} onClick={() => setTab('shapes')}>
+          <button className={tab === 'shapes' ? 'active' : ''} aria-pressed={tab === 'shapes'} onClick={() => setTab('shapes')}>
             {t('library.shapes')}
           </button>
-          <button className={tab === 'library' ? 'active' : ''} onClick={() => setTab('library')}>
+          <button className={tab === 'library' ? 'active' : ''} aria-pressed={tab === 'library'} onClick={() => setTab('library')}>
             {library.length ? t('library.myLibraryCount', { count: library.length }) : t('library.myLibrary')}
           </button>
         </div>
@@ -313,7 +257,15 @@ export function LibraryPanel() {
         </>
       )}
 
-      {tab === 'shapes' && <ShapesTab />}
+      {tab === 'shapes' && (
+        <PartsTab
+          onMoreIcons={(g) => {
+            setGroup(g);
+            setSource('any');
+            setTab('icons');
+          }}
+        />
+      )}
 
       {tab === 'library' && (
         <div className="panel-scroll">
