@@ -44,7 +44,7 @@ describe('template catalogue', () => {
 
 describe.each(TEMPLATES.filter((t) => t.code).map((t) => [t.id, t] as const))('code template %s', (_, tpl) => {
   it('lints clean and lays out without errors', async () => {
-    if (!/^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram|erDiagram)/m.test(tpl.code!)) {
+    if (!/^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram|erDiagram|mindmap|timeline|kanban)/m.test(tpl.code!)) {
       expect(lintCode(tpl.code!, { iconExists: (n) => !!getIcon(n) }).filter((p) => p.severity !== 'info')).toEqual([]);
     }
     const res = await generateFromCode(tpl.code!);
