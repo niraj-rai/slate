@@ -15,6 +15,8 @@ import {
   HelpCircle,
   Image as ImageIcon,
   Import,
+  LayoutArrowDown,
+  LayoutArrowRight,
   LayoutGrid,
   LayoutTemplate,
   Link2,
@@ -45,6 +47,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { runAction } from '../actions/registry';
 import { startTour } from './tourControl';
 import { useMediaQuery } from './useMediaQuery';
 import { startPresentation } from '../lib/presentation';
@@ -185,6 +188,20 @@ export function MainMenu() {
     },
     ...(copilotOffered ? [{ icon: <Bot size={16} />, label: t('copilot.button'), hint: '⌘J', run: toggleCopilot }] : []),
     { icon: <Code2 size={16} />, label: t('menu.diagramAsCode'), hint: '⌘K', run: () => set({ panel: 'code' }) },
+    // tidies the selection, or the whole board with nothing selected
+    ...(viewOnly
+      ? []
+      : [
+          {
+            id: 'layout',
+            icon: <LayoutArrowDown size={16} />,
+            label: t('canvas.autoLayout'),
+            items: [
+              { icon: <LayoutArrowDown size={16} />, label: t('canvas.layoutVertical'), hint: '⌥⇧V', run: () => void runAction('layout.vertical') },
+              { icon: <LayoutArrowRight size={16} />, label: t('canvas.layoutHorizontal'), hint: '⌥⇧H', run: () => void runAction('layout.horizontal') },
+            ],
+          },
+        ]),
     {
       id: 'present',
       icon: <PresentIcon size={16} />,

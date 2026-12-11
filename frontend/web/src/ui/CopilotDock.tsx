@@ -6,7 +6,20 @@ import { attachCopilotFrame, copilotReady, tellCopilot as tell, useCopilotDock, 
 import { getCommonBounds } from '../lib/geometry';
 import { fitBounds } from '../lib/viewport';
 import { useT } from '../i18n';
-import { describeForCopilot, MOST_PLACED, received, type CopilotBoardContext, type CopilotPanelState, type CopilotStickiesTheme, type FromFrame } from '../platform/copilotBridge';
+import {
+  describeForCopilot,
+  MOST_PLACED,
+  received,
+  type CopilotBoardContext,
+  type CopilotElementDetail,
+  type CopilotPanelState,
+  type CopilotRan,
+  type CopilotStickiesTheme,
+  type FromFrame,
+} from '../platform/copilotBridge';
+import { runPlan, undoPlan, type PlanOutcome } from '../ai/ops';
+import { checkOps } from '../copilot/tools/ops';
+import { exportPngBlob } from '../lib/export';
 import { placeDiagram, placeIdeas } from '../ai/place';
 import { clearCopilotDraft, showCopilotDraft } from '../ai/draft';
 import { t as translate } from '../i18n';
@@ -22,7 +35,67 @@ function boardContext(): CopilotBoardContext | null {
     name: s.boardName,
     selection: s.selectedIds,
     description: describeForCopilot(s.elements, s.code, s.selectedIds),
+    boards: [...s.boards].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MOST_BOARDS).map((b) => ({ id: b.id, name: b.name })),
+    editable: !s.viewOnly,
   };
+}
+
+/** The most of the person's other boards Copilot is told about. */
+const MOST_BOARDS = 40;
+
+/** Plans the person applied, by the frame's id for them, so a card can take its plan back. */
+const applied = new Map<string, NonNullable<PlanOutcome['undo']>>();
+
+/** Runs a plan the person applied in a reply's card, as one undo step. */
+async function runCopilotPlan(raw: unknown): Promise<CopilotRan & { undo: PlanOutcome['undo'] }> {
+  // checked again here: the frame is ours, but what it hands over came from a model
+  const { ops } = checkOps(raw);
+  if (!ops.length) return { outcomes: [], undoable: false, undo: null };
+  const outcome = await runPlan(ops);
+  const failed = outcome.outcomes.filter((o) => !o.ok).length;
+  const s = useStore.getState();
+  // said only when the board's content changed, or something couldn't be done: zooming needs no word
+  if (failed === ops.length) s.toast(translate('copilot.planFailed'), 'error');
+  else if (failed) s.toast(translate('copilot.planPartly', { count: failed }), 'info');
+  else if (outcome.undo) s.toast(translate('copilot.planApplied'), 'info');
+  return { outcomes: outcome.outcomes, undoable: !!outcome.undo, undo: outcome.undo };
+}
+
+/** Elements as Copilot's tools read them (CopilotElementDetail). */
+function elementDetails(ids: unknown): CopilotElementDetail[] {
+  const s = useStore.getState();
+  const wanted = Array.isArray(ids) && ids.length ? new Set(ids.filter((id): id is string => typeof id === 'string').slice(0, 200)) : null;
+  return s.elements
+    .filter((e) => (wanted ? wanted.has(e.id) : true) && e.type !== 'freedraw')
+    .slice(0, 300)
+    .map((e) => ({
+      id: e.id,
+      type: e.type,
+      text: (e.type === 'frame' ? e.name ?? '' : e.text).slice(0, 200),
+      x: Math.round(e.x),
+      y: Math.round(e.y),
+      width: Math.round(e.width),
+      height: Math.round(e.height),
+      stroke: e.strokeColor,
+      fill: e.backgroundColor,
+      ...(e.startBinding ? { from: e.startBinding.elementId } : {}),
+      ...(e.endBinding ? { to: e.endBinding.elementId } : {}),
+      ...(e.groupIds.length ? { group: e.groupIds[e.groupIds.length - 1] } : {}),
+      ...(e.locked ? { locked: true } : {}),
+    }));
+}
+
+/** A picture of the selection (or the whole board), as a PNG, base64 without its prefix; null when there's nothing. */
+async function snapshot(): Promise<{ mediaType: string; data: string } | null> {
+  const s = useStore.getState();
+  const chosen = s.elements.filter((e) => s.selectedIds.includes(e.id));
+  const els = chosen.length ? chosen : s.elements;
+  if (!els.length) return null;
+  const blob = await exportPngBlob(els, { background: true, dark: s.theme === 'dark', scale: 1 });
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { mediaType: 'image/png', data: btoa(binary) };
 }
 
 /** Selects what a reply cited, and brings it into view without zooming in past where the person is. */
@@ -134,13 +207,36 @@ export function CopilotDock() {
         case 'copilot:stickies':
           placeCopilotStickies(message.topic, message.themes);
           break;
+        case 'copilot:run': {
+          if (typeof message.id !== 'string') break;
+          const { undo, ...ran } = await runCopilotPlan(message.ops);
+          if (undo) applied.set(message.id, undo);
+          tell({ type: 'copilot:ran', id: message.id, ran });
+          break;
+        }
+        case 'copilot:undo': {
+          const undo = typeof message.id === 'string' ? applied.get(message.id) : undefined;
+          const ok = !!undo && undoPlan(undo);
+          if (ok) applied.delete(message.id);
+          useStore.getState().toast(translate(ok ? 'copilot.planUndone' : 'copilot.cantUndo'), 'info');
+          tell({ type: 'copilot:undone', id: message.id, ok });
+          break;
+        }
+        case 'copilot:query':
+          if (typeof message.id !== 'string') break;
+          tell({
+            type: 'copilot:answer',
+            id: message.id,
+            answer: message.what === 'snapshot' ? await snapshot().catch(() => null) : elementDetails(message.ids),
+          });
+          break;
       }
     };
     window.addEventListener('message', onMessage);
 
     // the board as it changes, a moment after it settles; the theme when it changes
     const unsubscribe = useStore.subscribe((s, prev) => {
-      if (s.elements !== prev.elements || s.selectedIds !== prev.selectedIds || s.code !== prev.code || s.boardId !== prev.boardId || s.boardName !== prev.boardName) {
+      if (s.elements !== prev.elements || s.selectedIds !== prev.selectedIds || s.code !== prev.code || s.boardId !== prev.boardId || s.boardName !== prev.boardName || s.boards !== prev.boards || s.viewOnly !== prev.viewOnly) {
         clearTimeout(timer);
         timer = setTimeout(sendBoard, 300);
       }

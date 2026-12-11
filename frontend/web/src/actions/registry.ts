@@ -39,6 +39,8 @@ import {
   Hand,
   HelpCircle,
   Image as ImageIcon,
+  LayoutArrowDown,
+  LayoutArrowRight,
   LayoutGrid,
   LayoutTemplate,
   Link2,
@@ -95,6 +97,7 @@ import { setSingleKeyShortcuts, singleKeyShortcuts } from '../a11y/prefs';
 import { textTargets, toggleTextFlag } from '../lib/textActions';
 import { pasteFromClipboard } from '../lib/paste';
 import { toggleCopilot } from '../store/copilotDock';
+import { autoLayout } from '../lib/autoLayoutRun';
 
 /**
  * Every user action in one list. The command palette lists them, and the keyboard shortcuts
@@ -126,6 +129,9 @@ const selected = () => {
   const s = st();
   return s.elements.filter((e) => s.selectedIds.includes(e.id));
 };
+
+/** Auto-layout needs something on an editable board. */
+const canLayout = (s: Store) => !s.viewOnly && s.presenting === null && s.elements.length > 0;
 
 const TOOLS: { tool: ToolType; icon: LucideIcon; keys: string; keywords?: string }[] = [
   { tool: 'selection', icon: MousePointer2, keys: 'V · 1', keywords: 'pointer move' },
@@ -210,6 +216,9 @@ export const ACTIONS: Action[] = [
   ...ALIGN.map(([mode, icon]) => a(`align.${mode}`, 'arrange', icon, () => st().align(mode), { needsSelection: 2 })),
   a('distribute.h', 'arrange', AlignHorizontalDistributeCenter, () => st().distribute('h'), { needsSelection: 3, keywords: 'space evenly' }),
   a('distribute.v', 'arrange', AlignVerticalDistributeCenter, () => st().distribute('v'), { needsSelection: 3, keywords: 'space evenly' }),
+  // the selection, or the whole board with nothing selected; Copilot's actions run these too
+  a('layout.vertical', 'arrange', LayoutArrowDown, () => void autoLayout('down'), { keys: '⌥⇧V', keywords: 'auto layout tidy organise organize arrange tree flow vertical top bottom down', enabled: canLayout }),
+  a('layout.horizontal', 'arrange', LayoutArrowRight, () => void autoLayout('right'), { keys: '⌥⇧H', keywords: 'auto layout tidy organise organize arrange tree flow horizontal left right', enabled: canLayout }),
 
   // view
   a('zoomIn', 'view', ZoomIn, () => st().zoomAt(1.2), { keys: '⌘=' }),

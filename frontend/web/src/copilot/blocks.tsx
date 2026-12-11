@@ -1,50 +1,71 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Code2, StickyNote, Wand2 } from 'lucide-react';
+import { Check, Code2, FilePlus2, Pencil, StickyNote, Wand2 } from 'lucide-react';
 import type { CopilotBlockRenderer } from '@slate/ui/src/copilot';
 import { useT } from '../i18n';
-import type { CopilotStickiesTheme, FromFrame } from '../platform/copilotBridge';
-
-const post = (message: FromFrame) => window.parent.postMessage(message, location.origin);
+import { MOST_PLACED, type CopilotStickiesTheme } from '../platform/copilotBridge';
+import { post, runOnBoard } from './board';
 
 const button =
-  'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-label font-medium transition-colors disabled:cursor-default disabled:opacity-60';
+  'cv-button inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-label font-medium transition-colors disabled:cursor-default disabled:opacity-60';
 
 /**
- * A diagram to put on the board, drawn small by the app's own engine, exactly as it will be drawn.
- * Code that doesn't draw says why and offers nothing to press.
+ * A diagram to put on the board, drawn small by the app's own engine, exactly as it will be drawn:
+ * Insert (or Replace) puts it on the board, Open as a new board makes a board of it, and Edit code
+ * lets the person change it first, the preview following what they type. Code that doesn't draw
+ * says why and offers nothing to put on the board.
  */
 export const DiagramPreview: CopilotBlockRenderer<{ code: string; mode?: 'insert' | 'replace' }> = ({ data, spent, resolve, auto }) => {
   const t = useT();
+  const [code, setCode] = useState(data.code);
   const [drawn, setDrawn] = useState<{ svg: string } | { problem: string } | null>(null);
-  const [showCode, setShowCode] = useState(false);
+  const [view, setView] = useState<'preview' | 'code' | 'edit'>('preview');
+  const [opened, setOpened] = useState<'no' | 'opening' | 'yes'>('no');
   const replace = data.mode === 'replace';
+  const edited = code !== data.code;
 
   useEffect(() => {
     let gone = false;
-    (async () => {
-      const [{ generateFromCode }, { exportSvg }] = await Promise.all([import('../dsl/generate'), import('../lib/export')]);
-      const result = await generateFromCode(data.code);
-      if (gone) return;
-      if (result.errors.length || !result.elements.length) {
-        setDrawn({ problem: result.errors.map((e) => `${t('copilot.line', { line: e.line })}: ${e.message}`).join('; ') || t('copilot.drawsNothing') });
-        return;
-      }
-      const dark = document.documentElement.classList.contains('dark');
-      const { svg } = await exportSvg(result.elements, { background: false, dark, padding: 16 });
-      if (!gone) setDrawn({ svg });
-    })().catch(() => !gone && setDrawn({ problem: t('copilot.drawsNothing') }));
+    // what the person types redraws a moment after they stop
+    const timer = setTimeout(
+      () =>
+        void (async () => {
+          const [{ generateFromCode }, { exportSvg }] = await Promise.all([import('../dsl/generate'), import('../lib/export')]);
+          const result = await generateFromCode(code);
+          if (gone) return;
+          if (result.errors.length || !result.elements.length) {
+            setDrawn({ problem: result.errors.map((e) => `${t('copilot.line', { line: e.line })}: ${e.message}`).join('; ') || t('copilot.drawsNothing') });
+            return;
+          }
+          const dark = document.documentElement.classList.contains('dark');
+          const { svg } = await exportSvg(result.elements, { background: false, dark, padding: 16 });
+          if (!gone) setDrawn({ svg });
+        })().catch(() => !gone && setDrawn({ problem: t('copilot.drawsNothing') })),
+      code === data.code ? 0 : 400,
+    );
     return () => {
       gone = true;
+      clearTimeout(timer);
     };
-  }, [data.code, t]);
+  }, [code, data.code, t]);
 
   const place = () => {
-    post({ type: 'copilot:diagram', code: data.code, replace });
+    post({ type: 'copilot:diagram', code, replace });
     resolve?.();
+  };
+
+  const openAsBoard = async () => {
+    setOpened('opening');
+    try {
+      const { ran } = await runOnBoard([{ op: 'diagram', code, mode: 'board' }]);
+      setOpened(ran.outcomes.every((o) => o.ok) ? 'yes' : 'no');
+    } catch {
+      setOpened('no');
+    }
   };
 
   // Auto mode: on the board once it is known to draw, and only once.
   useApplyOnce(auto && !spent && drawn !== null && 'svg' in drawn, place);
+  const draws = drawn !== null && 'svg' in drawn;
 
   return (
     <div className="space-y-2 rounded-xl border border-border bg-card p-2" data-testid="diagram-preview">
@@ -60,18 +81,53 @@ export const DiagramPreview: CopilotBlockRenderer<{ code: string; mode?: 'insert
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {drawn && 'svg' in drawn && (
-          <button type="button" onClick={place} disabled={spent} className={`${button} bg-primary text-primary-foreground hover:bg-primary/90`}>
-            {spent ? <Check className="size-3.5" /> : <Wand2 className="size-3.5" />}
-            {spent ? t('copilot.onTheBoard') : replace ? t('copilot.replaceDiagram') : t('copilot.insertDiagram')}
+        {draws && (
+          <button type="button" onClick={place} disabled={spent && !edited} className={`${button} bg-primary text-primary-foreground hover:bg-primary/90`}>
+            {spent && !edited ? <Check className="size-3.5" /> : <Wand2 className="size-3.5" />}
+            {spent && !edited ? t('copilot.onTheBoard') : replace ? t('copilot.replaceDiagram') : t('copilot.insertDiagram')}
           </button>
         )}
-        <button type="button" onClick={() => setShowCode((s) => !s)} aria-expanded={showCode} className={`${button} text-muted-foreground hover:bg-secondary`}>
-          <Code2 className="size-3.5" />
-          {showCode ? t('copilot.hideCode') : t('copilot.showCode')}
+        {draws && (
+          <button type="button" onClick={() => void openAsBoard()} disabled={opened !== 'no'} className={`${button} border border-border bg-background hover:bg-secondary`} data-testid="copilot-open-board">
+            {opened === 'yes' ? <Check className="size-3.5" /> : <FilePlus2 className="size-3.5" />}
+            {opened === 'yes' ? t('copilot.openedAsBoard') : t('copilot.openAsBoard')}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setView((v) => (v === 'edit' ? 'preview' : 'edit'))}
+          aria-expanded={view === 'edit'}
+          className={`${button} text-muted-foreground hover:bg-secondary`}
+          data-testid="copilot-edit-code"
+        >
+          <Pencil className="size-3.5" />
+          {view === 'edit' ? t('copilot.doneEditing') : t('copilot.editCode')}
         </button>
+        {view !== 'edit' && (
+          <button type="button" onClick={() => setView((v) => (v === 'code' ? 'preview' : 'code'))} aria-expanded={view === 'code'} className={`${button} text-muted-foreground hover:bg-secondary`}>
+            <Code2 className="size-3.5" />
+            {view === 'code' ? t('copilot.hideCode') : t('copilot.showCode')}
+          </button>
+        )}
       </div>
-      {showCode && <pre className="max-h-48 overflow-auto rounded-lg bg-muted p-2 text-caption leading-relaxed">{data.code}</pre>}
+      {view === 'code' && (
+        <pre dir="ltr" className="max-h-48 overflow-auto rounded-lg bg-muted p-2 text-caption leading-relaxed">
+          {code}
+        </pre>
+      )}
+      {view === 'edit' && (
+        <textarea
+          dir="ltr"
+          value={code}
+          onChange={(e) => setCode(e.target.value.slice(0, MOST_PLACED.code))}
+          spellCheck={false}
+          rows={Math.min(14, Math.max(5, code.split('\n').length + 1))}
+          aria-label={t('copilot.codeLabel')}
+          placeholder={t('code.placeholder', { example: 'User > API > Database', mermaid: 'flowchart LR\n  A --> B' })}
+          className="w-full resize-y rounded-lg border border-input bg-background p-2 font-mono text-caption leading-relaxed outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          data-testid="copilot-code-editor"
+        />
+      )}
     </div>
   );
 };

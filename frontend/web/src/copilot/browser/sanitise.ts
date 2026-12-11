@@ -1,14 +1,15 @@
 import type { CopilotBlock } from '@slate/ui/src/copilot';
+import { checkChanges, checkLibrary, checkNextSteps } from '../cards/data';
 
 /**
  * What a reply may draw when Copilot runs in the browser.
  *
  * On the platform's server every block is checked before the panel sees it (CopilotBlocks). Here
  * the model's answer comes straight to the panel, so the same discipline is kept in the browser:
- * a small allow-list of the platform's blocks that only show things, and Canvas's own two blocks
- * with the same bounds the server's CanvasBlocks keeps. Anything else is dropped, not repaired.
- * No block here can navigate, submit or run anything: the only buttons are Canvas's own, which
- * put a preview on the board when the person presses them.
+ * a small allow-list of the platform's blocks that only show things, and Canvas's own blocks with
+ * the same bounds the server's CanvasBlocks keeps. Anything else is dropped, not repaired.
+ * No block here can navigate, submit or run anything by itself: the only buttons are Canvas's own,
+ * which change the board when the person presses them, as one undo step.
  */
 
 const MOST_BLOCKS = 12;
@@ -89,7 +90,10 @@ function custom(block: Record<string, unknown>): CopilotBlock | null {
     };
   }
 
-  return null;
+  // the action cards (cards/data.ts): rebuilt from what passes
+  const checked =
+    block.renderer === 'canvas.changes' ? checkChanges(data) : block.renderer === 'canvas.library' ? checkLibrary(data) : block.renderer === 'canvas.next-steps' ? checkNextSteps(data) : null;
+  return checked ? { kind: 'custom', renderer: block.renderer as string, title, data: checked } : null;
 }
 
 /** The blocks in what the model wrote under `blocks` that survive checking. */

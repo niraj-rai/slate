@@ -31,3 +31,32 @@ body {
 [data-mode='floating'] {
   background: var(--popover) !important;
 }
+
+/* Canvas's own cards and chips in Copilot: a finger's width on a touch screen. */
+@media (pointer: coarse) {
+  .cv-button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/*
+ * What the panel opens goes over it. Docked or floating in this frame the panel is a fixed layer at
+ * z-index 61 (its overlay shape: the frame is narrower than the column it would sit in), while the
+ * dialogs, menus and tooltips it opens are portaled to <body> at 50, and so opened behind it: the
+ * message box's settings button looked like it did nothing. Everything in <body> but the app is one
+ * of those, so it is lifted over the panel, above even the platform's own ABOVE_PANEL (70).
+ * !important because Radix's popper wrappers set their z-index inline.
+ */
+body > :not(#root) {
+  z-index: 80 !important;
+}
+
+/* In a frame as narrow as the docked panel a dialog would run edge to edge: keep it inside, rounded. */
+@media (max-width: 639px) {
+  body > [role='dialog'],
+  body > [role='alertdialog'] {
+    width: calc(100% - 1.5rem);
+    border-radius: 1rem;
+  }
+}

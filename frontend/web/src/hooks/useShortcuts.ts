@@ -139,6 +139,11 @@ export function useShortcuts() {
       if (e.altKey && e.shiftKey && e.code === 'KeyM') return void runAction('autoAnimate');
       // the elements list: a non-visual way to browse and pick what's on the board
       if (e.altKey && e.shiftKey && e.code === 'KeyE') return s.set({ panel: s.panel === 'elements' ? null : 'elements' });
+      // auto-layout the selection (or the board) top to bottom / left to right
+      if (e.altKey && e.shiftKey && (e.code === 'KeyV' || e.code === 'KeyH')) {
+        e.preventDefault();
+        return void runAction(e.code === 'KeyV' ? 'layout.vertical' : 'layout.horizontal');
+      }
 
       if (key === 'delete' || key === 'backspace') {
         e.preventDefault();
