@@ -43,9 +43,6 @@ export default {
 
   // built-in shapes tab
   'library.shapes': 'Shapes',
-  'library.searchShapes': 'Search shapes…',
-  'library.noShapes': 'No shapes match “{query}”.',
-  'library.shapesHint': 'Click to add, or drag onto the canvas. Shapes follow your sketch or clean look and arrive grouped; ungroup them to edit the parts.',
   'library.groupBpmn': 'BPMN',
   'library.groupBusiness': 'Process & business',
   'library.groupDevices': 'Devices & windows',

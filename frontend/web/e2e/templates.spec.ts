@@ -73,18 +73,20 @@ test.describe('shape library', () => {
     await expect(page.locator('.library-panel .shapes-tab')).toBeVisible();
   }
 
-  test('lists device frames and UI widgets by group, and searches them', async ({ app }) => {
+  test('lists device frames and UI widgets, and searches every diagram type’s parts', async ({ app }) => {
     test.setTimeout(60_000);
     await openShapes(app);
     const panel = app.locator('.library-panel');
-    for (const g of ['BPMN', 'Process & business', 'Devices & windows', 'Mobile UI', 'Web & desktop UI']) await expect(panel.locator('h4', { hasText: g })).toBeVisible();
+    await panel.locator('.parts-type select').selectOption('mobile');
     await expect(panel.locator('[data-shape="ipad-landscape"]')).toBeVisible({ timeout: 45_000 });
+    await expect(panel.locator('[data-shape="nav-ios"]')).toBeVisible();
 
     await panel.locator('.search input').fill('keyboard');
     await expect(panel.locator('.lib-item')).toHaveCount(1);
     await expect(panel.locator('.lib-item')).toContainText('Keyboard');
+    await expect(panel.locator('h4', { hasText: 'Phone & tablet mockup' })).toBeVisible();
     await panel.locator('.search input').fill('nothing like this');
-    await expect(panel.locator('.hint').first()).toContainText('No shapes match');
+    await expect(panel.locator('.hint', { hasText: 'No parts match “nothing like this”' })).toBeVisible();
   });
 
   test('clicking a shape adds it to the board as one group', async ({ app }) => {

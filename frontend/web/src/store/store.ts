@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { GuideId } from '../help/guide';
+import type { PartSetId } from '../parts/sets';
 import type { BoardMeta, BoardsView, CanvasStyle, LibraryItem, PresentationSettings, Profile, StyleDefaults, Theme, ThemeMode, ToolType, Viewport, XElement } from '../types';
 import { DEFAULT_CANVAS } from '../themes/themes';
 import { DEFAULT_STYLE, MAX_ZOOM, MIN_ZOOM } from '../lib/constants';
@@ -82,6 +83,10 @@ interface State {
   editingId: string | null;
   style: StyleDefaults;
   panel: Panel;
+  /** The library panel's tab; null until the person picks one (then a board with a known diagram type opens on Shapes). */
+  libraryTab: 'icons' | 'shapes' | 'library' | null;
+  /** The diagram type whose parts the Shapes tab shows, when the person picked one; null follows the board (parts/detect.ts). */
+  partsSet: PartSetId | null;
   boardsOpen: boolean;
   /** phones and tablets: the style panel is a sheet opened from the shape toolbar */
   styleSheet: boolean;
@@ -244,6 +249,8 @@ export const useStore = create<Store>()(withViewOnlyGuard((set, get) => ({
   editingId: null,
   style: DEFAULT_STYLE,
   panel: null,
+  libraryTab: null,
+  partsSet: null,
   boardsOpen: false,
   styleSheet: false,
   boardsView: 'grid',
