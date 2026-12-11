@@ -291,8 +291,8 @@ hr {
 /* ---------- layout ---------- */
 .top-left {
   position: absolute;
-  top: 12px;
-  inset-inline-start: 12px;
+  top: var(--edge-top);
+  inset-inline-start: var(--edge-start);
   display: flex;
   gap: 8px;
   z-index: 10;
@@ -351,7 +351,8 @@ hr {
 }
 /* main menu: grouped, with flyout submenus on wide screens and drill-down on phones */
 .main-dropdown {
-  max-height: calc(100dvh - 72px);
+  /* it stops above the bottom bar, never over its buttons */
+  max-height: calc(100dvh - var(--below-bar) - var(--edge-bottom) - var(--bottom-left-h, var(--bar)) - 8px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -401,6 +402,33 @@ hr {
   /* tool button size: roomier on big screens and on touch screens; the top bar follows it */
   --tool: 32px;
   --bar: calc(var(--tool) + 8px);
+  /* The device's safe areas: the notch, rounded corners and the home indicator (index.html sets
+     viewport-fit=cover, so the page runs under them). Everything placed against a screen edge goes
+     through these, so a test can stand in for a phone's insets by setting them. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  /* the gap between the floating bars and the screen edge, kept clear of the safe areas */
+  --edge: 12px;
+  --edge-top: max(var(--edge), calc(var(--safe-top) + 8px));
+  --edge-bottom: max(var(--edge), calc(var(--safe-bottom) + 8px));
+  --edge-left: max(var(--edge), calc(var(--safe-left) + 8px));
+  --edge-right: max(var(--edge), calc(var(--safe-right) + 8px));
+  --edge-start: var(--edge-left);
+  --edge-end: var(--edge-right);
+  /* the foot of the top bar, where panels under it start */
+  --below-bar: calc(var(--edge-top) + var(--bar) + 12px);
+}
+:root[dir='rtl'] {
+  --edge-start: var(--edge-right);
+  --edge-end: var(--edge-left);
+}
+/* touch screens: a roomier margin away from rounded corners and the thumb's resting place */
+@media (pointer: coarse) {
+  :root {
+    --edge: 16px;
+  }
 }
 @media (min-width: 1440px) {
   :root {
@@ -414,7 +442,7 @@ hr {
 }
 .toolbar {
   position: absolute;
-  top: 12px;
+  top: var(--edge-top);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -467,8 +495,8 @@ hr {
 
 .top-right {
   position: absolute;
-  top: 12px;
-  inset-inline-end: 12px;
+  top: var(--edge-top);
+  inset-inline-end: var(--edge-end);
   display: flex;
   gap: 8px;
   z-index: 10;
@@ -486,11 +514,11 @@ hr {
 
 .style-panel {
   position: absolute;
-  top: 64px;
-  inset-inline-start: 12px;
+  top: var(--below-bar);
+  inset-inline-start: var(--edge-start);
   width: 264px;
   /* clear of the bottom-left bar */
-  max-height: calc(100% - 136px);
+  max-height: calc(100% - var(--below-bar) - var(--edge-bottom) - var(--bottom-left-h, var(--bar)) - 12px);
   overflow-y: auto;
   padding: 4px 12px 8px;
   z-index: 9;
@@ -561,6 +589,16 @@ hr {
   font-weight: 400;
   font-style: italic;
 }
+/* the Draw tool's shape recognition switch and what it does */
+.sp-recognise .check {
+  white-space: normal;
+}
+.sp-note {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
 .sp-range,
 .sp-inline,
 .geo-angle {
@@ -596,13 +634,14 @@ hr {
 /* phones and tablets: a sheet above the bottom toolbar, opened from the shape toolbar */
 .style-panel.sheet {
   top: auto;
-  inset-inline-start: 12px;
-  inset-inline-end: 12px;
-  bottom: 116px;
+  inset-inline-start: var(--edge-start);
+  inset-inline-end: var(--edge-end);
+  /* above the bottom bar and the tool bar over it */
+  bottom: calc(var(--edge-bottom) + var(--bottom-left-h, var(--bar)) + var(--bar) + 16px);
   width: auto;
   max-width: 560px;
   margin: 0 auto;
-  max-height: min(46dvh, 420px);
+  max-height: min(46dvh, 420px, calc(100dvh - var(--below-bar) - var(--edge-bottom) - var(--bottom-left-h, var(--bar)) - var(--bar) - 16px));
   z-index: 12;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -744,9 +783,13 @@ hr {
 
 .bottom-left {
   position: absolute;
-  inset-inline-start: 12px;
-  bottom: 12px;
+  inset-inline-start: var(--edge-start);
+  bottom: var(--edge-bottom);
   display: flex;
+  /* never wider than the screen: what doesn't fit goes on a row above (its height is measured, so
+     the bars over it move up with it) */
+  flex-wrap: wrap-reverse;
+  max-width: calc(100% - var(--edge-start) - var(--edge-end));
   gap: 8px;
   z-index: 10;
 }
@@ -770,9 +813,9 @@ hr {
 /* ---------- side panels ---------- */
 .side-panel {
   position: absolute;
-  top: 62px;
-  inset-inline-end: 12px;
-  bottom: 12px;
+  top: calc(var(--edge-top) + var(--bar) + 10px);
+  inset-inline-end: var(--edge-end);
+  bottom: var(--edge-bottom);
   /* people can drag the panel wider (see PanelResizer) */
   width: var(--panel-w, 380px);
   display: flex;
@@ -1069,15 +1112,21 @@ body.resizing-panel * {
 .modal-backdrop {
   position: fixed;
   inset: 0;
+  /* the part of the screen that shows: above the on-screen keyboard (ui/visualViewport.ts) */
+  top: var(--vv-top, 0px);
+  bottom: auto;
+  height: var(--vv-height, 100%);
   background: rgba(0, 0, 0, 0.25);
   display: grid;
+  /* one row as tall as the room, so a dialog's height can be capped at 100% of it */
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   z-index: 50;
-  padding: 16px;
+  padding: max(16px, calc(var(--safe-top) + 8px)) max(16px, calc(var(--safe-right) + 8px)) max(16px, calc(var(--safe-bottom) + 8px)) max(16px, calc(var(--safe-left) + 8px));
 }
 .modal {
   width: min(440px, 100%);
-  max-height: 85vh;
+  max-height: min(85vh, 100%);
   overflow: auto;
   padding: 16px;
   display: flex;
@@ -1379,7 +1428,7 @@ body.resizing-panel * {
 
 .toasts {
   position: fixed;
-  bottom: 16px;
+  bottom: calc(var(--edge-bottom) + 4px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -1390,7 +1439,7 @@ body.resizing-panel * {
 }
 .toast {
   padding: 10px 14px;
-  max-width: 480px;
+  max-width: min(480px, calc(100vw - var(--edge-left) - var(--edge-right)));
 }
 .toast.error {
   border-color: var(--danger);
@@ -1436,17 +1485,21 @@ body.resizing-panel * {
   }
   .toolbar {
     top: auto;
-    bottom: 60px;
+    bottom: calc(var(--edge-bottom) + var(--bottom-left-h, var(--bar)) + 8px);
   }
   /* the bar sits at the bottom here, so its menu opens upwards (more specific than the base rule below) */
+  /* nor over the tool bar, where it sits at the bottom */
+  .main-dropdown {
+    max-height: calc(100dvh - var(--below-bar) - var(--edge-bottom) - var(--bottom-left-h, var(--bar)) - var(--bar) - 16px);
+  }
   .toolbar .toolbar-more-menu {
     top: auto;
     bottom: calc(var(--bar) + 2px);
-    max-height: calc(100dvh - 140px);
+    max-height: calc(100dvh - 140px - var(--safe-top) - var(--safe-bottom));
     overflow-y: auto;
   }
   .side-panel {
-    width: calc(100% - 24px);
+    width: calc(100% - var(--edge-start) - var(--edge-end));
   }
   .panel-resizer {
     display: none;
@@ -1458,7 +1511,7 @@ body.resizing-panel * {
   display: flex;
   padding: 3px;
   gap: 2px;
-  height: 38px;
+  min-height: 38px;
   align-self: center;
 }
 .style-toggle button {
@@ -1572,8 +1625,8 @@ body.resizing-panel * {
 /* ---------- minimap ---------- */
 .minimap {
   position: absolute;
-  inset-inline-end: 12px;
-  bottom: 12px;
+  inset-inline-end: var(--edge-end);
+  bottom: var(--edge-bottom);
   padding: 4px;
   z-index: 10;
   line-height: 0;
@@ -1679,7 +1732,7 @@ body.resizing-panel * {
 .present-bar {
   position: fixed;
   left: 50%;
-  bottom: 16px;
+  bottom: max(16px, calc(var(--safe-bottom) + 8px));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -1723,8 +1776,8 @@ body.resizing-panel * {
 /* the laser pointer's options: beside the canvas with the laser tool, and above the presentation bar */
 .laser-panel {
   position: absolute;
-  top: 64px;
-  inset-inline-start: 12px;
+  top: var(--below-bar);
+  inset-inline-start: var(--edge-start);
   width: 232px;
   padding: 8px 12px;
   z-index: 9;
@@ -1762,7 +1815,7 @@ body.resizing-panel * {
 }
 .present-hint {
   position: fixed;
-  top: 12px;
+  top: var(--edge-top);
   left: 50%;
   transform: translateX(-50%);
   font-size: 12px;
@@ -2356,19 +2409,19 @@ body.resizing-panel * {
 }
 .dropdown.up {
   top: auto;
-  bottom: 46px;
+  bottom: calc(100% + 8px);
   inset-inline-start: 0;
   width: 240px;
 }
 .modal.help-center {
   width: min(900px, 100%);
-  height: min(640px, 90vh);
+  height: min(640px, 90vh, 100%);
   max-height: none;
   overflow: hidden;
 }
 .modal.help-center.wide {
   width: min(1180px, 100%);
-  height: min(760px, 92vh);
+  height: min(760px, 92vh, 100%);
 }
 .modal.help-center h3 {
   display: flex;
@@ -2926,8 +2979,8 @@ body.resizing-panel * {
   gap: 2px;
   padding: 3px;
   white-space: nowrap;
-  /* narrow phones: never wider than the screen; scroll sideways instead */
-  max-width: calc(100vw - 16px);
+  /* narrow phones: never wider than the screen (inside its safe areas); scroll sideways instead */
+  max-width: calc(100vw - var(--edge-left) - var(--edge-right));
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -3665,7 +3718,7 @@ body.resizing-panel * {
 /* ---------- installable app ---------- */
 .update-banner {
   position: absolute;
-  top: calc(var(--bar) + 22px);
+  top: calc(var(--edge-top) + var(--bar) + 10px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
@@ -3683,7 +3736,7 @@ body.resizing-panel * {
 @media (max-width: 900px) {
   /* the tool bar is at the bottom here, so the banner can sit just under the top bar */
   .update-banner {
-    top: calc(var(--bar) + 20px);
+    top: calc(var(--edge-top) + var(--bar) + 8px);
   }
 }
 .offline-badge {
@@ -3718,7 +3771,7 @@ body.resizing-panel * {
 /* ---------- find on canvas (⌘F) ---------- */
 .find-bar {
   position: absolute;
-  top: calc(var(--bar) + 24px);
+  top: calc(var(--edge-top) + var(--bar) + 12px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 25;
@@ -3782,7 +3835,7 @@ body.resizing-panel * {
 @media (max-width: 900px) {
   /* the tool bar is at the bottom here, so find sits just under the top bar */
   .find-bar {
-    top: calc(var(--bar) + 20px);
+    top: calc(var(--edge-top) + var(--bar) + 8px);
   }
 }
 @media (max-width: 600px) {
@@ -4055,7 +4108,7 @@ body.resizing-panel * {
   text-decoration: none;
 }
 .skip-link:focus {
-  top: 12px;
+  top: var(--edge-top);
 }
 /* a visible focus ring on every control, whatever the component's own styles say (2.4.7, 2.4.11) */
 :focus-visible {
@@ -4360,7 +4413,7 @@ textarea,
 }
 .follow-tag {
   position: absolute;
-  top: 62px;
+  top: calc(var(--edge-top) + var(--bar) + 10px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -4455,4 +4508,221 @@ textarea,
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* ── shape recognition: a stroke snapping to a shape (canvas/Canvas.tsx SnapFlash) ────────────
+   The ink as drawn fades out and the new shape's outline glows, then both go. With reduced motion
+   nothing fades: the outline shows plainly for the moment the highlight lasts, and the ink is gone. */
+.snap-ink {
+  opacity: 0;
+  animation: snap-ink 320ms ease-out;
+}
+.snap-glow {
+  opacity: 0;
+  animation: snap-glow 560ms ease-out;
+}
+@keyframes snap-ink {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes snap-glow {
+  0% {
+    opacity: 0.55;
+  }
+  60% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snap-ink {
+    display: none;
+  }
+  .snap-glow {
+    animation: none;
+    opacity: 0.35;
+  }
+}
+
+/* an open menu comes above the other bars (they share a layer, and the later one would win) */
+.top-left:has(.dropdown),
+.top-right:has(.dropdown),
+.toolbar:has(.dropdown),
+.bottom-left:has(.dropdown) {
+  z-index: 15;
+}
+
+/* ── phones and touch screens ─────────────────────────────────────────────────────────────────────
+   Every control a finger presses is at least 44 × 44 px (WCAG 2.5.5, Apple's and Google's guidance).
+   Small swatches keep their look and get an invisible 44 px hit area instead. */
+@media (pointer: coarse) {
+  :root {
+    --tool: 44px;
+  }
+  .icon-btn,
+  .icon-btn.ghost,
+  .find-bar .icon-btn.ghost,
+  .board-card .board-actions .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .help-btn,
+  .theme-btn {
+    width: var(--bar);
+    height: var(--bar);
+  }
+  .zoom-label {
+    min-width: 52px;
+    height: 44px;
+  }
+  .pill,
+  .pill.small {
+    min-height: 44px;
+  }
+  .menu-item,
+  .context-menu .menu-item,
+  .quick-picker-grid button,
+  .sp-group-head button,
+  .check {
+    min-height: 44px;
+  }
+  .seg button,
+  .style-toggle button,
+  .help-tabs > button:not(.pill) {
+    min-height: 44px;
+  }
+  .style-toggle.icons button {
+    width: 44px;
+  }
+  .icon-row button,
+  .quick-toolbar button {
+    width: 44px;
+    height: 44px;
+  }
+  .quick-toolbar select.qt-size,
+  select {
+    min-height: 44px;
+  }
+  /* text fields at 16px, so iOS doesn't zoom the page when one takes focus */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+  .swatch {
+    position: relative;
+  }
+  /* with the 12 px gap between them, these hit areas meet but never overlap */
+  .swatch::before {
+    content: '';
+    position: absolute;
+    inset: calc((100% - 44px) / 2);
+  }
+  .swatches {
+    gap: 12px;
+  }
+  /* the quick toolbar's colours: a 44 px button with the colour drawn as a dot in its middle */
+  .quick-toolbar .qt-swatch,
+  .quick-toolbar .qt-swatch.transparent {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 12px;
+    border: none;
+    background-clip: content-box;
+    box-shadow: inset 0 0 0 11px var(--island), inset 0 0 0 12px rgba(0, 0, 0, 0.15);
+  }
+  .quick-toolbar .qt-swatch.active {
+    outline-offset: -10px;
+  }
+  .swatch {
+    width: 32px;
+    height: 32px;
+  }
+  .qt-color-pop {
+    gap: 8px;
+    max-width: 260px;
+  }
+  .qt-color-pop .swatch {
+    width: 36px;
+    height: 36px;
+  }
+  .dropdown {
+    max-width: calc(100vw - 16px);
+  }
+  /* the + handles around a shape: the same dot, in a 44 px target */
+  .quick-handle {
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    padding: 11px;
+    background-clip: content-box;
+    box-shadow: none;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+  }
+  /* the zoom bar's groups are as tall as the other bars */
+  .bottom-left .group {
+    min-height: var(--bar);
+  }
+}
+
+/* phones: the bottom bar keeps zoom level, fit, undo/redo and help. Pinching zooms, and the menu's
+   View group has Zoom in and Zoom out for a single tap. */
+@media (max-width: 600px) {
+  .bottom-left .zoom-step,
+  .top-right .export-pill {
+    display: none;
+  }
+}
+/* the smallest phones: help is in the main menu too */
+@media (max-width: 360px) {
+  .bottom-left .help-menu {
+    display: none;
+  }
+  .top-right {
+    gap: 6px;
+  }
+}
+/* a short phone screen: the welcome keeps to its title and first buttons, clear of the bars */
+@media (max-width: 600px) and (max-height: 760px), (max-height: 500px) {
+  .welcome-recs {
+    display: none;
+  }
+}
+
+/* a phone on its side: the screen is too short for bars at the top and the bottom, so the tool bar
+   joins the top bar (as on a wide screen) and the drawing area keeps its height */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
+  .toolbar {
+    top: var(--edge-top);
+    bottom: auto;
+  }
+  .toolbar .toolbar-more-menu {
+    top: calc(var(--bar) + 2px);
+    bottom: auto;
+    max-height: calc(100dvh - var(--below-bar) - var(--edge-bottom));
+  }
+  .main-dropdown {
+    max-height: calc(100dvh - var(--below-bar) - var(--edge-bottom) - var(--bottom-left-h, var(--bar)) - 8px);
+  }
+  .top-right .export-pill {
+    display: none;
+  }
+  .style-panel.sheet {
+    bottom: calc(var(--edge-bottom) + var(--bottom-left-h, var(--bar)) + 8px);
+    max-height: calc(100dvh - var(--below-bar) - var(--edge-bottom) - var(--bottom-left-h, var(--bar)) - 8px);
+  }
+  .welcome {
+    top: 50%;
+  }
+  .welcome-mark,
+  .welcome p {
+    display: none;
+  }
 }

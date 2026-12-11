@@ -70,9 +70,17 @@ function placeCopilotStickies(topic: string, themes: CopilotStickiesTheme[]) {
 const PLACE: Record<CopilotPanelState, React.CSSProperties> = {
   closed: { visibility: 'hidden', pointerEvents: 'none', top: 0, right: 0, width: 0, height: 0 },
   // the panel's own sizes, in pixels: the editor's root font size isn't the panel's 16 px
-  docked: { top: 0, right: 0, width: 'min(380px, 100vw)', height: '100dvh' },
-  floating: { right: 24, bottom: 24, width: 'min(400px, calc(100vw - 32px))', height: 'min(620px, calc(100dvh - 160px))', borderRadius: 16, boxShadow: '0 18px 50px rgb(0 0 0 / 0.25)' },
-  expanded: { top: 0, left: 0, width: '100vw', height: '100dvh' },
+  // clear of the notch and the home indicator (the --safe-* insets in index.css): a frame can't see them itself
+  docked: { top: 'var(--safe-top)', right: 'var(--safe-right)', width: 'min(380px, calc(100vw - var(--safe-left) - var(--safe-right)))', height: 'calc(100dvh - var(--safe-top) - var(--safe-bottom))' },
+  floating: {
+    right: 'max(24px, var(--edge-right))',
+    bottom: 'max(24px, var(--edge-bottom))',
+    width: 'min(400px, calc(100vw - var(--edge-left) - var(--edge-right)))',
+    height: 'min(620px, calc(100dvh - 160px - var(--safe-top) - var(--safe-bottom)))',
+    borderRadius: 16,
+    boxShadow: '0 18px 50px rgb(0 0 0 / 0.25)',
+  },
+  expanded: { top: 'var(--safe-top)', left: 'var(--safe-left)', width: 'calc(100vw - var(--safe-left) - var(--safe-right))', height: 'calc(100dvh - var(--safe-top) - var(--safe-bottom))' },
 };
 
 /**

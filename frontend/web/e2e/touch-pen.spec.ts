@@ -281,7 +281,8 @@ test.describe('context menu', () => {
 
     // grid toggles
     const grid = await read<boolean>(app, 'grid');
-    await app.mouse.click(spot[0], spot[1] + 70, { button: 'right' });
+    // clear of the pasted shape's + handle below it (a 44 px target on touch screens)
+    await app.mouse.click(spot[0], spot[1] + 120, { button: 'right' });
     await app.getByRole('menuitemcheckbox', { name: /grid/i }).first().click();
     expect(await read<boolean>(app, 'grid')).toBe(!grid);
 

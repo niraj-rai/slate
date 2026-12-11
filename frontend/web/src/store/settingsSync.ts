@@ -52,7 +52,7 @@ const writeStamps = (s: Stamps) => localStorage.setItem(STAMPS_KEY, JSON.stringi
 /* ---------- reading and applying values ---------- */
 
 export function prefsOf(s: Store): SyncedPrefs {
-  return { themeMode: s.themeMode, appThemeId: s.appThemeId, appThemeV2: true, sloppinessV2: true, appAccent: s.appAccent, grid: s.grid, minimap: s.minimap, snap: s.snap, dragPan: s.dragPan, laser: s.laser, style: s.style, boardsView: s.boardsView };
+  return { themeMode: s.themeMode, appThemeId: s.appThemeId, appThemeV2: true, sloppinessV2: true, appAccent: s.appAccent, grid: s.grid, minimap: s.minimap, snap: s.snap, dragPan: s.dragPan, shapeRecognition: s.shapeRecognition, laser: s.laser, style: s.style, boardsView: s.boardsView };
 }
 
 function valueOf(kind: SettingKind): unknown {
@@ -86,6 +86,7 @@ async function apply(kind: SettingKind, value: unknown) {
           ...(p.minimap !== undefined && { minimap: p.minimap }),
           ...(p.snap !== undefined && { snap: p.snap }),
           ...(p.dragPan !== undefined && { dragPan: p.dragPan }),
+          ...(p.shapeRecognition !== undefined && { shapeRecognition: p.shapeRecognition }),
           ...(p.laser && { laser: cleanLaser(p.laser) }),
           ...(p.style && { style: { ...useStore.getState().style, ...p.style } }),
           ...(p.boardsView && { boardsView: p.boardsView }),

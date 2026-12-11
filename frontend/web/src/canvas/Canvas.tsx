@@ -53,7 +53,10 @@ import { buildContextMenu } from './contextMenuModel';
 import { clearLaser, laserDown, laserMove, laserUp, pruneLaser, useLaserClock, useLaserTrail } from './laserTrail';
 import { LaserStrokes } from './LaserStrokes';
 import { trailAnimating } from '../lib/laser';
-import { LONG_PRESS_MS, LONG_PRESS_SLOP, fingerPans, handleSlop, isMacSecondaryClick, longPressTool, movedBeyond, toggleInSelection, togglesSelection } from './gestures';
+import { LONG_PRESS_MS, LONG_PRESS_SLOP, SNAP_HOLD_MS, fingerPans, handleSlop, holdSlop, isMacSecondaryClick, longPressTool, movedBeyond, toggleInSelection, togglesSelection } from './gestures';
+import { inkToShape, tidyStroke } from '../lib/inkToShape';
+import { announce } from '../a11y/announce';
+import { kindName } from '../a11y/canvasA11y';
 
 type Interaction =
   | { kind: 'none' }
@@ -77,6 +80,8 @@ type Interaction =
   | { kind: 'create'; id: string; origin: Point }
   | { kind: 'linear'; id: string; origin: Point }
   | { kind: 'freedraw'; id: string }
+  /** the stroke snapped to a shape while the pointer is still down: the rest of the press does nothing */
+  | { kind: 'snapped' }
   | { kind: 'move'; start: Point; originals: Map<string, XElement>; recorded: boolean; /** Alt-drag: the originals are fresh copies */ copied: boolean }
   | { kind: 'resize'; handle: HandleType; start: Point; originals: Map<string, XElement>; bounds: Bounds; recorded: boolean }
   | {
@@ -94,6 +99,8 @@ type Interaction =
   | { kind: 'laser' };
 
 const SNAP_ANGLE = Math.PI / 12;
+/** How long the snap highlight shows (the CSS animations in index.css run within it). */
+const SNAP_FX_MS = 600;
 /** Pointer travel (screen px) before a press on a shape starts moving it; more for a finger, so a long press doesn't nudge it. */
 const MOVE_THRESHOLD: Record<string, number> = { touch: 6, pen: 3 };
 /** Distance from the viewport edge (px) where dragging scrolls the canvas, and the top speed (px per frame). */
@@ -140,6 +147,11 @@ export function Canvas() {
   // the pointer driving the current interaction; other pointers (a resting palm, a second pen) don't steer it
   const actionPointer = useRef<number | null>(null);
   const longPress = useRef<{ timer: number; at: Point; pointerId: number } | null>(null);
+  // shape recognition: the pen stroke being held still at its end, and where (screen px)
+  const hold = useRef<{ timer: number; at: Point; pointerType: string } | null>(null);
+  // the moment a stroke snaps to a shape: the ink fading out and the shape lighting up
+  const [snapFx, setSnapFx] = useState<{ ink: XElement; shape: XElement } | null>(null);
+  const snapFxTimer = useRef(0);
   const [menu, setMenu] = useState<ContextMenuState | null>(null);
   // the angle shown next to the pointer while rotating (container coordinates)
   const [readout, setReadout] = useState<{ x: number; y: number; deg: number; touch: boolean } | null>(null);
@@ -226,6 +238,13 @@ export function Canvas() {
   useEffect(() => pruneLaser(laserPrefs.duration), [laserNow, laserPrefs.duration]);
   // a new board starts without the last one's trail
   useEffect(() => clearLaser(), [boardId]);
+  useEffect(
+    () => () => {
+      window.clearTimeout(hold.current?.timer);
+      window.clearTimeout(snapFxTimer.current);
+    },
+    [],
+  );
 
   const toWorld = (e: { clientX: number; clientY: number }): Point => screenToWorld(e.clientX, e.clientY, useStore.getState().viewport);
 
@@ -310,6 +329,7 @@ export function Canvas() {
       const now = useStore.getState();
       now.setElements(updateBoundArrows(now.elements.map((x) => originals.get(x.id) ?? x), new Set(originals.keys())));
     };
+    cancelHold();
     switch (a.kind) {
       case 'create':
       case 'linear':
@@ -361,6 +381,45 @@ export function Canvas() {
   const cancelLongPress = () => {
     if (longPress.current) window.clearTimeout(longPress.current.timer);
     longPress.current = null;
+  };
+
+  /**
+   * Shape recognition. A pen stroke held still at its end for a moment snaps to the shape it looks
+   * like; lifting without holding keeps the ink as drawn. Every move past the slop starts the wait again.
+   */
+  const armHold = (e: { clientX: number; clientY: number; pointerType: string }) => {
+    cancelHold();
+    if (!useStore.getState().shapeRecognition) return;
+    hold.current = { timer: window.setTimeout(snapStroke, SNAP_HOLD_MS), at: [e.clientX, e.clientY], pointerType: e.pointerType };
+  };
+  const cancelHold = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+    hold.current = null;
+  };
+  /** The stroke has been held still: if it looks like a shape it becomes that shape, and one Undo brings the ink back. */
+  const snapStroke = () => {
+    const pointerType = hold.current?.pointerType;
+    hold.current = null;
+    const a = action.current;
+    const s = useStore.getState();
+    if (a.kind !== 'freedraw' || !s.shapeRecognition) return;
+    const drawn = s.elements.find((x) => x.id === a.id);
+    if (!drawn) return;
+    const ink = tidyStroke(drawn);
+    const shape = inkToShape(ink, { style: s.style, elements: s.elements, zoom: s.viewport.zoom });
+    // not a shape: the ink stays, and drawing on starts the wait again
+    if (!shape) return;
+    // the undo step: the board with the ink as drawn
+    s.setElements(s.elements.map((x) => (x.id === ink.id ? ink : x)));
+    useStore.getState().record();
+    const now = useStore.getState();
+    now.setElements(updateBoundArrows(now.elements.map((x) => (x.id === ink.id ? shape : x)), new Set([shape.id])));
+    action.current = { kind: 'snapped' };
+    if (pointerType !== 'mouse') navigator.vibrate?.(10);
+    announce(t('canvas.shapeRecognised', { kind: kindName(shape) }));
+    window.clearTimeout(snapFxTimer.current);
+    setSnapFx({ ink, shape });
+    snapFxTimer.current = window.setTimeout(() => setSnapFx(null), SNAP_FX_MS);
   };
 
   /** Opens the context menu at a screen point, for the selection or for the empty canvas. */
@@ -659,6 +718,7 @@ export function Canvas() {
         const el = createElement('freedraw', { x: p[0], y: p[1], points: [[0, 0]], pressures: e.pointerType === 'pen' ? [e.pressure] : [] }, s.style);
         s.addElements([el], false);
         action.current = { kind: 'freedraw', id: el.id };
+        armHold(e);
         return;
       }
       case 'eraser': {
@@ -764,8 +824,11 @@ export function Canvas() {
         s.setElements(
           s.elements.map((x) => (x.id === a.id ? mutate(x, { points: pts, pressures, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }) : x)),
         );
+        if (!hold.current || movedBeyond(hold.current.at, [e.clientX, e.clientY], holdSlop(e.pointerType))) armHold(e);
         return;
       }
+      case 'snapped':
+        return;
       case 'move': {
         let dx = p[0] - a.start[0];
         let dy = p[1] - a.start[1];
@@ -887,6 +950,8 @@ export function Canvas() {
     // a finger, palm or pen other than the one driving the interaction
     if (actionPointer.current !== null && e.pointerId !== actionPointer.current) return;
     actionPointer.current = null;
+    // lifted before holding still: the stroke stays ink
+    cancelHold();
     action.current = { kind: 'none' };
     interactionFlag.active = false;
     if (a.kind === 'laser') laserUp();
@@ -941,11 +1006,8 @@ export function Canvas() {
       case 'freedraw': {
         const el = s.elements.find((x) => x.id === a.id);
         if (el?.points) {
-          const xs = el.points.map((q) => q[0]);
-          const ys = el.points.map((q) => q[1]);
-          const minX = Math.min(...xs);
-          const minY = Math.min(...ys);
-          replace(new Map([[el.id, { x: el.x + minX, y: el.y + minY, points: el.points.map(([x, y]) => [x - minX, y - minY] as Point) }]]));
+          const { x, y, points } = tidyStroke(el);
+          replace(new Map([[el.id, { x, y, points }]]));
         }
         return;
       }
@@ -1107,6 +1169,7 @@ export function Canvas() {
             ),
           )}
           {!presenting && <CopilotDraftLayer canvasBg={canvasBg} />}
+          {snapFx && <SnapFlash ink={snapFx.ink} shape={snapFx.shape} color={sel} canvasBg={canvasBg} zoom={viewport.zoom} />}
         </g>
       </svg>
       <svg className="overlay" width="100%" height="100%" aria-hidden="true">
@@ -1295,6 +1358,24 @@ function CopilotDraftLayer({ canvasBg }: { canvasBg: string }) {
       {elements.map((el) => (
         <ElementView key={el.id} el={el} canvasBg={canvasBg} />
       ))}
+    </g>
+  );
+}
+
+/**
+ * A stroke snapping to a shape: the ink as drawn fades away while the new shape's outline glows for
+ * a moment in the selection colour. With reduced motion the glow just shows, without fading (index.css).
+ */
+function SnapFlash({ ink, shape, color, canvasBg, zoom }: { ink: XElement; shape: XElement; color: string; canvasBg: string; zoom: number }) {
+  const glow: XElement = { ...shape, strokeColor: color, strokeWidth: shape.strokeWidth + 6 / zoom, strokeStyle: 'solid', fillStyle: 'none', backgroundColor: 'transparent', opacity: 100, roughness: 0, text: '', icon: null, animation: undefined };
+  return (
+    <g className="snap-fx" pointerEvents="none" data-testid="snap-fx">
+      <g className="snap-ink">
+        <ElementView el={ink} canvasBg={canvasBg} still />
+      </g>
+      <g className="snap-glow">
+        <ElementView el={glow} canvasBg={canvasBg} still />
+      </g>
     </g>
   );
 }

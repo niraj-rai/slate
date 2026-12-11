@@ -24,7 +24,7 @@ export const LIMITS = {
   code: 200_000,
 };
 
-const TYPES = new Set<ElementType>(['rectangle', 'diamond', 'ellipse', 'cylinder', 'arrow', 'line', 'freedraw', 'text', 'sticky', 'frame', 'icon', 'image']);
+const TYPES = new Set<ElementType>(['rectangle', 'diamond', 'ellipse', 'cylinder', 'triangle', 'arrow', 'line', 'freedraw', 'text', 'sticky', 'frame', 'icon', 'image']);
 const FILL = new Set(['none', 'hachure', 'cross-hatch', 'solid']);
 const STROKE = new Set(['solid', 'dashed', 'dotted']);
 const FONT = new Set(['hand', 'sans', 'mono']);

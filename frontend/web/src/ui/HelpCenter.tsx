@@ -124,6 +124,7 @@ const TIPS: [TKey, TKey, TVars?][] = [
   ['help.tipConnect', 'help.tipConnectDesc'],
   ['help.tipQuick', 'help.tipQuickDesc'],
   ['help.tipLabel', 'help.tipLabelDesc'],
+  ['help.tipShapes', 'help.tipShapesDesc'],
   ['help.tipText', 'help.tipTextDesc', { key: '⌘K', example: 'User > API > Database' }],
   ['help.tipAi', 'help.tipAiDesc', { key: '⌘J' }],
   ['help.tipIcons', 'help.tipIconsDesc', { a: 'icon: aws-lambda', b: 'icon: llm', c: 'icon: postgresql' }],

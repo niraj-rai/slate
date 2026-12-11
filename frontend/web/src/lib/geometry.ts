@@ -145,7 +145,35 @@ export function hitTest(el: XElement, p: Point, tolerance: number): boolean {
     const dy = Math.abs(y - h / 2);
     return dx / (w / 2 + t) + dy / (h / 2 + t) <= 1;
   }
+  if (el.type === 'triangle') {
+    const tri: Point[] = [[w / 2, 0], [w, h], [0, h]];
+    return insideTriangle([x, y], tri) || distToPolyline([x, y], [...tri, tri[0]]) <= t;
+  }
   return x >= -t && x <= w + t && y >= -t && y <= h + t;
+}
+
+function insideTriangle(p: Point, [a, b, c]: Point[]) {
+  const side = (u: Point, v: Point) => (v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0]);
+  const s1 = side(a, b);
+  const s2 = side(b, c);
+  const s3 = side(c, a);
+  return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
+}
+
+/** How far along `dir` (times its length) a ray from the origin meets a polygon around the origin. */
+function rayToPolygon(dir: Point, poly: Point[]): number {
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const e: Point = [b[0] - a[0], b[1] - a[1]];
+    const den = dir[0] * e[1] - dir[1] * e[0];
+    if (!den) continue;
+    const t = (a[0] * e[1] - a[1] * e[0]) / den;
+    const u = (a[0] * dir[1] - a[1] * dir[0]) / den;
+    if (t > 0 && u >= -1e-9 && u <= 1 + 1e-9) best = Math.min(best, t);
+  }
+  return Number.isFinite(best) ? best : 1;
 }
 
 export function polylineLength(pts: Point[]): number {
@@ -205,6 +233,7 @@ export function boundaryPoint(el: XElement, toward: Point, routing: Routing = 's
   let t: number;
   if (el.type === 'ellipse') t = 1 / Math.sqrt((dx / hw) ** 2 + (dy / hh) ** 2);
   else if (el.type === 'diamond') t = 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh);
+  else if (el.type === 'triangle') t = rayToPolygon([dx, dy], [[0, -hh], [hw, hh], [-hw, hh]]);
   else t = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9));
   const len = Math.hypot(dx, dy);
   const p: Point = [c[0] + dx * t + (dx / len) * BIND_GAP, c[1] + dy * t + (dy / len) * BIND_GAP];

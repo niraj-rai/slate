@@ -22,6 +22,8 @@ import {
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ToolType } from '../types';
 import { useStore } from '../store/store';
+import { edgeInsets, useFitInViewport } from './fitInViewport';
+import { toolbarAtBottom } from './layout';
 import { pickFile } from '../lib/export';
 import { insertImageFile } from '../lib/insert';
 import { useLanguage, useT, type TKey } from '../i18n';
@@ -65,7 +67,8 @@ const TOOL_TIPS: Partial<Record<ToolType, TKey>> = {
 };
 
 /** Tools moved into the "More tools" menu first when the bar runs out of room. */
-const OVERFLOW_ORDER: ToolType[] = ['laser', 'eraser', 'frame', 'cylinder', 'line', 'hand', 'sticky', 'diamond', 'ellipse', 'text'];
+// the last few only go on the smallest phones, where touch-sized buttons leave room for little else
+const OVERFLOW_ORDER: ToolType[] = ['laser', 'eraser', 'frame', 'cylinder', 'line', 'hand', 'sticky', 'diamond', 'ellipse', 'text', 'arrow', 'freedraw', 'rectangle'];
 const GAP = 10; // breathing room to the side groups
 const DIVIDER = 9; // 1px line + 2px margins + the 2px gaps around it
 
@@ -88,15 +91,17 @@ interface Layout {
 
 function computeLayout(): Layout {
   const W = window.innerWidth;
-  const mobile = W < 900;
+  const mobile = toolbarAtBottom();
+  // kept clear of the screen edges and the safe areas (notch, rounded corners)
+  const edges = edgeInsets();
   // the board's own width, which is less than the window's while Copilot is docked beside it
   const board = document.querySelector('.app')?.clientWidth || W;
   // on desktop the bar sits between the left and right groups; on mobile it moves to the bottom
   // the groups swap sides in a right-to-left language, so take whichever is on the left
   const groups = ['.top-left', '.top-right'].map((s) => document.querySelector(s)?.getBoundingClientRect());
   const [onLeft, onRight] = groups[0] && groups[1] && groups[0].left > groups[1].left ? [groups[1], groups[0]] : groups;
-  const leftEdge = mobile ? 12 : (onLeft?.right ?? 0) + GAP;
-  const rightEdge = mobile ? W - 12 : (onRight?.left ?? board) - GAP;
+  const leftEdge = mobile ? edges.left : (onLeft?.right ?? edges.left - GAP) + GAP;
+  const rightEdge = mobile ? W - edges.right : (onRight?.left ?? board - edges.right + GAP) - GAP;
   const avail = rightEdge - leftEdge;
   const BTN = buttonSize();
   const fixed = 8 + BTN + DIVIDER; // padding + lock + divider
@@ -135,6 +140,8 @@ export function Toolbar() {
   const [layout, setLayout] = useState<Layout | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
+  const moreMenu = useRef<HTMLDivElement>(null);
+  useFitInViewport(moreMenu, moreOpen);
 
   // re-measure on resize, whenever the side groups or the board change size, and when they swap sides
   useLayoutEffect(() => {
@@ -247,7 +254,7 @@ export function Toolbar() {
             <MoreIcon size={18} />
           </button>
           {moreOpen && (
-            <div className="dropdown island toolbar-more-menu">
+            <div className="dropdown island toolbar-more-menu" ref={moreMenu}>
               {overflowTools.map(({ tool: id, icon: Icon, label, key }) => (
                 <button
                   key={id}

@@ -3,6 +3,7 @@ import { canRotate } from '../lib/rotation';
 import { ROTATE_HANDLE_OFFSET } from './handles';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Circle, Copy, Cylinder, Diamond, Lock, Palette, Square, StickyNote, Trash2, Type } from 'lucide-react';
 import { useMediaQuery } from '../ui/useMediaQuery';
+import { useFitInViewport } from '../ui/fitInViewport';
 import { COMPACT_QUERY } from '../ui/layout';
 import type { ElementType, Point } from '../types';
 import { useStore, screenToWorld, worldToScreen } from '../store/store';
@@ -63,6 +64,7 @@ interface Picker {
 function ShapePicker({ picker, onClose }: { picker: Picker; onClose: () => void }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
+  useFitInViewport(ref, true, [picker.screen[0], picker.screen[1]]);
   const choose = (type: ElementType) => {
     if (picker.dir) addConnected(picker.sourceId, picker.dir, type);
     else addConnectedAt(picker.sourceId, picker.world, type, picker.side);
@@ -256,6 +258,7 @@ export function QuickConnect() {
 export function QuickToolbar() {
   const t = useT();
   const compact = useMediaQuery(COMPACT_QUERY);
+  const coarse = useMediaQuery('(pointer: coarse)');
   const sheetOpen = useStore((st) => st.styleSheet);
   const selectedIds = useStore((s) => s.selectedIds);
   const elements = useStore((s) => s.elements);
@@ -263,6 +266,9 @@ export function QuickToolbar() {
   const tool = useStore((s) => s.tool);
   const editingId = useStore((s) => s.editingId);
   const theme = useActiveTheme();
+  // a finger-sized bar can be wider than the estimate below: keep it inside the screen
+  const bar = useRef<HTMLDivElement>(null);
+  useFitInViewport(bar, true, [selectedIds, viewport, compact, sheetOpen]);
   const selected = elements.filter((e) => selectedIds.includes(e.id));
   if (tool !== 'selection' || editingId || !selected.length || selected.some((e) => e.locked && selected.length > 1)) return null;
 
@@ -272,7 +278,8 @@ export function QuickToolbar() {
   const single = selected.length === 1 ? selected[0] : null;
   const showHandles = !!single && canQuickConnect(single);
   // above the rotate handle when there is one (it sits ROTATE_HANDLE_OFFSET px over the box)
-  const top = minY - (showHandles ? TOP_OFFSET + 50 : canRotate(selected) ? ROTATE_HANDLE_OFFSET + 60 : 54);
+  // (the offsets are for the 36 px bar; on a touch screen its buttons are 44 px and the bar 16 px taller)
+  const top = minY - (showHandles ? TOP_OFFSET + 50 : canRotate(selected) ? ROTATE_HANDLE_OFFSET + 60 : 54) - (coarse ? 16 : 0);
   const allShapes = selected.every(isShape);
   const allSticky = selected.every((e) => e.type === 'sticky');
   const colors = allSticky ? theme.sticky.slice(0, 6) : theme.fill.slice(0, 7);
@@ -288,7 +295,7 @@ export function QuickToolbar() {
   const centre = Math.min(Math.max((l + r) / 2, estWidth / 2 + 8), window.innerWidth - estWidth / 2 - 8);
 
   return (
-    <div className="quick-toolbar island" style={{ left: centre, top: Math.max(56, top) }} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+    <div ref={bar} className="quick-toolbar island" style={{ left: centre, top: `max(var(--below-bar), ${Math.round(top)}px)` }} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
       {allShapes && (
         <>
           {(['rectangle', 'ellipse', 'diamond', 'cylinder'] as ElementType[]).map((type) => {

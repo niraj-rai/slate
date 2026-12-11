@@ -43,6 +43,7 @@ import { ElementsPanel } from './ui/ElementsPanel';
 import { setupA11y } from './a11y';
 import { BRAND } from './brand';
 import { BrandMark } from './brand/Mark';
+import { trackVisualViewport } from './ui/visualViewport';
 
 function WelcomeHint() {
   const t = useT();
@@ -105,6 +106,9 @@ export default function App() {
   const viewOnly = useStore((s) => s.viewOnly);
   const t = useT();
   useShortcuts();
+
+  // dialogs stay above the on-screen keyboard
+  useEffect(() => trackVisualViewport(), []);
 
   useEffect(() => {
     setupA11y();

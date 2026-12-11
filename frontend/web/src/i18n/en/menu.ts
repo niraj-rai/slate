@@ -30,12 +30,18 @@ export default {
   'menu.hideGrid': 'Hide grid',
   'menu.showMinimap': 'Show minimap',
   'menu.hideMinimap': 'Hide minimap',
+  'menu.zoomIn': 'Zoom in',
+  'menu.zoomOut': 'Zoom out',
   'menu.snapToGrid': 'Snap to grid',
   'menu.disableSnap': 'Disable snap to grid',
   'menu.dragToSelect': 'Drag empty canvas to select',
   'menu.dragToPan': 'Drag empty canvas to pan',
   'menu.dragSelectsToast': 'Dragging empty canvas now draws a selection box. Pan with Space, middle or right drag.',
   'menu.dragPansToast': 'Dragging empty canvas now pans. Shift- or ⌘-drag to box-select.',
+  'menu.shapeRecognitionOn': 'Turn on shape recognition',
+  'menu.shapeRecognitionOff': 'Turn off shape recognition',
+  'menu.shapeRecognitionOnToast': 'Shape recognition on: hold still at the end of a pen stroke to snap it to a shape',
+  'menu.shapeRecognitionOffToast': 'Shape recognition off: pen strokes stay as drawn',
 
   // Style
   'menu.style': 'Style',
