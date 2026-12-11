@@ -25,6 +25,7 @@ import { LivePeople } from './Live';
 import { startTour } from './tourControl';
 import { saveProfile } from '../store/boards';
 import { useT } from '../i18n';
+import { useFitInViewport } from './fitInViewport';
 import { roleLabel } from './profileData';
 
 /** Avatar button with the local profile and quick links. */
@@ -48,6 +49,8 @@ function ProfileMenu() {
   const otherAccounts = organisations.enabled ? knownAccounts().filter((a) => a.organisation !== here) : [];
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  useFitInViewport(menu, open);
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
@@ -90,7 +93,7 @@ function ProfileMenu() {
         {profile?.name ? <Avatar profile={profile} size={28} /> : <UserRound size={18} />}
       </button>
       {open && (
-        <div className="dropdown island profile-dropdown">
+        <div className="dropdown island profile-dropdown" ref={menu}>
           <div className="profile-head">
             {profile?.name ? <Avatar profile={profile} size={40} /> : <UserRound size={28} />}
             <div>
@@ -248,7 +251,7 @@ export function TopRight() {
       >
         <PresentIcon size={16} /> <span className="pill-label">{t('app.present')}</span>
       </button>
-      <button className="island pill" onClick={() => set({ exportOpen: true })} title={t('app.exportTitle', { key: '⌘⇧E' })}>
+      <button className="island pill export-pill" onClick={() => set({ exportOpen: true })} title={t('app.exportTitle', { key: '⌘⇧E' })}>
         <ImageIcon size={16} /> <span className="pill-label">{t('app.export')}</span>
       </button>
       <button className="island pill accent-pill" onClick={() => set({ shareOpen: true })} title={t('app.share')} aria-label={t('app.share')} data-tip-desc={t('app.shareTip')} data-tour="share">

@@ -8,6 +8,7 @@ import { useStore } from '../store/store';
 import { useT, type TKey } from '../i18n';
 import { LASER_COLORS, LASER_DURATIONS, LASER_HOLD_MS, type LaserColorId, type LaserDuration } from '../lib/laser';
 import { clearLaser, useLaserTrail } from '../canvas/laserTrail';
+import { useFitInViewport } from './fitInViewport';
 
 const COLOR_NAME: Record<LaserColorId, TKey> = {
   red: 'toolbar.laserRed',
@@ -68,9 +69,11 @@ export function LaserOptionsBody() {
 export function LaserPanel() {
   const t = useT();
   const tool = useStore((s) => s.tool);
+  const ref = useRef<HTMLElement>(null);
+  useFitInViewport(ref, tool === 'laser');
   if (tool !== 'laser') return null;
   return (
-    <section className="island laser-panel" aria-label={t('toolbar.laserOptions')} data-testid="laser-panel">
+    <section ref={ref} className="island laser-panel" aria-label={t('toolbar.laserOptions')} data-testid="laser-panel">
       <LaserOptionsBody />
     </section>
   );
@@ -82,6 +85,8 @@ export function PresentLaserButton() {
   const [open, setOpen] = useState(false);
   const color = useStore((s) => LASER_COLORS.find((c) => c.id === s.laser.color)?.value);
   const box = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLElement>(null);
+  useFitInViewport(pop, open);
   // pointing at the slide closes the options, so they don't cover it
   useEffect(() => {
     if (!open) return;
@@ -97,7 +102,7 @@ export function PresentLaserButton() {
         <Wand2 size={16} color={color} />
       </button>
       {open && (
-        <section className="island laser-panel present-laser-pop" aria-label={t('toolbar.laserOptions')} data-testid="laser-panel">
+        <section ref={pop} className="island laser-panel present-laser-pop" aria-label={t('toolbar.laserOptions')} data-testid="laser-panel">
           <LaserOptionsBody />
         </section>
       )}

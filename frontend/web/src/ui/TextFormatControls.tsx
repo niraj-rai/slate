@@ -11,6 +11,7 @@ import {
 } from "../lib/textFormat";
 import { setFontSize, setTextColor, toggleTextFlag } from "../lib/textActions";
 import { useT, type TKey } from "../i18n";
+import { useFitInViewport } from "./fitInViewport";
 
 const FLAG_ICON: Record<TextFlag, React.ElementType> = {
   bold: Bold,
@@ -117,6 +118,7 @@ export function TextColorButton({
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
+  useFitInViewport(pop, open && !!pos, [pos?.left, pos?.top]);
   const id = useId();
   const current = els.length ? textColorOf(els[0]) : colors[0];
   const same = els.every((e) => textColorOf(e) === current);

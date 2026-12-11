@@ -1,5 +1,5 @@
 import { test as base } from '@playwright/test';
-import { expect, menuRow, openMenu, savedBoards } from './fixtures';
+import { drawRectangle, expect, menuRow, openMenu, savedBoards, test } from './fixtures';
 
 /**
  * Boards saved by versions before IndexedDB (in localStorage) are moved into IndexedDB on the
@@ -29,4 +29,26 @@ base('moves boards saved by older versions into IndexedDB', async ({ page }) => 
   await openMenu(page);
   await menuRow(page, 'My boards').click();
   await expect(page.getByText('Legacy board')).toBeVisible();
+});
+
+/**
+ * A change made just before the page closes is kept, even when the IndexedDB write started as the
+ * page goes away never finishes (src/store/unsavedBackup.ts): it is put back on the next start.
+ */
+test('keeps the last change when the page closes before it is saved', async ({ app }) => {
+  await drawRectangle(app);
+  await expect.poll(async () => (await savedBoards(app)).some((b) => b.includes('"rectangle"'))).toBe(true);
+
+  // from now on IndexedDB takes writes and never finishes them, as when the page goes first
+  await app.evaluate(() => {
+    IDBObjectStore.prototype.put = function () {
+      return {} as IDBRequest;
+    };
+  });
+  await app.keyboard.press('ControlOrMeta+a');
+  await app.keyboard.press('Delete');
+  await app.reload();
+  await expect(app.locator('.toolbar')).toBeVisible();
+  await expect(app.locator('.scene [data-id]')).toHaveCount(0);
+  expect(await app.evaluate(() => localStorage.getItem('slate:unsaved'))).toBeNull();
 });

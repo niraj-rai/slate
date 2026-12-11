@@ -121,5 +121,6 @@ export default {
   'canvas.nothingToPaste': 'Nothing to paste',
   // shown the first time a pen or stylus touches the board
   'canvas.penModeOn': 'Pen mode on: the pen draws, one finger pans, two fingers pan and zoom',
+  'canvas.shapeRecognised': 'Turned into a shape: {kind}',
   'canvas.penModeOff': 'Pen mode off: fingers draw again',
 } satisfies Record<string, string>;

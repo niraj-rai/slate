@@ -16,6 +16,7 @@ export default {
   // element kinds, as announced
   'a11y.kindRectangle': 'Rectangle',
   'a11y.kindDiamond': 'Diamond',
+  'a11y.kindTriangle': 'Triangle',
   'a11y.kindEllipse': 'Ellipse',
   'a11y.kindDatabase': 'Database',
   'a11y.kindArrow': 'Arrow',

@@ -17,6 +17,8 @@ import { decodeShareHash, hasShareHash } from '../lib/share';
 import type { CanvasStyle, CloudLink, LiveRoom, PresentationSettings, Profile, Theme } from '../types';
 import { t } from '../i18n';
 import { cleanLaser } from '../lib/laser';
+import { createSaveSchedule } from './saveSchedule';
+import { isNewer, keepUnsaved, takeUnsaved, type Unsaved } from './unsavedBackup';
 
 const TAB_ID = newId();
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('slate') : null;
@@ -29,7 +31,7 @@ interface SyncMessage {
 }
 
 let suppressSave = false;
-let saveTimer: number | undefined;
+const saves = createSaveSchedule(() => void saveNow());
 
 /** Interaction flag set by the canvas so incoming cross-tab updates don't clobber an in-progress drag. */
 export const interaction = { active: false };
@@ -204,9 +206,10 @@ export async function deleteBoard(id: string) {
   }
 }
 
-async function saveNow() {
+/** The open board as it would be saved now. */
+function snapshot(): Unsaved | null {
   const s = useStore.getState();
-  if (!s.boardId) return;
+  if (!s.boardId) return null;
   const now = Date.now();
   const existing = s.boards.find((b) => b.id === s.boardId);
   const meta: BoardMeta = {
@@ -218,8 +221,15 @@ async function saveNow() {
     cloud: existing?.cloud,
     room: existing?.room,
   };
+  return { meta, data: { id: s.boardId, elements: s.elements, viewport: s.viewport, code: s.code, themeId: s.themeId, canvas: s.canvas, presentation: s.presentation } };
+}
+
+async function saveNow(snap = snapshot()) {
+  if (!snap) return;
+  const s = useStore.getState();
+  const { meta } = snap;
   try {
-    await storage.saveBoard(meta, { id: s.boardId, elements: s.elements, viewport: s.viewport, code: s.code, themeId: s.themeId, canvas: s.canvas, presentation: s.presentation });
+    await storage.saveBoard(meta, snap.data);
     useStore.setState({ boards: [meta, ...s.boards.filter((b) => b.id !== meta.id)] });
     // kept on Canvas cloud: this change goes to the server shortly
     noteLocalChange(meta.id);
@@ -229,21 +239,27 @@ async function saveNow() {
 }
 
 export async function flushSave() {
-  if (saveTimer) {
-    clearTimeout(saveTimer);
-    saveTimer = undefined;
-    await saveNow();
-  }
+  if (saves.take()) await saveNow();
 }
 
-function scheduleSave() {
+/** `now` for a choice made once; otherwise the save waits for the changes to pause. */
+function scheduleSave(now = false) {
   // a board opened from a link isn't kept here (Save a copy makes one that is)
   if (suppressSave || useLinkView.getState().view) return;
-  clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(() => {
-    saveTimer = undefined;
-    saveNow();
-  }, 400);
+  saves.request(now);
+}
+
+/**
+ * Changes kept in localStorage when the page last closed before they were saved (unsavedBackup.ts),
+ * put back in storage unless what's there is as new.
+ */
+async function restoreUnsaved() {
+  const unsaved = takeUnsaved();
+  if (!unsaved) return;
+  const stored = (await storage.listBoards()).find((b) => b.id === unsaved.meta.id);
+  if (!isNewer(unsaved, stored)) return;
+  await storage.saveBoard(unsaved.meta, unsaved.data).catch(() => {});
+  noteLocalChange(unsaved.meta.id);
 }
 
 function savePrefs() {
@@ -409,6 +425,7 @@ async function init() {
     minimap: prefs?.minimap ?? true,
     snap: prefs?.snap ?? false,
     dragPan: prefs?.dragPan ?? true,
+    shapeRecognition: prefs?.shapeRecognition ?? true,
     laser: cleanLaser(prefs?.laser),
     boardsView: prefs?.boardsView ?? 'grid',
     style: (() => {
@@ -423,6 +440,7 @@ async function init() {
   // the person's settings follow them between devices when they're signed in; started once this
   // device's own are loaded, so the account's newer ones land on top of them, not under
   startSettingsSync();
+  await restoreUnsaved();
   await refreshBoardList();
   const boards = useStore.getState().boards;
   const target = boards.find((b) => b.id === prefs?.lastBoardId) ?? boards[0];
@@ -442,24 +460,16 @@ async function init() {
   // autosave + cross-tab broadcast
   useStore.subscribe((s, prev) => {
     if (s.themeMode !== prev.themeMode) useStore.setState({ theme: resolveTheme(s.themeMode) });
-    if (
-      s.elements !== prev.elements ||
-      s.boardName !== prev.boardName ||
-      s.code !== prev.code ||
-      s.viewport !== prev.viewport ||
-      s.themeId !== prev.themeId ||
-      s.canvas !== prev.canvas ||
-      s.presentation !== prev.presentation
-    ) {
-      scheduleSave();
-    }
+    // a theme, canvas or slide setting is picked once: saved straight away
+    if (s.themeId !== prev.themeId || s.canvas !== prev.canvas || s.presentation !== prev.presentation) scheduleSave(true);
+    else if (s.elements !== prev.elements || s.boardName !== prev.boardName || s.code !== prev.code || s.viewport !== prev.viewport) scheduleSave();
     if (!suppressSave && channel && s.boardId && !isLiveBoard(s.boardId) && (s.elements !== prev.elements || s.boardName !== prev.boardName)) {
       const msg: SyncMessage = { from: TAB_ID, boardId: s.boardId, elements: s.elements, name: s.boardName };
       channel.postMessage(msg);
     }
-    if (s.appThemeId !== prev.appThemeId || s.appAccent !== prev.appAccent || s.themeMode !== prev.themeMode || s.theme !== prev.theme || s.grid !== prev.grid || s.minimap !== prev.minimap || s.snap !== prev.snap || s.dragPan !== prev.dragPan || s.laser !== prev.laser || s.style !== prev.style || s.boardsView !== prev.boardsView) {
+    if (s.appThemeId !== prev.appThemeId || s.appAccent !== prev.appAccent || s.themeMode !== prev.themeMode || s.theme !== prev.theme || s.grid !== prev.grid || s.minimap !== prev.minimap || s.snap !== prev.snap || s.dragPan !== prev.dragPan || s.shapeRecognition !== prev.shapeRecognition || s.laser !== prev.laser || s.style !== prev.style || s.boardsView !== prev.boardsView) {
       // only light/dark following the system: not a choice to send to the account
-      if (s.themeMode === prev.themeMode && s.theme !== prev.theme && s.appThemeId === prev.appThemeId && s.appAccent === prev.appAccent && s.grid === prev.grid && s.minimap === prev.minimap && s.snap === prev.snap && s.dragPan === prev.dragPan && s.laser === prev.laser && s.style === prev.style && s.boardsView === prev.boardsView) savePrefs();
+      if (s.themeMode === prev.themeMode && s.theme !== prev.theme && s.appThemeId === prev.appThemeId && s.appAccent === prev.appAccent && s.grid === prev.grid && s.minimap === prev.minimap && s.snap === prev.snap && s.dragPan === prev.dragPan && s.shapeRecognition === prev.shapeRecognition && s.laser === prev.laser && s.style === prev.style && s.boardsView === prev.boardsView) savePrefs();
       else savePrefsChanged();
     }
     // the dialog lists what is in storage, including boards created or deleted in other tabs
@@ -481,9 +491,17 @@ async function init() {
     if (s.themeMode === 'system') useStore.setState({ theme: resolveTheme('system') });
   });
 
-  window.addEventListener('beforeunload', () => {
-    if (saveTimer) saveNow();
-  });
+  // the page is going: changes still waiting are saved, and kept in localStorage too, since an
+  // IndexedDB write started now may not finish (restoreUnsaved puts them back on the next start)
+  const leaving = () => {
+    if (!saves.take()) return;
+    const snap = snapshot();
+    if (!snap) return;
+    keepUnsaved(snap);
+    void saveNow(snap);
+  };
+  window.addEventListener('beforeunload', leaving);
+  window.addEventListener('pagehide', leaving);
 }
 
 // This module wires autosave and cross-tab sync into the store once; a hot swap would run without

@@ -26,6 +26,7 @@ const KIND: Record<ElementType, TKey> = {
   diamond: 'a11y.kindDiamond',
   ellipse: 'a11y.kindEllipse',
   cylinder: 'a11y.kindDatabase',
+  triangle: 'a11y.kindTriangle',
   arrow: 'a11y.kindArrow',
   line: 'a11y.kindLine',
   freedraw: 'a11y.kindDrawing',

@@ -9,6 +9,7 @@ import { pasteFromClipboard } from '../lib/paste';
 import { t, useT } from '../i18n';
 import type { MenuEntry } from './contextMenuModel';
 import { placeMenu } from './gestures';
+import { useFitInViewport } from '../ui/fitInViewport';
 
 export interface ContextMenuState {
   /** Where it opens (screen coordinates). */
@@ -44,6 +45,9 @@ export function ContextMenu({ menu, onClose }: { menu: ContextMenuState; onClose
     setPos(placeMenu(menu.at, { width: el.offsetWidth, height: el.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }));
     items()[0]?.focus();
   }, [menu, sub]);
+
+  // and inside the safe area, above the on-screen keyboard
+  useFitInViewport(ref, true, [pos[0], pos[1], sub]);
 
   // a press anywhere else closes it
   useEffect(() => {

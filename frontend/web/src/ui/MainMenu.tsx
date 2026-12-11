@@ -42,6 +42,8 @@ import {
   ListTree,
   PauseCircle,
   Sparkle,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { startTour } from './tourControl';
 import { useMediaQuery } from './useMediaQuery';
@@ -58,6 +60,7 @@ import { setSingleKeyShortcuts, singleKeyShortcuts } from '../a11y/prefs';
 import { toggleAnimations, toggleAutoAnimate } from '../lib/animationControl';
 import { autoScope, autoState } from '../lib/autoAnimate';
 import { LanguagePicker } from './LanguagePicker';
+import { useFitInViewport } from './fitInViewport';
 import { toggleCopilot, useCopilotAvailable } from '../store/copilotDock';
 
 interface Item {
@@ -83,10 +86,13 @@ export function MainMenu() {
   const [sub, setSub] = useState<{ id: string; top: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const hoverTimer = useRef(0);
+  const dropdown = useRef<HTMLDivElement>(null);
+  const flyout = useRef<HTMLDivElement>(null);
   const theme = useStore((s) => s.theme);
   const grid = useStore((s) => s.grid);
   const snapOn = useStore((s) => s.snap);
   const dragPan = useStore((s) => s.dragPan);
+  const shapeRecognition = useStore((s) => s.shapeRecognition);
   const minimap = useStore((s) => s.minimap);
   const animationsPaused = useStore((s) => s.animationsPaused);
   const viewOnly = useStore((s) => s.viewOnly);
@@ -202,6 +208,13 @@ export function MainMenu() {
         },
         { icon: <Grid3x3 size={16} />, label: grid ? t('menu.hideGrid') : t('menu.showGrid'), hint: 'G', run: () => set({ grid: !grid }) },
         { icon: <MapIcon size={16} />, label: minimap ? t('menu.hideMinimap') : t('menu.showMinimap'), hint: 'M', run: () => set({ minimap: !minimap }) },
+        // a single-tap alternative to pinching, where the bottom bar has no room for its zoom buttons
+        ...(drill
+          ? [
+              { icon: <ZoomIn size={16} />, label: t('menu.zoomIn'), hint: '⌘+', run: () => useStore.getState().zoomAt(1.2) },
+              { icon: <ZoomOut size={16} />, label: t('menu.zoomOut'), hint: '⌘-', run: () => useStore.getState().zoomAt(1 / 1.2) },
+            ]
+          : []),
         { icon: <Magnet size={16} />, label: snapOn ? t('menu.disableSnap') : t('menu.snapToGrid'), run: () => set({ snap: !snapOn }) },
         { icon: <ListTree size={16} />, label: t('a11y.elementsList'), hint: '⌥⇧E', run: () => set({ panel: 'elements' }) },
         { icon: <PauseCircle size={16} />, label: animationsPaused ? t('anim.playAll') : t('anim.pauseAll'), hint: '⌥⇧A', run: toggleAnimations },
@@ -221,6 +234,15 @@ export function MainMenu() {
           run: () => {
             set({ dragPan: !dragPan });
             toast(dragPan ? t('menu.dragSelectsToast') : t('menu.dragPansToast'));
+          },
+        },
+        // also in the Draw tool's options; here too because on touch screens those open only for a selection
+        {
+          icon: <Shapes size={16} />,
+          label: shapeRecognition ? t('menu.shapeRecognitionOff') : t('menu.shapeRecognitionOn'),
+          run: () => {
+            set({ shapeRecognition: !shapeRecognition });
+            toast(shapeRecognition ? t('menu.shapeRecognitionOffToast') : t('menu.shapeRecognitionOnToast'));
           },
         },
       ],
@@ -315,6 +337,8 @@ export function MainMenu() {
   );
 
   const openSub = sub ? entries.find((e): e is Group => isGroup(e) && e.id === sub.id) : undefined;
+  useFitInViewport(dropdown, open, [sub?.id, drill]);
+  useFitInViewport(flyout, open && !drill && !!openSub, [sub?.id, sub?.top]);
 
   return (
     <div
@@ -348,7 +372,7 @@ export function MainMenu() {
         <Menu size={18} />
       </button>
       {open && (
-        <div className="dropdown island main-dropdown" onPointerLeave={() => window.clearTimeout(hoverTimer.current)}>
+        <div className="dropdown island main-dropdown" ref={dropdown} onPointerLeave={() => window.clearTimeout(hoverTimer.current)}>
           {drill && openSub ? (
             <>
               <button className="menu-item menu-back" onClick={() => setSub(null)}>
@@ -368,7 +392,7 @@ export function MainMenu() {
         </div>
       )}
       {open && !drill && openSub && (
-        <div className="dropdown island submenu" style={{ top: sub!.top }} onPointerEnter={() => window.clearTimeout(hoverTimer.current)}>
+        <div className="dropdown island submenu" ref={flyout} style={{ top: sub!.top }} onPointerEnter={() => window.clearTimeout(hoverTimer.current)}>
           {openSub.items.map((it) => itemButton(it))}
         </div>
       )}

@@ -148,6 +148,8 @@ export default {
   'help.tipShareDesc': 'Share creates a link that contains the whole board — no upload needed. Download a .xdraw file for a full backup.',
   'help.tipReuse': 'Reuse',
   'help.tipReuseDesc': 'Select shapes and use “Add to library” in the style panel to reuse them on any board.',
+  'help.tipShapes': 'Neat shapes from ink',
+  'help.tipShapesDesc': 'With the Draw tool, draw a rectangle, circle, diamond, triangle, line or arrow and hold still for a moment before lifting. It snaps to a shape you can resize, label and connect, and Undo brings back your ink. Turn it off with Shape recognition in the style panel.',
 
   // shortcuts for selecting, rotating and the context menu; {cmd}/{shift} are key symbols
   'help.scMultiSelect': 'Add to or remove from the selection',
