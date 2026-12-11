@@ -33,6 +33,10 @@ const MiniScene = memo(function MiniScene({ elements, unit }: { elements: XEleme
           const { x, y, width: w, height: h } = e;
           return <polygon key={e.id} points={`${x + w / 2},${y} ${x + w},${y + h / 2} ${x + w / 2},${y + h} ${x},${y + h / 2}`} fill={fillOf(e)} stroke={e.strokeColor} strokeWidth={sw} transform={rot} />;
         }
+        if (e.type === 'triangle') {
+          const { x, y, width: w, height: h } = e;
+          return <polygon key={e.id} points={`${x + w / 2},${y} ${x + w},${y + h} ${x},${y + h}`} fill={fillOf(e)} stroke={e.strokeColor} strokeWidth={sw} transform={rot} />;
+        }
         if (e.type === 'text') {
           const b = getElementBounds(e);
           return <rect key={e.id} x={b.minX} y={b.minY + (b.maxY - b.minY) * 0.3} width={b.maxX - b.minX} height={(b.maxY - b.minY) * 0.4} fill={e.strokeColor} opacity={0.35} />;

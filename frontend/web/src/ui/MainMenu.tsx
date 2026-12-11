@@ -87,6 +87,7 @@ export function MainMenu() {
   const grid = useStore((s) => s.grid);
   const snapOn = useStore((s) => s.snap);
   const dragPan = useStore((s) => s.dragPan);
+  const shapeRecognition = useStore((s) => s.shapeRecognition);
   const minimap = useStore((s) => s.minimap);
   const animationsPaused = useStore((s) => s.animationsPaused);
   const viewOnly = useStore((s) => s.viewOnly);
@@ -221,6 +222,15 @@ export function MainMenu() {
           run: () => {
             set({ dragPan: !dragPan });
             toast(dragPan ? t('menu.dragSelectsToast') : t('menu.dragPansToast'));
+          },
+        },
+        // also in the Draw tool's options; here too because on touch screens those open only for a selection
+        {
+          icon: <Shapes size={16} />,
+          label: shapeRecognition ? t('menu.shapeRecognitionOff') : t('menu.shapeRecognitionOn'),
+          run: () => {
+            set({ shapeRecognition: !shapeRecognition });
+            toast(shapeRecognition ? t('menu.shapeRecognitionOffToast') : t('menu.shapeRecognitionOnToast'));
           },
         },
       ],

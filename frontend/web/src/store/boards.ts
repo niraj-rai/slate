@@ -409,6 +409,7 @@ async function init() {
     minimap: prefs?.minimap ?? true,
     snap: prefs?.snap ?? false,
     dragPan: prefs?.dragPan ?? true,
+    shapeRecognition: prefs?.shapeRecognition ?? true,
     laser: cleanLaser(prefs?.laser),
     boardsView: prefs?.boardsView ?? 'grid',
     style: (() => {
@@ -457,9 +458,9 @@ async function init() {
       const msg: SyncMessage = { from: TAB_ID, boardId: s.boardId, elements: s.elements, name: s.boardName };
       channel.postMessage(msg);
     }
-    if (s.appThemeId !== prev.appThemeId || s.appAccent !== prev.appAccent || s.themeMode !== prev.themeMode || s.theme !== prev.theme || s.grid !== prev.grid || s.minimap !== prev.minimap || s.snap !== prev.snap || s.dragPan !== prev.dragPan || s.laser !== prev.laser || s.style !== prev.style || s.boardsView !== prev.boardsView) {
+    if (s.appThemeId !== prev.appThemeId || s.appAccent !== prev.appAccent || s.themeMode !== prev.themeMode || s.theme !== prev.theme || s.grid !== prev.grid || s.minimap !== prev.minimap || s.snap !== prev.snap || s.dragPan !== prev.dragPan || s.shapeRecognition !== prev.shapeRecognition || s.laser !== prev.laser || s.style !== prev.style || s.boardsView !== prev.boardsView) {
       // only light/dark following the system: not a choice to send to the account
-      if (s.themeMode === prev.themeMode && s.theme !== prev.theme && s.appThemeId === prev.appThemeId && s.appAccent === prev.appAccent && s.grid === prev.grid && s.minimap === prev.minimap && s.snap === prev.snap && s.dragPan === prev.dragPan && s.laser === prev.laser && s.style === prev.style && s.boardsView === prev.boardsView) savePrefs();
+      if (s.themeMode === prev.themeMode && s.theme !== prev.theme && s.appThemeId === prev.appThemeId && s.appAccent === prev.appAccent && s.grid === prev.grid && s.minimap === prev.minimap && s.snap === prev.snap && s.dragPan === prev.dragPan && s.shapeRecognition === prev.shapeRecognition && s.laser === prev.laser && s.style === prev.style && s.boardsView === prev.boardsView) savePrefs();
       else savePrefsChanged();
     }
     // the dialog lists what is in storage, including boards created or deleted in other tabs
