@@ -179,29 +179,6 @@ export function pyramid(style: StyleDefaults): XElement[] {
   return out;
 }
 
-export function timeline(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const items: [string, string, string][] = [
-    ['Jan', 'Kick-off', 'Team formed, goals agreed'],
-    ['Mar', 'Discovery', 'Interviews and prototypes'],
-    ['May', 'Alpha', 'First internal release'],
-    ['Jul', 'Beta', 'Open to 100 customers'],
-    ['Sep', 'Launch', 'Generally available'],
-    ['Nov', 'Review', 'Metrics and next steps'],
-  ];
-  const colors = [TINT.blue, TINT.teal, TINT.green, TINT.yellow, TINT.orange, TINT.purple];
-  const out: XElement[] = [h.text(0, -220, 'Project timeline', 32), h.line([[0, 0], [1300, 0]], '#495057', 'arrow', 3)];
-  items.forEach(([date, title, text], i) => {
-    const x = 80 + i * 210;
-    const up = i % 2 === 0;
-    const [stroke, fillColor] = colors[i];
-    out.push(h.shape('ellipse', x - 14, -14, 28, 28, '', { bg: stroke, stroke }));
-    out.push(h.line([[x, up ? -14 : 14], [x, up ? -60 : 60]], stroke, 'none', 2));
-    out.push(h.shape('rectangle', x - 90, up ? -150 : 60, 180, 90, `${title}\n${text}`, { bg: fillColor, stroke, fontSize: 15 }));
-    out.push(h.textAt(x, up ? 30 : -30, date, 16, '#495057'));
-  });
-  return out;
-}
 
 export function venn(style: StyleDefaults): XElement[] {
   const h = mk(style);

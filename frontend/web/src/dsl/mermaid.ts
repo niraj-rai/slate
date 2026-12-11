@@ -1,16 +1,21 @@
 /**
  * Mermaid import: parses Mermaid source with Mermaid's own parser and converts the
  * result into our Diagram model, so it is laid out and drawn as editable elements.
- * Diagram types without a converter are rendered by Mermaid and inserted as an image.
+ * Mind maps, timelines and kanban boards are placed as shapes (mermaid-boards.ts). Diagram types
+ * without a converter are rendered by Mermaid and inserted as an image.
  */
 import mermaid from 'mermaid';
 import type { Arrowhead } from '../types';
 import { t } from '../i18n';
 import type { Diagram, Direction, EdgeDef, FieldDef, NodeDef, ParseError, SeqBlockKind, SeqStep } from './parser';
 import { animationFromMermaid } from '../lib/animation';
-import type { ElementAnimation } from '../types';
+import type { ElementAnimation, StyleDefaults, XElement } from '../types';
+import { kanbanElements, mindmapElements, timelineElements, type KanbanNode, type MindmapNode, type TimelinePeriod } from './mermaid-boards';
 
 export { isMermaid } from './mermaid-detect';
+
+/** A mind map tree with its labels cleaned. */
+const clean = (n: MindmapNode): MindmapNode => ({ descr: cleanLabel(n.descr), type: n.type, children: (n.children ?? []).map(clean) });
 
 let initialized = false;
 function init() {
@@ -374,6 +379,8 @@ function convertLayoutData(data: { nodes: LayoutNode[]; edges: LayoutEdge[] }, d
 
 export type MermaidResult =
   | { kind: 'diagram'; diagram: Diagram; type: string }
+  /** Drawn by position rather than laid out (mind maps, timelines, kanban: dsl/mermaid-boards.ts). */
+  | { kind: 'elements'; type: string; build: (style: StyleDefaults) => XElement[] }
   | { kind: 'image'; svg: string; width: number; height: number; type: string }
   | { kind: 'error'; errors: ParseError[] };
 
@@ -398,6 +405,20 @@ export async function convertMermaid(code: string): Promise<MermaidResult> {
     if (type === 'er') return { kind: 'diagram', type, diagram: convertEr(db) };
     if (type.startsWith('class')) return { kind: 'diagram', type, diagram: convertClass(db) };
     if (type.startsWith('state')) return { kind: 'diagram', type, diagram: convertLayoutData(db.getData(), db.getDirection?.()) };
+    if (type === 'mindmap') {
+      const root = db.getMindmap?.() as MindmapNode | null;
+      if (root) return { kind: 'elements', type, build: (style) => mindmapElements(clean(root), style) };
+    }
+    if (type === 'timeline') {
+      const title = db.getCommonDb?.().getDiagramTitle?.() as string | undefined;
+      const sections = (db.getSections?.() ?? []) as string[];
+      const periods = ((db.getTasks?.() ?? []) as TimelinePeriod[]).map((p) => ({ section: p.section, task: cleanLabel(p.task), events: p.events.map(cleanLabel) }));
+      return { kind: 'elements', type, build: (style) => timelineElements(title ? cleanLabel(title) : undefined, sections.map(cleanLabel), periods, style) };
+    }
+    if (type === 'kanban') {
+      const nodes = ((db.getData?.().nodes ?? []) as KanbanNode[]).map((n) => ({ ...n, label: cleanLabel(n.label) }));
+      return { kind: 'elements', type, build: (style) => kanbanElements(nodes, style) };
+    }
   } catch {
     /* fall through to image rendering */
   }

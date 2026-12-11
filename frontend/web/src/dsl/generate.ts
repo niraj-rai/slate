@@ -704,6 +704,12 @@ export async function generateFromCode(code: string, sketchDefault = false, boar
       });
       return { elements: [tag(img)], errors: [], kind: 'flowchart', source: 'mermaid', note: t('lint.mermaidAsImage', { type: res.type }) };
     }
+    if (res.kind === 'elements') {
+      const sketch = sketchDefault;
+      const font = sketch ? 'hand' : boardTheme.font === 'hand' ? 'sans' : boardTheme.font;
+      const elements = res.build({ ...DEFAULT_STYLE, roughness: sketch ? boardTheme.roughness || 0.5 : 0, fontFamily: font });
+      return { elements: updateBoundArrows(elements.map(tag)), errors: [], kind: 'flowchart', source: 'mermaid' };
+    }
     d = res.diagram;
   } else d = parseDiagram(code);
   return { ...(await generateFromDiagram(d, sketchDefault, boardTheme)), source: isMermaid(code) ? 'mermaid' : 'xdraw' };

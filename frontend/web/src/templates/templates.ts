@@ -2,7 +2,7 @@ import type { StyleDefaults, XElement } from '../types';
 import { SAMPLE_CODE } from '../dsl/samples';
 import { STICKY, mk } from './kit';
 import { androidApp, androidLandscape, androidTablet, desktopApp, ipadDashboard, ipadForm, iphoneApp, iphoneLandscape, mobileFlow, uiKit, webLanding } from './mockups';
-import { BPMN, DECISION_TREE, NETWORK, USER_FLOW, fishbone, funnel, pdca, pyramid, raci, sipoc, stakeholderMap, timeline, valueStream, venn } from './business';
+import { BPMN, DECISION_TREE, NETWORK, USER_FLOW, fishbone, funnel, pdca, pyramid, raci, sipoc, stakeholderMap, valueStream, venn } from './business';
 import { t, type TKey } from '../i18n';
 
 /** Category ids (English); shown through `categoryLabel`. */
@@ -54,22 +54,6 @@ export const categoryLabel = (c: TemplateCategory) => t(CATEGORY_KEYS[c]);
 
 /* ---------- whiteboard templates ---------- */
 
-function kanban(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const cols: [string, string, string[]][] = [
-    ['Backlog', STICKY.gray, ['Research competitors', 'Collect user feedback', 'Draft pricing page']],
-    ['To do', STICKY.yellow, ['Design onboarding flow', 'Set up analytics']],
-    ['In progress', STICKY.blue, ['Build sign-up API', 'Write e2e tests']],
-    ['Done', STICKY.green, ['Kick-off meeting', 'Project brief']],
-  ];
-  const out: XElement[] = [h.text(0, -70, 'Project board', 32)];
-  cols.forEach(([name, color, items], i) => {
-    const x = i * 240;
-    out.push(h.frame(x, 0, 220, 640, name));
-    items.forEach((t, j) => out.push(h.sticky(x + 20, 30 + j * 150, t, color, 180, 130)));
-  });
-  return out;
-}
 
 function retrospective(style: StyleDefaults): XElement[] {
   const h = mk(style);
@@ -124,33 +108,6 @@ function eisenhower(style: StyleDefaults): XElement[] {
   return out;
 }
 
-function mindMap(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const center = h.box(-110, -50, 220, 100, 'Product launch', '#e5dbff', 'ellipse', '#6741d9');
-  const branches: [string, string][] = [
-    ['Marketing', '#d0ebff'],
-    ['Engineering', '#d3f9d8'],
-    ['Sales', '#ffd8a8'],
-    ['Support', '#ffc9c9'],
-    ['Design', '#fff3bf'],
-    ['Legal', '#f1f3f5'],
-  ];
-  const out: XElement[] = [center];
-  branches.forEach(([name, bg], i) => {
-    const a = (i / branches.length) * Math.PI * 2 - Math.PI / 2;
-    const cx = Math.cos(a) * 360;
-    const cy = Math.sin(a) * 240;
-    const node = h.box(cx - 80, cy - 32, 160, 64, name, bg);
-    out.push(node, h.link(center, node, 'none'));
-    // two leaves per branch, pushed further out
-    [-0.28, 0.28].forEach((d, k) => {
-      const la = a + d;
-      const leaf = h.text(Math.cos(la) * 560 - 50, Math.sin(la) * 370 - 12, ['Idea', 'Task'][k], 16, '#495057');
-      out.push(leaf, h.link(node, leaf, 'none', '#adb5bd'));
-    });
-  });
-  return out;
-}
 
 function brainstorm(style: StyleDefaults): XElement[] {
   const h = mk(style);
@@ -247,6 +204,56 @@ function leanCanvas(style: StyleDefaults): XElement[] {
   ];
   return [h.text(0, -70, 'Lean canvas', 32), ...cells.map(([n, x, y, w, hh]) => h.frame(x, y, w - 10, hh - 10, n))];
 }
+
+/* ---------- Mermaid boards: placed by position (dsl/mermaid-boards.ts) ---------- */
+
+const KANBAN = `kanban
+  backlog[Backlog]
+    b1[Research competitors]
+    b2[Collect user feedback]
+    b3[Draft pricing page]
+  todo[To do]
+    t1[Design onboarding flow]@{ assigned: 'Maya', priority: 'High' }
+    t2[Set up analytics]
+  doing[In progress]
+    d1[Build sign-up API]@{ assigned: 'Sam', ticket: 'APP-42' }
+    d2[Write e2e tests]
+  done[Done]
+    x1[Kick-off meeting]
+    x2[Project brief]`;
+
+const MIND_MAP = `mindmap
+  root((Product launch))
+    Marketing
+      Launch campaign
+      Press kit
+    Engineering
+      Release plan
+      Monitoring
+    Sales
+      Pricing
+      Demo script
+    Support
+      Help articles
+      FAQ
+    Design
+      Landing page
+      Brand assets
+    Legal
+      Terms
+      Privacy review`;
+
+const TIMELINE = `timeline
+  title Project timeline
+  section Plan
+    Jan : Kick-off : Team formed, goals agreed
+    Mar : Discovery : Interviews and prototypes
+  section Build
+    May : Alpha : First internal release
+    Jul : Beta : Open to 100 customers
+  section Launch
+    Sep : Launch : Generally available
+    Nov : Review : Metrics and next steps`;
 
 /* ---------- extra code templates ---------- */
 
@@ -610,7 +617,7 @@ const TEMPLATE_DEFS: TemplateDef[] = [
   { id: 'funnel', nameKey: 'templates.funnelName', category: 'Process & business', descriptionKey: 'templates.funnelDesc', build: funnel, tags: 'sales marketing conversion' },
   { id: 'org', nameKey: 'templates.orgName', category: 'Process & business', descriptionKey: 'templates.orgDesc', code: ORG_CHART, tags: 'organization hierarchy' },
   { id: 'roadmap', nameKey: 'templates.roadmapName', category: 'Planning & strategy', descriptionKey: 'templates.roadmapDesc', build: roadmap, tags: 'timeline quarters' },
-  { id: 'timeline', nameKey: 'templates.timelineName', category: 'Planning & strategy', descriptionKey: 'templates.timelineDesc', build: timeline, tags: 'milestones schedule dates' },
+  { id: 'timeline', nameKey: 'templates.timelineName', category: 'Planning & strategy', descriptionKey: 'templates.timelineDesc', code: TIMELINE, tags: 'milestones schedule dates' },
   { id: 'journey', nameKey: 'templates.journeyName', category: 'Planning & strategy', descriptionKey: 'templates.journeyDesc', build: journeyMap, tags: 'ux user research' },
   { id: 'swot', nameKey: 'templates.swotName', category: 'Planning & strategy', descriptionKey: 'templates.swotDesc', build: swot, tags: 'strategy' },
   { id: 'eisenhower', nameKey: 'templates.eisenhowerName', category: 'Planning & strategy', descriptionKey: 'templates.eisenhowerDesc', build: eisenhower, tags: 'priority 2x2' },
@@ -619,8 +626,8 @@ const TEMPLATE_DEFS: TemplateDef[] = [
   { id: 'venn', nameKey: 'templates.vennName', category: 'Planning & strategy', descriptionKey: 'templates.vennDesc', build: venn, tags: 'overlap sets comparison circles' },
   { id: 'stakeholder', nameKey: 'templates.stakeholderName', category: 'Planning & strategy', descriptionKey: 'templates.stakeholderDesc', build: stakeholderMap, tags: 'power interest grid 2x2' },
   { id: 'brainstorm', nameKey: 'templates.brainstormName', category: 'Brainstorming', descriptionKey: 'templates.brainstormDesc', build: brainstorm, tags: 'ideas stickies' },
-  { id: 'mindmap', nameKey: 'templates.mindmapName', category: 'Brainstorming', descriptionKey: 'templates.mindmapDesc', build: mindMap, tags: 'ideas tree' },
-  { id: 'kanban', nameKey: 'templates.kanbanName', category: 'Agile', descriptionKey: 'templates.kanbanDesc', build: kanban, tags: 'tasks board scrum' },
+  { id: 'mindmap', nameKey: 'templates.mindmapName', category: 'Brainstorming', descriptionKey: 'templates.mindmapDesc', code: MIND_MAP, tags: 'ideas tree' },
+  { id: 'kanban', nameKey: 'templates.kanbanName', category: 'Agile', descriptionKey: 'templates.kanbanDesc', code: KANBAN, tags: 'tasks board scrum' },
   { id: 'retro', nameKey: 'templates.retroName', category: 'Agile', descriptionKey: 'templates.retroDesc', build: retrospective, tags: 'scrum retro team' },
   { id: 'meeting', nameKey: 'templates.meetingName', category: 'Agile', descriptionKey: 'templates.meetingDesc', build: meetingNotes, tags: 'agenda minutes' },
   { id: 'iphone-app', nameKey: 'templates.iphoneAppName', category: 'Wireframes & mockups', descriptionKey: 'templates.iphoneAppDesc', build: iphoneApp, tags: 'iphone ios mobile phone login sign in screen wireframe' },
