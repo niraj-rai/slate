@@ -383,8 +383,11 @@ test.describe('Copilot’s settings', () => {
 
   test('open over the panel in dark mode', async ({ app }) => {
     await signedOutWithKey(app);
-    await app.keyboard.press('Alt+Shift+KeyD');
-    await expect(app.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // just after the reload the shortcut can come before the app listens for it: press until dark
+    await expect(async () => {
+      if ((await app.locator('html').getAttribute('data-theme')) !== 'dark') await app.keyboard.press('Alt+Shift+KeyD');
+      await expect(app.locator('html')).toHaveAttribute('data-theme', 'dark', { timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
     await opensOverThePanel(app);
   });
 
