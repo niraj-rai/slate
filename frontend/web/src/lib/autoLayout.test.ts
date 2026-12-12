@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { absolutePoints, createElement } from './element';
 import { getElementBounds, updateBoundArrows } from './geometry';
-import { expandSelection, layoutShapes } from './autoLayout';
+import { expandSelection, layoutShapes, shapesFlow } from './autoLayout';
 import { autoLayout } from './autoLayoutRun';
 import { useStore } from '../store/store';
 import { applyCode } from '../dsl/apply';
@@ -187,6 +187,16 @@ describe('what auto-layout touches', () => {
   });
 });
 
+describe('which way shapes flow', () => {
+  it('reads it from where their arrows run, top to bottom when there are none', () => {
+    const across = updateBoundArrows([box('a', 0, 0), box('b', 400, 80), link('ab', 'a', 'b')], new Set(['a', 'b']));
+    const down = updateBoundArrows([box('a', 0, 0), box('b', 60, 300), link('ab', 'a', 'b')], new Set(['a', 'b']));
+    expect(shapesFlow(across, null)).toBe('right');
+    expect(shapesFlow(down, null)).toBe('down');
+    expect(shapesFlow([box('a', 0, 0), box('b', 400, 0)], null)).toBe('down');
+  });
+});
+
 describe('auto-layout on the board', () => {
   beforeAll(() => loadIcons(), 60_000);
   beforeEach(() => {
@@ -227,6 +237,22 @@ describe('auto-layout on the board', () => {
     expect(diagramCode(s.elements, diagramIds(s.elements)[0], s.code)).toBe('flowchart LR\n  A --> B');
     const m = byId(s.elements);
     expect(mid(m.get('start')!)[0]).toBeLessThan(mid(m.get('check')!)[0]);
+    expectBound(s.elements);
+  });
+
+  it('Auto keeps each diagram’s direction and tidies the shapes the way their arrows run', async () => {
+    await applyCode('flowchart LR\n  A --> B --> C', false, 'replace');
+    // hand-drawn: a chain running across, jumbled up and down
+    const hand = updateBoundArrows([box('p', 5000, 0), box('q', 5400, 200), box('r', 5800, -100), link('pq', 'p', 'q'), link('qr', 'q', 'r')], new Set(['p', 'q', 'r']));
+    board().set({ elements: [...board().elements, ...hand] });
+    const res = await autoLayout('auto');
+    expect(res.diagrams).toBe(1);
+    const s = board();
+    expect(diagramCode(s.elements, diagramIds(s.elements)[0], s.code)).toBe('flowchart LR\n  A --> B --> C');
+    const m = byId(s.elements);
+    expect(mid(m.get('p')!)[0]).toBeLessThan(mid(m.get('q')!)[0]);
+    expect(mid(m.get('q')!)[0]).toBeLessThan(mid(m.get('r')!)[0]);
+    expect(mid(m.get('p')!)[1]).toBeCloseTo(mid(m.get('r')!)[1], 0);
     expectBound(s.elements);
   });
 

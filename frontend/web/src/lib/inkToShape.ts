@@ -60,3 +60,15 @@ export function inkToShape(ink: XElement, ctx: Context): XElement | null {
   const shape = recogniseStroke(absolutePoints(ink), { minSize: MIN_SCREEN_SIZE / ctx.zoom });
   return shape ? shapeFromStroke(ink, shape, ctx) : null;
 }
+
+/** Strokes smaller than this on screen (px across) snap only when held still, so handwriting stays ink. */
+const LIFT_MIN_SCREEN_SIZE = 40;
+
+/**
+ * Whether a recognised stroke snaps when the pen is simply lifted (not held still): a closed shape or
+ * an arrow that is big enough on screen. A plain line doesn't (a dash or the stroke of a letter).
+ */
+export function snapsOnLift(shape: XElement, zoom: number): boolean {
+  if (shape.type === 'line') return false;
+  return Math.max(shape.width, shape.height) * zoom >= LIFT_MIN_SCREEN_SIZE;
+}

@@ -14,7 +14,7 @@ export type MenuTarget = 'selection' | 'canvas';
 
 const act = (id: string, checked?: boolean): MenuEntry => (checked === undefined ? { kind: 'action', id } : { kind: 'action', id, checked });
 const sep: MenuEntry = { kind: 'separator' };
-const LAYOUT: MenuEntry[] = [act('layout.vertical'), act('layout.horizontal')];
+const LAYOUT: MenuEntry[] = [act('layout.auto'), act('layout.vertical'), act('layout.horizontal')];
 
 export function buildContextMenu(target: MenuTarget, s: Pick<Store, 'elements' | 'selectedIds' | 'grid' | 'snap' | 'viewOnly'>): MenuEntry[] {
   if (target === 'canvas' || !s.selectedIds.length) {

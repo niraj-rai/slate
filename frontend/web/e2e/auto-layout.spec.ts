@@ -99,7 +99,7 @@ test.describe('auto-layout', () => {
     await button.click();
     const menu = app.getByRole('menu', { name: en['canvas.autoLayout'] });
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole('menuitem')).toHaveCount(2);
+    await expect(menu.getByRole('menuitem')).toHaveCount(3);
     await shot(app, 'auto-layout-menu');
     await menu.getByRole('menuitem', { name: en['canvas.layoutVertical'] }).click();
     await expect(menu).toHaveCount(0);
@@ -167,6 +167,31 @@ test.describe('auto-layout', () => {
     await shot(app, 'auto-layout-code-after');
   });
 
+  test('Auto from the bottom bar keeps the way the board flows, only tidied', async ({ app }) => {
+    await seedJumble(app);
+    await app.keyboard.press('Alt+Shift+H');
+    await expectOrder(app, 0, DOWN);
+    // jumble one shape, then tidy with Auto: it stays left to right
+    await app.evaluate(async (path) => {
+      const s = ((await import(/* @vite-ignore */ path)) as Mod).useStore.getState();
+      s.set({ elements: s.elements.map((e: El) => (e.text === 'No' ? { ...e, y: e.y + 260 } : e)) });
+    }, STORE);
+    const button = app.getByTestId('bar-auto-layout');
+    await expect(button).toBeVisible();
+    await button.click();
+    const menu = app.getByRole('menu', { name: en['canvas.autoLayout'] });
+    await expect(menu.getByRole('menuitem')).toHaveCount(3);
+    // it opens above the bar, inside the screen
+    const [b, m] = [(await button.boundingBox())!, (await menu.boundingBox())!];
+    expect(m.y + m.height).toBeLessThanOrEqual(b.y + 1);
+    expect(m.y).toBeGreaterThanOrEqual(0);
+    await shot(app, 'auto-layout-bar-menu');
+    await menu.getByRole('menuitem', { name: en['canvas.layoutAuto'] }).click();
+    await expect(app.getByText(en['canvas.layoutAutoDone'])).toBeVisible();
+    await expectOrder(app, 0, DOWN);
+    expectConnected((await board(app)).elements);
+  });
+
   test('says so when there is nothing to lay out', async ({ app }) => {
     await app.keyboard.press('Alt+Shift+V');
     // an empty board: the action isn't available, so nothing happens and nothing is recorded
@@ -220,7 +245,8 @@ test.describe('auto-layout', () => {
     await expect(button).toHaveAttribute('title', ar['canvas.autoLayout']!);
     await button.click();
     const menu = app.getByRole('menu', { name: ar['canvas.autoLayout'] });
-    await expect(menu.getByRole('menuitem').first()).toContainText(ar['canvas.layoutVertical']!);
+    await expect(menu.getByRole('menuitem').first()).toContainText(ar['canvas.layoutAuto']!);
+    await expect(menu.getByRole('menuitem').nth(1)).toContainText(ar['canvas.layoutVertical']!);
     const bb = (await button.boundingBox())!;
     const mb = (await menu.boundingBox())!;
     const vp = app.viewportSize()!;
@@ -229,7 +255,7 @@ test.describe('auto-layout', () => {
     // its right edge lines up with the button's, unless the screen's edge is in the way
     if (bb.x + bb.width - mb.width > 8) expect(Math.abs(mb.x + mb.width - (bb.x + bb.width))).toBeLessThan(2);
     await shot(app, 'auto-layout-rtl-menu');
-    await menu.getByRole('menuitem').first().click();
+    await menu.getByRole('menuitem').nth(1).click();
     await expectOrder(app, 1, DOWN);
   });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BookOpen, Code2, Compass, Grid3x3, HelpCircle, Keyboard, Library, Lightbulb, Map as MapIcon, Maximize, Minus, Palette, Pause, Play, Plus, Redo2, ScanSearch, Sparkle, Undo2 } from 'lucide-react';
+import { BookOpen, Code2, Compass, Grid3x3, HelpCircle, Keyboard, Library, Lightbulb, Map as MapIcon, Maximize, Minus, Palette, Pause, Play, Plus, Redo2, ScanSearch, Shapes, Sparkle, Undo2 } from 'lucide-react';
+import { AutoLayoutButton } from './AutoLayoutMenu';
 import { hasLoopingAnimation } from '../lib/animation';
 import { toggleAnimations, toggleAutoAnimate } from '../lib/animationControl';
 import { autoScope, autoState } from '../lib/autoAnimate';
@@ -73,6 +74,7 @@ export function ZoomControls() {
   const autoOn = useStore((s) => autoState(autoScope(s.elements, s.selectedIds)));
   const hasSelection = useStore((s) => s.selectedIds.length > 0);
   const connectors = useStore((s) => s.elements.some(isLinear));
+  const shapeRecognition = useStore((s) => s.shapeRecognition);
   const s = useStore.getState();
   // the bars above this one (the tool bar on phones, the style sheet) sit on top of it: tell them
   // how tall it is, which is two rows when a narrow screen wraps it
@@ -131,6 +133,25 @@ export function ZoomControls() {
           {animated && <button className={`icon-btn ghost ${paused ? 'on' : ''}`} onClick={toggleAnimations} title={paused ? t('anim.playTitle', { key: '⌥⇧A' }) : t('anim.pauseTitle', { key: '⌥⇧A' })} aria-label={t('anim.pauseLabel')} aria-pressed={paused} data-testid="anim-toggle">
             {paused ? <Play size={16} /> : <Pause size={16} />}
           </button>}
+        </div>
+      )}
+      {!viewOnly && (
+        // drawing helpers, also in the main menu: snapping pen strokes to shapes, and tidying the layout
+        <div className="island group assist-group">
+          <button
+            className={`icon-btn ghost ${shapeRecognition ? 'on' : ''}`}
+            onClick={() => {
+              s.set({ shapeRecognition: !shapeRecognition });
+              s.toast(shapeRecognition ? t('menu.shapeRecognitionOffToast') : t('menu.shapeRecognitionOnToast'));
+            }}
+            title={t('style.shapeRecognition')}
+            data-tip-desc={t('style.shapeRecognitionHint')}
+            aria-pressed={shapeRecognition}
+            data-testid="shape-recognition-toggle"
+          >
+            <Shapes size={16} />
+          </button>
+          <AutoLayoutButton up className="icon-btn ghost bar-layout" testId="bar-auto-layout" />
         </div>
       )}
       <button

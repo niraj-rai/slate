@@ -17,7 +17,7 @@ const c = createElement('rectangle', { id: 'c', groupIds: ['g'], locked: true })
 describe('context menu entries', () => {
   it('on empty canvas: paste, select all, auto-layout, grid and zoom', () => {
     const entries = buildContextMenu('canvas', { ...base, elements: [a], selectedIds: [] });
-    expect(ids(entries)).toEqual(['paste', 'selectAll', 'layout.vertical', 'layout.horizontal', 'grid', 'snap', 'zoomIn', 'zoomOut', 'zoomReset', 'zoomFit']);
+    expect(ids(entries)).toEqual(['paste', 'selectAll', 'layout.auto', 'layout.vertical', 'layout.horizontal', 'grid', 'snap', 'zoomIn', 'zoomOut', 'zoomReset', 'zoomFit']);
     expect(entries.find((e) => e.kind === 'action' && e.id === 'grid')).toMatchObject({ checked: true });
     expect(entries.find((e) => e.kind === 'action' && e.id === 'snap')).toMatchObject({ checked: false });
   });
