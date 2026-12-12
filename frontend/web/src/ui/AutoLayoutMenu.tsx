@@ -1,29 +1,31 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, LayoutArrowDown, LayoutArrowRight } from 'lucide-react';
+import { ChevronDown, ChevronUp, LayoutArrowDown, LayoutArrowRight, Wand } from 'lucide-react';
 import { isRTL, useT } from '../i18n';
 import { runAction } from '../actions/registry';
 import { useFitInViewport } from './fitInViewport';
 
 const ITEMS = [
+  { id: 'layout.auto', icon: Wand, label: 'canvas.layoutAuto', keys: '⌥⇧L' },
   { id: 'layout.vertical', icon: LayoutArrowDown, label: 'canvas.layoutVertical', keys: '⌥⇧V' },
   { id: 'layout.horizontal', icon: LayoutArrowRight, label: 'canvas.layoutHorizontal', keys: '⌥⇧H' },
 ] as const;
-const POP_WIDTH = 220;
+const POP_WIDTH = 250;
 
 /**
- * The auto-layout button in the toolbar above a selection: a small menu with the two directions.
+ * The auto-layout button, in the toolbar above a selection and in the bar at the bottom: a small menu
+ * with Auto (the way the diagram already flows) and the two directions. `up` opens it above the button.
  * The menu is placed by the window, outside the toolbar (like the text colour palette): the toolbar
  * scrolls sideways on a phone and is moved with a transform, which would clip and shift it.
  */
-export function AutoLayoutButton() {
+export function AutoLayoutButton({ up = false, className = 'qt-layout', testId = 'auto-layout' }: { up?: boolean; className?: string; testId?: string } = {}) {
   const t = useT();
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
   const open = !!pos;
   const btn = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const id = useId();
-  useFitInViewport(pop, open, [pos?.left, pos?.top]);
+  useFitInViewport(pop, open, [pos?.left, pos?.top, pos?.bottom]);
 
   const close = (refocus: boolean) => {
     setPos(null);
@@ -54,7 +56,8 @@ export function AutoLayoutButton() {
     if (open) return close(false);
     const r = btn.current!.getBoundingClientRect();
     const left = isRTL() ? r.right - POP_WIDTH : r.left;
-    setPos({ left: Math.max(8, Math.min(left, window.innerWidth - POP_WIDTH - 8)), top: r.bottom + 6 });
+    // above the button: placed by its bottom edge, so the menu's own height doesn't matter
+    setPos({ left: Math.max(8, Math.min(left, window.innerWidth - POP_WIDTH - 8)), ...(up ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }) });
   };
 
   // arrow keys move between the two items, as in any menu
@@ -76,22 +79,22 @@ export function AutoLayoutButton() {
       <button
         ref={btn}
         type="button"
-        className={`qt-layout ${open ? 'active' : ''}`}
+        className={`${className} ${open ? (up ? 'on' : 'active') : ''}`}
         title={t('canvas.autoLayout')}
         aria-label={t('canvas.autoLayout')}
         data-tip-desc={t('canvas.autoLayoutTip')}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        data-testid="auto-layout"
+        data-testid={testId}
         onClick={toggle}
       >
         <LayoutArrowDown size={15} />
-        <ChevronDown size={10} aria-hidden="true" />
+        {up ? <ChevronUp size={10} aria-hidden="true" /> : <ChevronDown size={10} aria-hidden="true" />}
       </button>
       {pos &&
         createPortal(
-        <div ref={pop} id={id} role="menu" aria-label={t('canvas.autoLayout')} className="qt-layout-pop island" style={{ left: pos.left, top: pos.top, width: POP_WIDTH }} onKeyDown={onMenuKey}>
+        <div ref={pop} id={id} role="menu" aria-label={t('canvas.autoLayout')} className="qt-layout-pop island" style={{ ...pos, width: POP_WIDTH }} onKeyDown={onMenuKey}>
           {ITEMS.map((it) => (
             <button
               key={it.id}

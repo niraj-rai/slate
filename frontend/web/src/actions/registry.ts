@@ -40,6 +40,7 @@ import {
   HelpCircle,
   Image as ImageIcon,
   LayoutArrowDown,
+  Wand,
   LayoutArrowRight,
   LayoutGrid,
   LayoutTemplate,
@@ -217,6 +218,7 @@ export const ACTIONS: Action[] = [
   a('distribute.h', 'arrange', AlignHorizontalDistributeCenter, () => st().distribute('h'), { needsSelection: 3, keywords: 'space evenly' }),
   a('distribute.v', 'arrange', AlignVerticalDistributeCenter, () => st().distribute('v'), { needsSelection: 3, keywords: 'space evenly' }),
   // the selection, or the whole board with nothing selected; Copilot's actions run these too
+  a('layout.auto', 'arrange', Wand, () => void autoLayout('auto'), { keys: '⌥⇧L', keywords: 'auto layout tidy organise organize arrange tree flow clean up neaten', enabled: canLayout }),
   a('layout.vertical', 'arrange', LayoutArrowDown, () => void autoLayout('down'), { keys: '⌥⇧V', keywords: 'auto layout tidy organise organize arrange tree flow vertical top bottom down', enabled: canLayout }),
   a('layout.horizontal', 'arrange', LayoutArrowRight, () => void autoLayout('right'), { keys: '⌥⇧H', keywords: 'auto layout tidy organise organize arrange tree flow horizontal left right', enabled: canLayout }),
 

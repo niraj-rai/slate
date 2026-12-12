@@ -192,3 +192,22 @@ export function layoutShapes(elements: XElement[], scope: Set<string> | null, di
   const changed = next.filter((e, i) => e !== elements[i]).map((e) => e.id);
   return { elements: next, moved: changed };
 }
+
+/**
+ * The way the hand-drawn shapes in scope already flow, read from their connectors: left to right
+ * when the connectors run more across than down, top to bottom otherwise (and when there are none).
+ */
+export function shapesFlow(elements: XElement[], scope: Set<string> | null): LayoutDirection {
+  const all = buildUnits(elements);
+  const allEdges = buildEdges(elements, all);
+  const keys = unitsInScope(all, allEdges, scope);
+  let across = 0;
+  let down = 0;
+  for (const e of allEdges) {
+    if (!keys.has(e.from) || !keys.has(e.to)) continue;
+    const [a, b] = [all.get(e.from)!, all.get(e.to)!];
+    across += Math.abs(b.minX + b.w / 2 - (a.minX + a.w / 2));
+    down += Math.abs(b.minY + b.h / 2 - (a.minY + a.h / 2));
+  }
+  return across > down ? 'right' : 'down';
+}

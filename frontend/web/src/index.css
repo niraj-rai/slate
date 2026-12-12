@@ -3732,6 +3732,12 @@ body.dragging-part .library-panel {
     display: none;
   }
 }
+/* a phone on its side: no room for a second row, so shape recognition and auto-layout stay in the menu */
+@media (max-height: 500px) {
+  .bottom-left .assist-group {
+    display: none;
+  }
+}
 
 /* ---------- scrollbars ----------
    Thin, theme-aware and quiet: hidden until you hover a scrollable area, so panels and
@@ -3797,14 +3803,18 @@ body.dragging-part .library-panel {
 }
 
 /* bottom bar: grid and minimap are on/off switches, so "on" looks pressed like a selected tool */
-.view-group .icon-btn.ghost {
+.view-group .icon-btn.ghost,
+.assist-group .icon-btn.ghost {
   color: var(--muted);
 }
-.view-group .icon-btn.ghost:hover {
+.view-group .icon-btn.ghost:hover,
+.assist-group .icon-btn.ghost:hover {
   color: var(--text);
 }
 .view-group .icon-btn.on,
 .view-group .icon-btn.on:hover,
+.assist-group .icon-btn.on,
+.assist-group .icon-btn.on:hover,
 .anim-group .icon-btn.auto-anim.on,
 .anim-group .icon-btn.auto-anim.on:hover {
   background: var(--accent-soft);
@@ -3812,8 +3822,18 @@ body.dragging-part .library-panel {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 :root[data-theme='dark'] .view-group .icon-btn.on,
+:root[data-theme='dark'] .assist-group .icon-btn.on,
 :root[data-theme='dark'] .anim-group .icon-btn.auto-anim.on {
   color: #fff;
+}
+/* the auto-layout button: its icon and a small chevron saying it opens a menu */
+.assist-group .bar-layout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  padding: 0 6px;
+  gap: 1px;
 }
 /* themes open a dialog, so they get their own button rather than sitting with the switches */
 .theme-btn {

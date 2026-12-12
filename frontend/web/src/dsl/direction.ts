@@ -59,3 +59,26 @@ export function setCodeDirection(code: string, dir: LayoutDirection): string | n
   const header = at >= 0 && HEADER_KINDS.has(lines[at].replace(/(^|\s)\/\/.*$/, '').trim().toLowerCase()) ? at : -1;
   return setLine(lines, /^\s*direction\s*:?\s+\w+\s*$/i, `direction ${dir}`, header).join('\n');
 }
+
+/**
+ * The way the diagram's code says it flows: from `flowchart TD|LR` or a `direction` line in Mermaid,
+ * from `direction …` in our language (right when unset), up counting as down and left as right.
+ * Null when the diagram has no direction (a sequence diagram, a mind map, a timeline…).
+ */
+export function codeDirection(code: string): LayoutDirection | null {
+  const lines = code.split('\n');
+  const across = (v: string) => (/^(LR|RL)$/i.test(v) ? 'right' : 'down');
+  if (isMermaid(code)) {
+    const at = firstContentLine(lines, /^%%/);
+    if (at < 0) return null;
+    const head = lines[at];
+    const flow = head.match(/^\s*(graph|flowchart)\b(\s+(TB|TD|BT|RL|LR)\b)?/);
+    if (flow) return flow[3] ? across(flow[3]) : 'down';
+    if (!MERMAID_DIRECTION_LINE.test(head.trim())) return null;
+    const line = lines.find((l) => /^\s*direction\s+(TB|TD|BT|RL|LR)\s*$/.test(l));
+    return line ? across(line.trim().split(/\s+/)[1]) : 'down';
+  }
+  const d = parseDiagram(code);
+  if (d.kind === 'sequence') return null;
+  return d.direction === 'down' || d.direction === 'up' ? 'down' : 'right';
+}

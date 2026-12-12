@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { setCodeDirection } from './direction';
+import { codeDirection, setCodeDirection } from './direction';
 import { parseDiagram } from './parser';
 
 describe('setting a diagram’s direction in its code', () => {
@@ -36,5 +36,27 @@ describe('setting a diagram’s direction in its code', () => {
   it('leaves other Mermaid diagrams alone', () => {
     expect(setCodeDirection('sequenceDiagram\n  A->>B: hi', 'right')).toBeNull();
     expect(setCodeDirection('mindmap\n  root((Idea))', 'right')).toBeNull();
+  });
+});
+
+describe('reading a diagram’s direction from its code', () => {
+  it('reads Mermaid’s header or direction line, top to bottom when unset', () => {
+    expect(codeDirection('flowchart LR\n  A --> B')).toBe('right');
+    expect(codeDirection('graph RL\n  A --> B')).toBe('right');
+    expect(codeDirection('flowchart BT\n  A --> B')).toBe('down');
+    expect(codeDirection('graph TD\n  A --> B')).toBe('down');
+    expect(codeDirection('stateDiagram-v2\n  direction LR\n  [*] --> A')).toBe('right');
+    expect(codeDirection('classDiagram\n  A <|-- B')).toBe('down');
+  });
+
+  it('reads our language’s direction line, left to right when unset', () => {
+    expect(codeDirection('direction down\nA > B')).toBe('down');
+    expect(codeDirection('direction up\nA > B')).toBe('down');
+    expect(codeDirection('A > B')).toBe('right');
+  });
+
+  it('has none for diagrams with a set layout', () => {
+    expect(codeDirection('sequenceDiagram\n  A->>B: hi')).toBeNull();
+    expect(codeDirection('mindmap\n  root((Plan))\n    A')).toBeNull();
   });
 });

@@ -54,7 +54,7 @@ import { clearLaser, laserDown, laserMove, laserUp, pruneLaser, useLaserClock, u
 import { LaserStrokes } from './LaserStrokes';
 import { trailAnimating } from '../lib/laser';
 import { LONG_PRESS_MS, LONG_PRESS_SLOP, SNAP_HOLD_MS, fingerPans, handleSlop, holdSlop, isMacSecondaryClick, longPressTool, movedBeyond, toggleInSelection, togglesSelection } from './gestures';
-import { inkToShape, tidyStroke } from '../lib/inkToShape';
+import { inkToShape, snapsOnLift, tidyStroke } from '../lib/inkToShape';
 import { announce } from '../a11y/announce';
 import { kindName } from '../a11y/canvasA11y';
 
@@ -385,7 +385,9 @@ export function Canvas() {
 
   /**
    * Shape recognition. A pen stroke held still at its end for a moment snaps to the shape it looks
-   * like; lifting without holding keeps the ink as drawn. Every move past the slop starts the wait again.
+   * like, whatever it is; every move past the slop starts the wait again. Lifting without holding
+   * snaps it too when it is clearly a drawn shape (a box, circle, diamond, triangle or arrow of some
+   * size); small marks and plain lines stay ink, so handwriting isn't turned into shapes.
    */
   const armHold = (e: { clientX: number; clientY: number; pointerType: string }) => {
     cancelHold();
@@ -401,25 +403,30 @@ export function Canvas() {
     const pointerType = hold.current?.pointerType;
     hold.current = null;
     const a = action.current;
+    if (a.kind !== 'freedraw') return;
+    // not a shape: the ink stays, and drawing on starts the wait again
+    if (snapInk(a.id, pointerType, false)) action.current = { kind: 'snapped' };
+  };
+  /** Turns the pen stroke `id` into the shape it looks like, as one undo step; false (ink kept) when it isn't one. */
+  const snapInk = (id: string, pointerType: string | undefined, onLift: boolean): boolean => {
     const s = useStore.getState();
-    if (a.kind !== 'freedraw' || !s.shapeRecognition) return;
-    const drawn = s.elements.find((x) => x.id === a.id);
-    if (!drawn) return;
+    if (!s.shapeRecognition) return false;
+    const drawn = s.elements.find((x) => x.id === id);
+    if (!drawn) return false;
     const ink = tidyStroke(drawn);
     const shape = inkToShape(ink, { style: s.style, elements: s.elements, zoom: s.viewport.zoom });
-    // not a shape: the ink stays, and drawing on starts the wait again
-    if (!shape) return;
+    if (!shape || (onLift && !snapsOnLift(shape, s.viewport.zoom))) return false;
     // the undo step: the board with the ink as drawn
     s.setElements(s.elements.map((x) => (x.id === ink.id ? ink : x)));
     useStore.getState().record();
     const now = useStore.getState();
     now.setElements(updateBoundArrows(now.elements.map((x) => (x.id === ink.id ? shape : x)), new Set([shape.id])));
-    action.current = { kind: 'snapped' };
     if (pointerType !== 'mouse') navigator.vibrate?.(10);
     announce(t('canvas.shapeRecognised', { kind: kindName(shape) }));
     window.clearTimeout(snapFxTimer.current);
     setSnapFx({ ink, shape });
     snapFxTimer.current = window.setTimeout(() => setSnapFx(null), SNAP_FX_MS);
+    return true;
   };
 
   /** Opens the context menu at a screen point, for the selection or for the empty canvas. */
@@ -950,7 +957,6 @@ export function Canvas() {
     // a finger, palm or pen other than the one driving the interaction
     if (actionPointer.current !== null && e.pointerId !== actionPointer.current) return;
     actionPointer.current = null;
-    // lifted before holding still: the stroke stays ink
     cancelHold();
     action.current = { kind: 'none' };
     interactionFlag.active = false;
@@ -1004,6 +1010,8 @@ export function Canvas() {
         return;
       }
       case 'freedraw': {
+        // lifted without holding still: a clearly drawn shape snaps all the same
+        if (snapInk(a.id, e.pointerType, true)) return;
         const el = s.elements.find((x) => x.id === a.id);
         if (el?.points) {
           const { x, y, points } = tidyStroke(el);

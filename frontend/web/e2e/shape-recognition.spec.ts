@@ -3,7 +3,7 @@ import { test, expect, isTouch, openMenu, menuRow } from './fixtures';
 
 /**
  * Shape recognition: a pen stroke held still at its end snaps to the shape it looks like; lifting
- * without holding keeps the ink. With the mouse everywhere; with a finger and a pen (and a palm on
+ * without holding snaps a clearly drawn shape too, and keeps small marks and plain lines as ink. With the mouse everywhere; with a finger and a pen (and a palm on
  * the screen) through the DevTools protocol, so those run in Chromium.
  */
 
@@ -104,11 +104,29 @@ test.describe('with the mouse', () => {
     await expect.poll(() => types(app)).toEqual(['rectangle']);
   });
 
-  test('letting go without holding keeps the ink', async ({ app }) => {
+  test('letting go without holding snaps a clear shape too', async ({ app }) => {
     await useTool(app, 'freedraw');
     await mouseStroke(app, rectangleStroke(app), 0);
+    await expect.poll(() => types(app)).toEqual(['rectangle']);
+    // one Undo brings the ink back
+    await app.keyboard.press('ControlOrMeta+z');
+    await expect.poll(() => types(app)).toEqual(['freedraw']);
+  });
+
+  test('letting go keeps small marks and plain lines as ink; holding still snaps the line', async ({ app }) => {
+    await useTool(app, 'freedraw');
+    const [cx, cy] = middle(app);
+    // a little circle, the size of a handwritten "o"
+    const o = Array.from({ length: 25 }, (_, i) => {
+      const a = (i / 22) * Math.PI * 2;
+      return [Math.round(cx - 120 + Math.cos(a) * 9), Math.round(cy - 60 + Math.sin(a) * 9)] as Point;
+    });
+    await mouseStroke(app, o, 0);
+    await mouseStroke(app, along([[cx - 80, cy + 40], [cx + 80, cy + 42]]), 0);
     await app.waitForTimeout(HOLD);
-    expect(await types(app)).toEqual(['freedraw']);
+    expect(await types(app)).toEqual(['freedraw', 'freedraw']);
+    await mouseStroke(app, along([[cx - 80, cy + 90], [cx + 80, cy + 92]]), HOLD);
+    await expect.poll(() => types(app)).toEqual(['freedraw', 'freedraw', 'line']);
   });
 
   test('a scribble held still stays ink', async ({ app }) => {
@@ -183,6 +201,22 @@ test.describe('the switch', () => {
     await expect(app.locator('.menu-item', { hasText: 'Turn on shape recognition' })).toHaveCount(1);
   });
 
+  test('has a switch in the bar at the bottom', async ({ app }) => {
+    const toggle = app.getByTestId('shape-recognition-toggle');
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect((await board(app)).shapeRecognition).toBe(false);
+    // off: a clear rectangle stays ink
+    await useTool(app, 'freedraw');
+    await mouseStroke(app, rectangleStroke(app), 0);
+    await app.waitForTimeout(HOLD);
+    expect(await types(app)).toEqual(['freedraw']);
+    await toggle.click();
+    expect((await board(app)).shapeRecognition).toBe(true);
+  });
+
   test('is not shown for other tools', async ({ app }) => {
     test.skip(await isTouch(app), 'the style panel opens as a sheet on touch screens');
     await useTool(app, 'rectangle');
@@ -230,15 +264,14 @@ test.describe('with a finger and a pen', () => {
     expect(circle.width).toBeCloseTo(circle.height, 0);
   });
 
-  test('a finger lifted without holding keeps the ink', async ({ app }) => {
+  test('a finger lifted without holding snaps a clear shape', async ({ app }) => {
     await useTool(app, 'freedraw');
     const c = await app.context().newCDPSession(app);
     const pts = rectangleStroke(app);
     await touch(c, 'touchStart', [{ id: 1, at: pts[0] }]);
     for (const p of pts.slice(1)) await touch(c, 'touchMove', [{ id: 1, at: p }]);
     await touch(c, 'touchEnd', []);
-    await app.waitForTimeout(HOLD);
-    expect(await types(app)).toEqual(['freedraw']);
+    await expect.poll(() => types(app)).toEqual(['rectangle']);
   });
 
   test('a pen draws a triangle with a palm resting on the screen, and holds to snap it', async ({ app }) => {

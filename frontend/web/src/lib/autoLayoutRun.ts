@@ -4,14 +4,17 @@ import { t } from '../i18n';
 import { isLinear } from './element';
 import { updateBoundArrows } from './geometry';
 import { prefersReducedMotion } from './animation';
-import { expandSelection, layoutShapes } from './autoLayout';
+import { expandSelection, layoutShapes, shapesFlow } from './autoLayout';
 import { diagramCode, diagramElements, diagramIds, diagramOf, LEGACY } from '../dsl/diagrams';
-import { setCodeDirection, type LayoutDirection } from '../dsl/direction';
+import { codeDirection, setCodeDirection, type LayoutDirection } from '../dsl/direction';
 import { generateFromCode } from '../dsl/generate';
 import { placeGenerated } from '../dsl/apply';
 import { activeTheme } from '../themes/apply';
 
 export type { LayoutDirection } from '../dsl/direction';
+
+/** A direction to lay out in, or `auto`: each diagram keeps the way it already flows, only tidied. */
+export type LayoutChoice = LayoutDirection | 'auto';
 
 export interface AutoLayoutResult {
   /** Diagrams from code redrawn in the new direction (their code changed too). */
@@ -26,13 +29,13 @@ const MOVE_MS = 260;
 let running = 0;
 
 /**
- * Tidies the selection, or the whole board when nothing is selected, top to bottom or left to right,
- * as one undo step:
+ * Tidies the selection, or the whole board when nothing is selected, top to bottom, left to right or
+ * (`auto`) in the direction each diagram already flows, as one undo step:
  *  - a diagram from code gets its direction set in its code and is redrawn from it, in place
  *  - shapes joined by connectors are laid out with Dagre (lib/autoLayout.ts) and stay connected
- * The registry actions `layout.vertical` / `layout.horizontal` run it (so do Copilot's actions).
+ * The registry actions `layout.auto` / `layout.vertical` / `layout.horizontal` run it (so do Copilot's actions).
  */
-export async function autoLayout(dir: LayoutDirection): Promise<AutoLayoutResult> {
+export async function autoLayout(choice: LayoutChoice): Promise<AutoLayoutResult> {
   const result: AutoLayoutResult = { diagrams: 0, shapes: 0, fixed: 0 };
   const s0 = useStore.getState();
   if (s0.viewOnly || s0.presenting !== null) return result;
@@ -45,7 +48,8 @@ export async function autoLayout(dir: LayoutDirection): Promise<AutoLayoutResult
     const els = diagramElements(s0.elements, id);
     const code = diagramCode(s0.elements, id, s0.code);
     if (code === undefined || els.some((e) => e.locked)) continue;
-    const next = setCodeDirection(code, dir);
+    const dir = choice === 'auto' ? codeDirection(code) : choice;
+    const next = dir && setCodeDirection(code, dir);
     if (next === null) {
       result.fixed++;
       continue;
@@ -68,7 +72,7 @@ export async function autoLayout(dir: LayoutDirection): Promise<AutoLayoutResult
     renamed.set(r.id, placed.diagram);
     result.diagrams++;
   }
-  const shapes = layoutShapes(elements, scope, dir);
+  const shapes = layoutShapes(elements, scope, choice === 'auto' ? shapesFlow(elements, scope) : choice);
   if (shapes) {
     elements = shapes.elements;
     result.shapes = shapes.moved.length;
@@ -91,7 +95,7 @@ export async function autoLayout(dir: LayoutDirection): Promise<AutoLayoutResult
 
   s.record();
   s.set({ elements, selectedIds, ...follow });
-  s.toast(t('canvas.layoutDone', { dir: t(dir === 'down' ? 'canvas.layoutVertical' : 'canvas.layoutHorizontal') }));
+  s.toast(choice === 'auto' ? t('canvas.layoutAutoDone') : t('canvas.layoutDone', { dir: t(choice === 'down' ? 'canvas.layoutVertical' : 'canvas.layoutHorizontal') }));
   // resolves once the shapes have settled, so a caller that reads the board next sees where they ended up
   await animate(before, elements, renamed);
   return result;

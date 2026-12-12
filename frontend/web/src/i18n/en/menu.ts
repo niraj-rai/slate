@@ -40,7 +40,7 @@ export default {
   'menu.dragPansToast': 'Dragging empty canvas now pans. Shift- or ⌘-drag to box-select.',
   'menu.shapeRecognitionOn': 'Turn on shape recognition',
   'menu.shapeRecognitionOff': 'Turn off shape recognition',
-  'menu.shapeRecognitionOnToast': 'Shape recognition on: hold still at the end of a pen stroke to snap it to a shape',
+  'menu.shapeRecognitionOnToast': 'Shape recognition on: a box, circle or arrow drawn with the pen snaps to a neat shape (hold still to snap a line or a small mark)',
   'menu.shapeRecognitionOffToast': 'Shape recognition off: pen strokes stay as drawn',
 
   // Style
