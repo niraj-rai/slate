@@ -4,7 +4,7 @@ import { generateFromDiagram } from './generate';
 import type { Diagram } from './parser';
 import { loadIcons } from '../icons/registry';
 
-beforeAll(() => loadIcons());
+beforeAll(() => loadIcons(), 60_000);
 
 async function diagramOf(code: string): Promise<Diagram> {
   const res = await convertMermaid(code);

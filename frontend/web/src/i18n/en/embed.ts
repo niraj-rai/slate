@@ -1,0 +1,40 @@
+/** English source text for embedding boards in other pages. Keys are prefixed with `embed.`. */
+export default {
+  // the Embed section of the Share dialog
+  'embed.heading': 'Embed in a page',
+  'embed.hint': 'Show this board, read-only, inside Confluence, Notion, SharePoint, Jira or any web page.',
+  'embed.formatLabel': 'Embed as',
+  'embed.formatIframe': 'Iframe',
+  'embed.formatLink': 'Embed link',
+  'embed.formatHtml': 'HTML image',
+  'embed.formatMermaid': 'Mermaid',
+  'embed.codeLabel': 'Embed code',
+  'embed.whereIframe': 'Confluence: the iframe or HTML macro. SharePoint: the Embed web part. Jira, wikis and web pages: anywhere HTML is allowed.',
+  'embed.whereLink': 'Notion: type /embed and paste it. Confluence Cloud: paste it on its own line and choose Embed. Works wherever a link can be embedded.',
+  'embed.whereHtml': 'A picture of the board with nothing to load: Confluence’s HTML macro, SharePoint, email or a static page. Or download it as a file.',
+  'embed.whereMermaid': 'The code of the Mermaid diagrams: Confluence and Jira Mermaid apps, Notion, GitHub and GitLab draw it themselves.',
+  'embed.onlySelection': 'Only what’s selected',
+  'embed.themeLabel': 'Embed theme',
+  'embed.themeAuto': 'Match the page',
+  'embed.themeLight': 'Light',
+  'embed.themeDark': 'Dark',
+  'embed.copy': 'Copy embed code',
+  'embed.copied': 'Embed code copied',
+  'embed.downloadHtml': 'Download .html',
+  'embed.snapshotNote': 'The embed shows the board as it is now. After changes, copy it again.',
+  'embed.snapshotNoteLive': 'The embed shows the board as it is now. For one that stays up to date, make a view link from Boards → Share and copy its embed code.',
+  'embed.tooLarge': 'The board is too large to embed from a link — embed it as an HTML image instead.',
+  // the Share board dialog (cloud boards): a view link's embed code
+  'embed.liveHint': 'Embed code for this view link: it always shows the board as it is now.',
+  'embed.liveCopy': 'Copy embed code',
+
+  // the viewer an embed shows
+  'embed.boardLabel': 'Board: {name}',
+  'embed.controls': 'Board controls',
+  'embed.zoomIn': 'Zoom in',
+  'embed.zoomOut': 'Zoom out',
+  'embed.fit': 'Fit the board',
+  'embed.open': 'Open in {product}',
+  'embed.nothing': 'Nothing to show: this embed has no board in it.',
+  'embed.unavailable': 'This board isn’t available. The link may have been turned off.',
+} satisfies Record<string, string>;

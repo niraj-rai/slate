@@ -6,6 +6,7 @@ import { changeShare, linkUrl, listShares, makeLink, SHARE_ROLES, shareWithPerso
 import { linkOf, syncBoard } from '../store/cloudSync';
 import { useStore } from '../store/store';
 import { Modal } from './Dialogs';
+import { embedUrl, iframeSnippet } from '../lib/embed';
 
 const ROLE_NAMES: Record<ShareRole, TKey> = { Viewer: 'sharing.roleViewer', Commenter: 'sharing.roleCommenter', Editor: 'sharing.roleEditor' };
 const EXPIRY: { days: number | null; key: TKey }[] = [
@@ -33,6 +34,8 @@ export function ShareBoardDialog({ boardId, name, onClose }: { boardId: string; 
   const [linkRole, setLinkRole] = useState<ShareRole>('Viewer');
   const [linkExpiry, setLinkExpiry] = useState<number | null>(null);
   const [made, setMade] = useState<string | null>(null);
+  // a view link can also be embedded in other pages (lib/embed.ts); an edit link isn't offered, as its code would hand out editing
+  const [madeView, setMadeView] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const server = () => linkOf(boardId)?.id ?? boardId;
@@ -77,13 +80,15 @@ export function ShareBoardDialog({ boardId, name, onClose }: { boardId: string; 
       const added = await makeLink(server(), linkRole, until(linkExpiry));
       upsert({ ...added, token: null });
       setMade(linkUrl(added.token ?? ''));
+      setMadeView((added.role ?? linkRole) === 'Viewer');
     });
 
-  const copy = async () => {
-    if (!made) return;
+  const embedCode = made && madeView ? iframeSnippet(embedUrl(made), name) : '';
+  const copy = async (text = made, done: TKey = 'sharing.linkCopied') => {
+    if (!text) return;
     try {
-      await navigator.clipboard.writeText(made);
-      toast(t('sharing.linkCopied'), 'info');
+      await navigator.clipboard.writeText(text);
+      toast(t(done), 'info');
     } catch {
       /* the field is selectable */
     }
@@ -208,11 +213,24 @@ export function ShareBoardDialog({ boardId, name, onClose }: { boardId: string; 
               <>
                 <div className="share-link">
                   <input readOnly aria-label={t('sharing.linkAddress')} data-testid="share-link-url" value={made} onFocus={(e) => e.target.select()} />
-                  <button className="pill primary" onClick={copy}>
+                  <button className="pill primary" onClick={() => void copy()}>
                     {t('sharing.copy')}
                   </button>
                 </div>
                 <p className="hint">{t('sharing.linkOnce')}</p>
+                {embedCode && (
+                  <>
+                    <p className="hint" style={{ margin: 0 }}>
+                      {t('embed.liveHint')}
+                    </p>
+                    <div className="share-link">
+                      <input readOnly aria-label={t('embed.codeLabel')} data-testid="share-embed-code" value={embedCode} onFocus={(e) => e.target.select()} />
+                      <button className="pill" onClick={() => void copy(embedCode, 'embed.copied')}>
+                        {t('embed.liveCopy')}
+                      </button>
+                    </div>
+                  </>
+                )}
               </>
             )}
             {madeLinks.length > 0 && (

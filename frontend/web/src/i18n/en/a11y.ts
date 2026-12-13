@@ -61,6 +61,8 @@ export default {
   'a11y.y': 'Y',
   'a11y.width': 'Width',
   'a11y.height': 'Height',
+  'a11y.widthShort': 'W',
+  'a11y.heightShort': 'H',
   'a11y.angle': 'Angle',
 
   // single-letter shortcuts can be switched off (main menu → View)

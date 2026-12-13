@@ -18,6 +18,7 @@ import boards from './boards';
 import cloud from './cloud';
 import share from './share';
 import sharing from './sharing';
+import embed from './embed';
 import copilot from './copilot';
 import onboarding from './onboarding';
 import help from './help';
@@ -49,6 +50,7 @@ const en = {
   ...cloud,
   ...share,
   ...sharing,
+  ...embed,
   ...copilot,
   ...onboarding,
   ...help,

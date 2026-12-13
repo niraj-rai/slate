@@ -185,12 +185,18 @@ test.describe('panel layout', () => {
     expect(overflow).toBeLessThanOrEqual(1);
     if (!(await compactScreen(app))) expect((await panel.boundingBox())!.width).toBeGreaterThanOrEqual(250);
 
-    const field = (name: string) => panel.locator('.geo-field', { hasText: name }).locator('input');
+    const field = (name: string) => panel.getByRole('spinbutton', { name: new RegExp(`^${name}`) });
     await field('X').scrollIntoViewIfNeeded();
     const top = async (name: string) => (await field(name).boundingBox())!.y;
     expect(Math.abs((await top('X')) - (await top('Y')))).toBeLessThan(2);
     expect(Math.abs((await top('Width')) - (await top('Height')))).toBeLessThan(2);
     expect(await top('Width')).toBeGreaterThan(await top('X'));
+    // W and H are shown, as short as X and Y, so the four boxes line up; their names stay whole
+    await expect(panel.locator('.geo-field[title="Width"] span')).toHaveText('W');
+    await expect(panel.locator('.geo-field[title="Height"] span')).toHaveText('H');
+    const left = async (name: string) => (await field(name).boundingBox())!.x;
+    expect(Math.abs((await left('X')) - (await left('Width')))).toBeLessThan(2);
+    expect(Math.abs((await left('Y')) - (await left('Height')))).toBeLessThan(2);
 
     const slider = panel.getByRole('slider', { name: 'Angle' });
     await slider.fill('90');
