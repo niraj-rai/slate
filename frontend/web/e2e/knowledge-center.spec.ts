@@ -132,7 +132,14 @@ test.describe('Ask Copilot from the knowledge center', () => {
     await ask.getByRole('textbox').fill('What happens when it fails?');
     // nothing is sent until the person presses Ask
     expect(turns).toHaveLength(0);
-    await ask.getByRole('button', { name: 'Ask', exact: true }).click();
+    const send = ask.getByRole('button', { name: 'Ask', exact: true });
+    // the question is the app's own rounded text box, level with the Ask button and as tall
+    const field = ask.locator('.ask-field');
+    await expect(field).toHaveCSS('border-top-left-radius', '8px');
+    const [f, b] = [(await field.boundingBox())!, (await send.boundingBox())!];
+    expect(Math.abs(f.height - b.height)).toBeLessThanOrEqual(1);
+    expect(Math.abs(f.y - b.y)).toBeLessThanOrEqual(1);
+    await send.click();
 
     const frame = app.frameLocator('[data-testid="copilot-frame"]');
     await expect(frame.getByText('It is a decision.')).toBeVisible();

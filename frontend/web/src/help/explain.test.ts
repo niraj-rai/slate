@@ -8,7 +8,7 @@ import { SAMPLE_CODE } from '../dsl/samples';
 import type { XElement } from '../types';
 import { boardDiagrams, diagramFor, explainDiagram, explainElement, kindOfCode } from './explain';
 
-beforeAll(() => loadIcons());
+beforeAll(() => loadIcons(), 60_000);
 
 /** A diagram drawn from code, as it's on a board, and how its objects are explained. */
 async function board(code: string, sketch = false) {

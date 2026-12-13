@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CloudUpload, Copy, Download, Image as ImageIcon, Link2, Share2 } from 'lucide-react';
 import { LiveShareSection } from './Live';
+import { EmbedSection } from './EmbedSection';
 import { Modal } from './Dialogs';
 import { useStore } from '../store/store';
 import { encodeShareLink, MAX_LINK_CHARS } from '../lib/share';
@@ -110,6 +111,8 @@ export function ShareDialog() {
           )}
         </div>
       </section>
+
+      <EmbedSection />
 
       <section className="share-section">
         <div className="share-options">
