@@ -19,7 +19,28 @@ export type GuideId =
   | 'erd'
   | 'architecture'
   | 'mindmap'
-  | 'org';
+  | 'org'
+  | 'decisiontree'
+  | 'valuestream'
+  | 'sipoc'
+  | 'pdca'
+  | 'network'
+  | 'timeline'
+  | 'roadmap'
+  | 'gantt'
+  | 'kanban'
+  | 'journey'
+  | 'retro'
+  | 'swot'
+  | 'fishbone'
+  | 'matrix'
+  | 'raci'
+  | 'lean'
+  | 'funnel'
+  | 'pyramid'
+  | 'venn'
+  | 'brainstorm'
+  | 'wireframe';
 
 /** The little picture beside a notation (ui/NotationSymbol.tsx draws each). */
 export type SymbolKind =
@@ -68,7 +89,21 @@ export type SymbolKind =
   | 'er-zero-many'
   | 'icon-box'
   | 'centre'
-  | 'branch';
+  | 'branch'
+  | 'sticky'
+  | 'card'
+  | 'column'
+  | 'milestone'
+  | 'timebar'
+  | 'quadrant'
+  | 'grid'
+  | 'spine'
+  | 'funnel'
+  | 'pyramid'
+  | 'venn'
+  | 'cycle'
+  | 'device'
+  | 'router';
 
 export interface Notation {
   /** The notation's key under `kc.<type>.`: its name, and `<key>Desc` its meaning. */
@@ -80,13 +115,21 @@ export interface Notation {
 
 export interface GuideEntry {
   id: GuideId;
-  group: 'process' | 'uml' | 'data' | 'ideas';
-  /** The example: diagram code, or a template of the gallery's (by id). */
-  example: { code: string } | { template: string };
+  group: 'process' | 'uml' | 'data' | 'planning' | 'business' | 'ideas';
+  /**
+   * The example: diagram code, a template of the gallery's (by id), or Mermaid code that is drawn as
+   * a picture (shown as code, to open in the code panel).
+   */
+  example: { code: string } | { template: string } | { picture: string };
   notations: Notation[];
   /** Words people search with, in English (the translated name is searched too). */
   tags: string;
 }
+
+/*
+ * Every entry has text under `kc.<id>.`: name, purpose, read (how to read it), make (how to make one)
+ * and each notation's key and `<key>Desc`. A new type is one entry here plus that text in every locale.
+ */
 
 const ACTIVITY = `flowchart
 // Activity diagram: a bar splits the work into parallel paths and joins them again
@@ -150,6 +193,16 @@ Storefront UI --> Orders API: IOrders
 Cart --> Orders API
 Orders API --> Payments: IPayment
 `;
+
+const GANTT = `gantt
+  title Website relaunch
+  dateFormat YYYY-MM-DD
+  section Design
+    Research      :done, r, 2026-01-05, 10d
+    Wireframes    :active, w, after r, 8d
+  section Build
+    Pages         :f, after w, 15d
+    Launch        :milestone, after f, 0d`;
 
 export const GUIDE: GuideEntry[] = [
   {
@@ -328,16 +381,236 @@ export const GUIDE: GuideEntry[] = [
       { key: 'dotted', symbol: 'line-dotted', notDrawn: true },
     ],
   },
+  {
+    id: 'decisiontree',
+    group: 'process',
+    example: { template: 'decision-tree' },
+    tags: 'decision tree yes no branches choice outcome',
+    notations: [
+      { key: 'question', symbol: 'diamond' },
+      { key: 'answer', symbol: 'arrow' },
+      { key: 'outcome', symbol: 'rounded' },
+    ],
+  },
+  {
+    id: 'valuestream',
+    group: 'process',
+    example: { template: 'value-stream' },
+    tags: 'value stream map vsm lean lead time waste',
+    notations: [
+      { key: 'process', symbol: 'rect' },
+      { key: 'inventory', symbol: 'pyramid' },
+      { key: 'flow', symbol: 'arrow' },
+      { key: 'timeline', symbol: 'timebar' },
+    ],
+  },
+  {
+    id: 'sipoc',
+    group: 'process',
+    example: { template: 'sipoc' },
+    tags: 'sipoc six sigma suppliers inputs process outputs customers',
+    notations: [
+      { key: 'column', symbol: 'column' },
+      { key: 'item', symbol: 'card' },
+    ],
+  },
+  {
+    id: 'pdca',
+    group: 'process',
+    example: { template: 'pdca' },
+    tags: 'pdca plan do check act deming cycle improvement loop',
+    notations: [
+      { key: 'stage', symbol: 'rounded' },
+      { key: 'cycle', symbol: 'cycle' },
+    ],
+  },
+  {
+    id: 'network',
+    group: 'data',
+    example: { template: 'network' },
+    tags: 'network it infrastructure lan wifi firewall router switch topology',
+    notations: [
+      { key: 'device', symbol: 'router' },
+      { key: 'zone', symbol: 'group' },
+      { key: 'link', symbol: 'line' },
+    ],
+  },
+  {
+    id: 'timeline',
+    group: 'planning',
+    example: { template: 'timeline' },
+    tags: 'timeline milestones history dates events chronology mermaid',
+    notations: [
+      { key: 'axis', symbol: 'line' },
+      { key: 'event', symbol: 'milestone' },
+      { key: 'section', symbol: 'phase' },
+    ],
+  },
+  {
+    id: 'roadmap',
+    group: 'planning',
+    example: { template: 'roadmap' },
+    tags: 'roadmap product plan quarters themes strategy',
+    notations: [
+      { key: 'period', symbol: 'phase' },
+      { key: 'track', symbol: 'lane' },
+      { key: 'item', symbol: 'timebar' },
+    ],
+  },
+  {
+    id: 'gantt',
+    group: 'planning',
+    example: { picture: GANTT },
+    tags: 'gantt schedule project plan tasks dependencies dates mermaid',
+    notations: [
+      { key: 'task', symbol: 'timebar' },
+      { key: 'milestone', symbol: 'milestone' },
+      { key: 'depend', symbol: 'arrow' },
+    ],
+  },
+  {
+    id: 'kanban',
+    group: 'planning',
+    example: { template: 'kanban' },
+    tags: 'kanban board tasks columns agile scrum todo mermaid',
+    notations: [
+      { key: 'column', symbol: 'column' },
+      { key: 'card', symbol: 'card' },
+    ],
+  },
+  {
+    id: 'journey',
+    group: 'planning',
+    example: { template: 'journey' },
+    tags: 'customer journey map ux experience stages touchpoints emotions',
+    notations: [
+      { key: 'stage', symbol: 'phase' },
+      { key: 'row', symbol: 'lane' },
+      { key: 'note', symbol: 'sticky' },
+    ],
+  },
+  {
+    id: 'retro',
+    group: 'planning',
+    example: { template: 'retro' },
+    tags: 'retrospective retro agile scrum went well improve actions',
+    notations: [
+      { key: 'column', symbol: 'column' },
+      { key: 'note', symbol: 'sticky' },
+    ],
+  },
+  {
+    id: 'swot',
+    group: 'business',
+    example: { template: 'swot' },
+    tags: 'swot strengths weaknesses opportunities threats strategy analysis',
+    notations: [
+      { key: 'quadrant', symbol: 'quadrant' },
+      { key: 'point', symbol: 'sticky' },
+    ],
+  },
+  {
+    id: 'fishbone',
+    group: 'business',
+    example: { template: 'fishbone' },
+    tags: 'fishbone ishikawa cause effect root cause quality',
+    notations: [
+      { key: 'head', symbol: 'rect' },
+      { key: 'spine', symbol: 'spine' },
+      { key: 'cause', symbol: 'line' },
+    ],
+  },
+  {
+    id: 'matrix',
+    group: 'business',
+    example: { template: 'eisenhower' },
+    tags: '2x2 matrix quadrant eisenhower stakeholder priority urgent important power interest',
+    notations: [
+      { key: 'axes', symbol: 'quadrant' },
+      { key: 'item', symbol: 'sticky' },
+    ],
+  },
+  {
+    id: 'raci',
+    group: 'business',
+    example: { template: 'raci' },
+    tags: 'raci responsibility matrix roles responsible accountable consulted informed',
+    notations: [
+      { key: 'grid', symbol: 'grid' },
+      { key: 'letter', symbol: 'rect' },
+    ],
+  },
+  {
+    id: 'lean',
+    group: 'business',
+    example: { template: 'lean' },
+    tags: 'lean canvas business model startup problem solution',
+    notations: [
+      { key: 'block', symbol: 'grid' },
+      { key: 'note', symbol: 'sticky' },
+    ],
+  },
+  {
+    id: 'funnel',
+    group: 'business',
+    example: { template: 'funnel' },
+    tags: 'funnel sales marketing conversion stages',
+    notations: [
+      { key: 'stage', symbol: 'funnel' },
+    ],
+  },
+  {
+    id: 'pyramid',
+    group: 'business',
+    example: { template: 'pyramid' },
+    tags: 'pyramid hierarchy levels layers vision',
+    notations: [
+      { key: 'level', symbol: 'pyramid' },
+    ],
+  },
+  {
+    id: 'venn',
+    group: 'business',
+    example: { template: 'venn' },
+    tags: 'venn overlap sets circles comparison',
+    notations: [
+      { key: 'set', symbol: 'venn' },
+    ],
+  },
+  {
+    id: 'brainstorm',
+    group: 'ideas',
+    example: { template: 'brainstorm' },
+    tags: 'brainstorm ideas stickies sticky notes workshop affinity',
+    notations: [
+      { key: 'topic', symbol: 'centre' },
+      { key: 'idea', symbol: 'sticky' },
+      { key: 'cluster', symbol: 'group' },
+    ],
+  },
+  {
+    id: 'wireframe',
+    group: 'ideas',
+    example: { template: 'iphone-app' },
+    tags: 'wireframe mockup prototype screen ui ux mobile web app layout',
+    notations: [
+      { key: 'device', symbol: 'device' },
+      { key: 'block', symbol: 'rect' },
+      { key: 'flow', symbol: 'arrow' },
+    ],
+  },
 ];
 
 export const GROUPS: { id: GuideEntry['group']; label: TKey }[] = [
   { id: 'process', label: 'kc.groupProcess' },
   { id: 'uml', label: 'kc.groupUml' },
   { id: 'data', label: 'kc.groupData' },
+  { id: 'planning', label: 'kc.groupPlanning' },
+  { id: 'business', label: 'kc.groupBusiness' },
   { id: 'ideas', label: 'kc.groupIdeas' },
 ];
 
 export const guideEntry = (id: GuideId) => GUIDE.find((g) => g.id === id)!;
 
-/** A diagram type's own text: `kc.<type>.<part>` (name, purpose, read, a notation's key or its Desc). */
+/** A diagram type's own text: `kc.<type>.<part>` (name, purpose, read, make, a notation's key or its Desc). */
 export const guideKey = (id: GuideId, part: string) => `kc.${id}.${part}` as TKey;

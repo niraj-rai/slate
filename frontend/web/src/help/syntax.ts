@@ -1,0 +1,345 @@
+/**
+ * Help's Diagram code tab: the diagram language, one section per kind of diagram, then the parts every
+ * kind shares. Each section has a short description, an example that draws without errors (see
+ * syntax.test.ts) and a few lines of syntax with what each does. The syntax itself is never
+ * translated; its text is `help.syn.<id>.*`.
+ *
+ * To add a kind of diagram: add a section here and its `help.syn.<id>.name`, `.desc` and row keys in
+ * every locale.
+ */
+import type { TKey } from '../i18n';
+import type { GuideId } from './guide';
+
+export interface SyntaxSection {
+  id: string;
+  group: 'types' | 'mermaid' | 'shared';
+  /** What the example looks like in the code panel. */
+  code: string;
+  /** Lines of syntax and what each does (`help.syn.<id>.<key>`). */
+  rows: [syntax: string, key: string][];
+  /** The Diagram guide's entry for this kind, if it has one. */
+  guide?: GuideId;
+  /** The example is drawn as a picture, not as shapes you can edit. */
+  picture?: boolean;
+}
+
+export const SYNTAX: SyntaxSection[] = [
+  {
+    id: 'flowchart',
+    group: 'types',
+    guide: 'flowchart',
+    code: `flowchart
+direction down
+// one step per line; [options] change its shape and colour
+Start [shape: start]
+Check order
+In stock? [shape: diamond, color: orange]
+Ship it [color: green]
+Refund [color: red]
+End [shape: end]
+
+Start > Check order > In stock?
+In stock? > Ship it: yes
+In stock? > Refund: no
+Ship it, Refund > End`,
+    rows: [
+      ['A > B', 'arrow'],
+      ['A > B: label', 'label'],
+      ['A > B > C', 'chain'],
+      ['A > B, C', 'fan'],
+      ['A <> B', 'both'],
+      ['A - B', 'line'],
+      ['A --> B', 'dashed'],
+      ['[shape: diamond]', 'shape'],
+    ],
+  },
+  {
+    id: 'architecture',
+    group: 'types',
+    guide: 'architecture',
+    code: `// no first line: the architecture style
+title Web app
+direction right
+
+Browser [icon: app-window]
+group Backend [color: green] {
+  API [icon: server]
+  Worker [icon: cog]
+}
+Database [icon: postgresql, shape: cylinder]
+
+Browser > API: HTTPS
+API > Database
+API --> Worker: jobs`,
+    rows: [
+      ['Name [icon: server]', 'icon'],
+      ['group Name { … }', 'group'],
+      ['[label: "Shown text"]', 'labelAttr'],
+      ['A --> B: async', 'async'],
+    ],
+  },
+  {
+    id: 'cloud',
+    group: 'types',
+    guide: 'architecture',
+    code: `title Serverless API
+direction right
+
+group AWS [icon: aws, color: orange] {
+  Gateway [icon: aws-api-gateway]
+  Function [icon: aws-lambda]
+  Table [icon: aws-dynamodb]
+  Files [icon: aws-s3]
+}
+
+Gateway > Function
+Function > Table
+Function > Files`,
+    rows: [
+      ['aws-lambda  aws-s3  aws-dynamodb', 'aws'],
+      ['azure-functions  azure-aks  azure-sql', 'azure'],
+      ['gcp-run  gcp-bigquery  gcp-pubsub', 'gcp'],
+      ['[icon: aws]', 'provider'],
+    ],
+  },
+  {
+    id: 'sequence',
+    group: 'types',
+    guide: 'sequence',
+    code: `sequence
+
+Browser [icon: app-window]
+API [icon: server]
+DB [icon: database]
+
+Browser > API: POST /login
+API > DB: find user
+DB --> API: user row
+API --> Browser: 200 OK
+Browser > Browser: save token`,
+    rows: [
+      ['A > B: message', 'call'],
+      ['B --> A: reply', 'reply'],
+      ['A > A: note', 'self'],
+      ['Name [icon: server]', 'participant'],
+    ],
+  },
+  {
+    id: 'erd',
+    group: 'types',
+    guide: 'erd',
+    code: `erd
+
+users [color: blue] {
+  id uuid pk
+  email string
+}
+orders [color: green] {
+  id uuid pk
+  user_id uuid fk
+  total decimal
+}
+
+users.id < orders.user_id`,
+    rows: [
+      ['table { id uuid pk }', 'table'],
+      ['field type pk | fk', 'field'],
+      ['a.id < b.a_id', 'oneMany'],
+      ['a.id - b.a_id', 'oneOne'],
+    ],
+  },
+  {
+    id: 'swimlane',
+    group: 'types',
+    guide: 'swimlane',
+    code: `swimlane
+direction right
+phases Plan, Build
+
+lane Sales [color: blue] {
+  Quote [phase: Plan]
+}
+lane Studio [color: green] {
+  Design [phase: Plan]
+  Make [phase: Build]
+}
+
+Quote > Design > Make`,
+    rows: [
+      ['lane Name { … }', 'lane'],
+      ['phases A, B, C', 'phases'],
+      ['Step [phase: A]', 'phase'],
+    ],
+  },
+  {
+    id: 'class',
+    group: 'mermaid',
+    guide: 'class',
+    code: `classDiagram
+  class Animal {
+    +String name
+    +move() void
+  }
+  Animal <|-- Dog
+  Dog *-- Collar : has
+  Dog o-- Toy`,
+    rows: [
+      ['A <|-- B', 'inherit'],
+      ['A *-- B', 'compose'],
+      ['A o-- B', 'aggregate'],
+      ['A ..> B', 'depend'],
+    ],
+  },
+  {
+    id: 'state',
+    group: 'mermaid',
+    guide: 'state',
+    code: `stateDiagram-v2
+  [*] --> Draft
+  Draft --> Review : submit
+  Review --> Draft : changes
+  Review --> Published : approve
+  Published --> [*]`,
+    rows: [
+      ['[*] --> A', 'start'],
+      ['A --> B : event', 'transition'],
+      ['A --> [*]', 'end'],
+    ],
+  },
+  {
+    id: 'mindmap',
+    group: 'mermaid',
+    guide: 'mindmap',
+    code: `mindmap
+  root((Launch))
+    Marketing
+      Campaign
+      Press kit
+    Product
+      Release plan`,
+    rows: [
+      ['root((Idea))', 'root'],
+      ['indent', 'indent'],
+    ],
+  },
+  {
+    id: 'timeline',
+    group: 'mermaid',
+    guide: 'timeline',
+    code: `timeline
+  title Project
+  section Plan
+    Jan : Kick-off
+    Mar : Prototype
+  section Ship
+    Jun : Beta : 100 customers
+    Sep : Launch`,
+    rows: [
+      ['section Name', 'section'],
+      ['When : Event : Event', 'event'],
+    ],
+  },
+  {
+    id: 'kanban',
+    group: 'mermaid',
+    guide: 'kanban',
+    code: `kanban
+  todo[To do]
+    t1[Design onboarding]
+  doing[In progress]
+    d1[Build sign-up]@{ assigned: 'Sam' }
+  done[Done]
+    x1[Project brief]`,
+    rows: [
+      ['col[Column]', 'column'],
+      ['  id[Card]', 'card'],
+      ["@{ assigned: 'Sam' }", 'meta'],
+    ],
+  },
+  {
+    id: 'mermaid',
+    group: 'mermaid',
+    code: `flowchart LR
+  %% Mermaid: converted to editable shapes
+  user([User]) --> web[Web app]
+  web -->|REST| api{{API}}
+  api --> db[(Postgres)]`,
+    rows: [
+      ['flowchart LR · graph TD', 'flow'],
+      ['sequenceDiagram · erDiagram', 'more'],
+      ['gantt · pie · journey · gitGraph', 'picture'],
+    ],
+  },
+  {
+    id: 'settings',
+    group: 'shared',
+    code: `title Checkout
+direction right
+style sketch
+edges curved
+
+Cart > Pay > Done`,
+    rows: [
+      ['title Text', 'title'],
+      ['direction right | down | left | up', 'direction'],
+      ['style clean | sketch', 'style'],
+      ['edges straight | elbow | curved', 'edges'],
+      ['// comment', 'comment'],
+    ],
+  },
+  {
+    id: 'animation',
+    group: 'shared',
+    code: `direction right
+Client [icon: laptop, animate: pulse]
+Server [icon: server, enter: fade]
+Client > Server: [animate: flow]
+Server --> Client: [animate: dots]`,
+    rows: [
+      ['Node [animate: pulse | glow | blink | spin]', 'node'],
+      ['A > B: [animate: flow | dots]', 'edge'],
+      ['animate auto', 'auto'],
+      ['speed: slow | fast   reverse: true', 'speed'],
+      ['Node [enter: fade | draw | slide]', 'enter'],
+    ],
+  },
+  {
+    id: 'colors',
+    group: 'shared',
+    code: `direction right
+Idea [color: yellow]
+Build [color: blue]
+Test [color: purple]
+Ship [color: #16a34a]
+Idea > Build > Test > Ship: [color: green]`,
+    rows: [
+      ['blue green red orange yellow', 'named'],
+      ['purple pink teal gray', 'named2'],
+      ['[color: #16a34a]', 'hex'],
+    ],
+  },
+  {
+    id: 'icons',
+    group: 'shared',
+    code: `direction right
+User [icon: user]
+App [icon: react]
+Cache [icon: redis]
+Store [icon: postgresql]
+User > App > Cache > Store`,
+    rows: [
+      ['[icon: server]', 'lucide'],
+      ['[icon: docker]', 'brand'],
+      ['[icon: aws-s3]', 'cloud'],
+    ],
+  },
+];
+
+export const SYNTAX_GROUPS: { id: SyntaxSection['group']; label: TKey }[] = [
+  { id: 'types', label: 'help.synGroupTypes' },
+  { id: 'mermaid', label: 'help.synGroupMermaid' },
+  { id: 'shared', label: 'help.synGroupShared' },
+];
+
+/** A section's own text: `help.syn.<id>.<part>` (name, desc, or a row's key). */
+export const synKey = (id: string, part: string) => `help.syn.${id}.${part}` as TKey;

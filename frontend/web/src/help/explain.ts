@@ -39,6 +39,9 @@ export function kindOfCode(code: string): GuideId | null {
   if (word === 'erd') return /\[[^\]]*kind:\s*class/i.test(code) ? 'class' : 'erd';
   if (word === 'swimlane') return 'swimlane';
   if (word === 'mindmap') return 'mindmap';
+  if (word === 'timeline') return 'timeline';
+  if (word === 'kanban') return 'kanban';
+  if (word === 'gantt') return 'gantt';
   if (word === 'flowchart' || word === 'graph') {
     // a bar (fork/join) or the UML dots make it an activity diagram
     return /shape:\s*(bar|start|end)\b/i.test(code) ? 'activity' : 'flowchart';
