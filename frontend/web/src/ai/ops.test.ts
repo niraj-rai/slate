@@ -111,6 +111,18 @@ describe('auto-layout', () => {
     expect(at('b').y).toBe(500);
   });
 
+  it('keeps the way shapes already flow when the plan names no direction', async () => {
+    const a = box('a', 'A', 0, 0);
+    const b = box('b', 'B', 400, 30);
+    const arrow = { ...createElement('arrow', { startBinding: { elementId: 'a' }, endBinding: { elementId: 'b' }, points: [[0, 0], [1, 1]] }), id: 'ab' };
+    useStore.getState().set({ elements: [a, b, arrow], selectedIds: [] });
+    const { outcomes } = await runPlan(checkOps([{ op: 'layout' }]).ops);
+    expect(outcomes.every((o) => o.ok)).toBe(true);
+    const at = (id: string) => useStore.getState().elements.find((e) => e.id === id)!;
+    expect(at('b').x).toBeGreaterThan(at('a').x + 100); // still left to right
+    expect(at('b').y).toBe(at('a').y);
+  });
+
   it('says so when there is nothing to lay out', async () => {
     useStore.getState().set({ elements: [box('a', 'A')], selectedIds: [] });
     const { outcomes } = await runPlan(checkOps([{ op: 'layout' }]).ops);

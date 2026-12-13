@@ -229,7 +229,7 @@ async function runOp(op: CopilotOp, made: Map<string, string>, last: () => XElem
       const was = useStore.getState().selectedIds;
       useStore.getState().set({ selectedIds: op.ids ? existing(op.ids) : [] });
       try {
-        const done = await autoLayout(op.direction ?? 'down');
+        const done = await autoLayout(op.direction ?? 'auto');
         if (!done.diagrams && !done.shapes) no(t(done.fixed ? 'canvas.layoutFixed' : 'canvas.layoutNothing'));
       } finally {
         useStore.getState().set({ selectedIds: was.filter((id) => useStore.getState().elements.some((e) => e.id === id)) });
