@@ -304,6 +304,37 @@ test.describe('Copilot’s cards in the browser, on the person’s own key', () 
     await card.getByTestId('copilot-undo').click();
     await expect.poll(() => boardText(app)).not.toContain('Payment');
   });
+
+  test('Auto-layout from its quick actions keeps a flow that runs left to right', async ({ app }) => {
+    await signedOut(app);
+    await app.reload();
+    // a flow drawn left to right, a little out of line: Start → Check → Done
+    await app.evaluate(async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const load = (path: string) => import(/* @vite-ignore */ path) as Promise<any>;
+      const { useStore } = await load('/src/store/store.ts');
+      const { createElement } = await load('/src/lib/element.ts');
+      const { updateBoundArrows } = await load('/src/lib/geometry.ts');
+      const box = (id: string, x: number, y: number) => createElement('rectangle', { id, x, y, width: 140, height: 64, text: id, roughness: 0 });
+      const link = (id: string, a: string, b: string) => createElement('arrow', { id, x: 0, y: 0, points: [[0, 0], [1, 1]], startBinding: { elementId: a }, endBinding: { elementId: b }, roughness: 0 });
+      useStore.getState().set({ elements: updateBoundArrows([box('Start', 0, 0), box('Check', 420, 90), box('Done', 820, -40), link('e1', 'Start', 'Check'), link('e2', 'Check', 'Done')]), selectedIds: [] });
+    });
+    const frame = await openCopilot(app);
+    await frame.getByTestId('copilot-add-context').click();
+    await frame.getByTestId('copilot-context-menu').getByRole('menuitem', { name: 'Auto-layout in the way it flows' }).click();
+
+    const at = () =>
+      app.evaluate(async () => {
+        const { useStore } = await import(/* @vite-ignore */ String('/src/store/store.ts'));
+        const els = useStore.getState().elements as { id: string; x: number; y: number }[];
+        return Object.fromEntries(els.map((e) => [e.id, [Math.round(e.x), Math.round(e.y)]]));
+      });
+    // laid out in a row, still left to right
+    await expect.poll(async () => {
+      const p = await at();
+      return p.Start[0] < p.Check[0] && p.Check[0] < p.Done[0] && p.Start[1] === p.Check[1] && p.Check[1] === p.Done[1];
+    }).toBe(true);
+  });
 });
 
 /**

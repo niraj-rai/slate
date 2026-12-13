@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, FileText, LayoutTemplate, Maximize, MousePointer2, Network, Paperclip, Plus, Presentation, Search, X } from 'lucide-react';
+import { Camera, FileText, LayoutTemplate, Maximize, MousePointer2, Network, Paperclip, Plus, Presentation, Search, Wand, X } from 'lucide-react';
 import { useCopilot } from '@slate/ui/src/copilot';
 import { useT } from '../i18n';
 import { runOnBoard, snapshotBoard, useBoard } from './board';
@@ -110,8 +110,8 @@ function Chip({ icon, label, onRemove, testId }: { icon: React.ReactNode; label:
   );
 }
 
-const QUICK: { op: CopilotOp; icon: typeof Network; label: 'action.layout.vertical' | 'action.zoomFit' | 'action.present' }[] = [
-  { op: { op: 'layout', direction: 'down' }, icon: Network, label: 'action.layout.vertical' },
+const QUICK: { op: CopilotOp; icon: typeof Network; label: 'action.layout.auto' | 'action.zoomFit' | 'action.present' }[] = [
+  { op: { op: 'layout', direction: 'auto' }, icon: Wand, label: 'action.layout.auto' },
   { op: { op: 'zoom', to: 'fit' }, icon: Maximize, label: 'action.zoomFit' },
   { op: { op: 'present' }, icon: Presentation, label: 'action.present' },
 ];

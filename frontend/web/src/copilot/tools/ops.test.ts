@@ -11,7 +11,9 @@ describe('checking an operation', () => {
   it('keeps the fields it knows, of the right kind, and nothing else', () => {
     expect(checkOp({ op: 'add', ref: 'a', shape: 'sticky', text: 'Idea', fill: 'yellow', onclick: 'alert(1)', html: '<b>' })).toEqual({ op: 'add', ref: 'a', shape: 'sticky', text: 'Idea', fill: 'yellow' });
     expect(checkOp({ op: 'style', ids: ['e1'], stroke: '#1971c2', strokeStyle: 'dashed', opacity: 50 })).toEqual({ op: 'style', ids: ['e1'], stroke: '#1971c2', strokeStyle: 'dashed', opacity: 50 });
-    expect(checkOp({ op: 'layout' })).toEqual({ op: 'layout', direction: 'down' });
+    expect(checkOp({ op: 'layout' })).toEqual({ op: 'layout', direction: 'auto' }); // keeps each diagram's direction
+    expect(checkOp({ op: 'layout', direction: 'right' })).toEqual({ op: 'layout', direction: 'right' });
+    expect(checkOp({ op: 'action', id: 'layout.auto' })).toEqual({ op: 'action', id: 'layout.auto' });
     expect(checkOp({ op: 'diagram', code: 'flowchart\nA > B' })).toEqual({ op: 'diagram', code: 'flowchart\nA > B', mode: 'insert' });
   });
 
@@ -24,6 +26,7 @@ describe('checking an operation', () => {
     expect(checkOp({ op: 'delete', ids: ['<script>'] })).toBeNull();
     expect(checkOp({ op: 'group', ids: ['only-one'] })).toBeNull();
     expect(checkOp({ op: 'align', ids: ['a', 'b'], to: 'diagonal' })).toBeNull();
+    expect(checkOp({ op: 'layout', direction: 'diagonal' })).toBeNull();
     expect(checkOp({ op: 'action', id: 'openFile' })).toBeNull(); // not one Copilot may run
     expect(checkOp({ op: 'export', format: 'pdf' })).toBeNull();
     expect(checkOp({ op: 'diagram', code: 'x'.repeat(20_001) })).toBeNull();
@@ -99,5 +102,6 @@ describe('how a card words an operation', () => {
     expect(describeOp({ op: 'template', id: 'kanban' }, t, label, () => 'Kanban board')).toBe('Insert the template “Kanban board”');
     expect(describeOp({ op: 'layout' }, t, label)).toBe('Auto-layout the board');
     expect(describeOp({ op: 'action', id: 'layout.horizontal' }, t, label)).toBe('Auto-layout left to right');
+    expect(describeOp({ op: 'action', id: 'layout.auto' }, t, label)).toBe('Auto-layout in the way it flows');
   });
 });

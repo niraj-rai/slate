@@ -148,7 +148,7 @@ describe('what a reply may draw, without a server to check it', () => {
     ).toEqual([
       { kind: 'custom', renderer: 'canvas.changes', title: undefined, data: { summary: 'Add', ops: [{ op: 'add', shape: 'rectangle', text: 'A' }] } },
       { kind: 'custom', renderer: 'canvas.library', title: undefined, data: { items: [{ kind: 'template', id: 'kanban' }] } },
-      { kind: 'custom', renderer: 'canvas.next-steps', title: undefined, data: { steps: [{ label: 'Lay it out', ops: [{ op: 'layout', direction: 'down' }] }, { label: 'Ask', prompt: 'More?' }] } },
+      { kind: 'custom', renderer: 'canvas.next-steps', title: undefined, data: { steps: [{ label: 'Lay it out', ops: [{ op: 'layout', direction: 'auto' }] }, { label: 'Ask', prompt: 'More?' }] } },
     ]);
   });
 
@@ -319,7 +319,7 @@ describe('a turn in the browser', () => {
     script([{ tools: [call] }, { text: [answer] }]);
     const done = await turn();
     expect(done.blocks.map((b) => (b.kind === 'custom' ? b.renderer : b.kind))).toEqual(['canvas.changes', 'canvas.next-steps']);
-    expect((done.blocks[0] as { data: unknown }).data).toEqual({ summary: 'Tidy.', ops: [{ op: 'layout', direction: 'down' }, { op: 'delete', ids: ['e9'] }] });
+    expect((done.blocks[0] as { data: unknown }).data).toEqual({ summary: 'Tidy.', ops: [{ op: 'layout', direction: 'auto' }, { op: 'delete', ids: ['e9'] }] });
     // the tool's answer went back to the model with the call
     expect(JSON.stringify((sdk.asked[1] as { messages: unknown[] }).messages.at(-1))).toContain('Kept 2 operations');
 

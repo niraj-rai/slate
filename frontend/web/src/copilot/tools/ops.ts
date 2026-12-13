@@ -49,6 +49,7 @@ export const RUNNABLE_ACTIONS = [
   'sketchy',
   'clean',
   'autoAnimate',
+  'layout.auto',
   'layout.vertical',
   'layout.horizontal',
   'present',
@@ -101,7 +102,7 @@ export type CopilotOp =
   | { op: 'ungroup'; ids: string[] }
   | { op: 'align'; ids: string[]; to: (typeof ALIGN_TO)[number] }
   | { op: 'distribute'; ids: string[]; axis: 'h' | 'v' }
-  | { op: 'layout'; ids?: string[]; direction?: 'down' | 'right' }
+  | { op: 'layout'; ids?: string[]; direction?: 'auto' | 'down' | 'right' }
   | { op: 'diagram'; code: string; mode: 'insert' | 'replace' | 'board'; name?: string }
   | { op: 'template'; id: string }
   | { op: 'shape'; id: string }
@@ -238,8 +239,9 @@ export function checkOp(raw: unknown): CopilotOp | null {
     case 'layout': {
       const list = raw.ids === undefined || raw.ids === null ? undefined : ids(raw.ids);
       if (list === null) return null;
-      const direction = raw.direction === undefined || raw.direction === null ? 'down' : raw.direction;
-      if (!oneOf(direction, ['down', 'right'] as const)) return null;
+      // without one, each diagram keeps the direction it already flows in
+      const direction = raw.direction === undefined || raw.direction === null ? 'auto' : raw.direction;
+      if (!oneOf(direction, ['auto', 'down', 'right'] as const)) return null;
       return { op: 'layout', ...(list ? { ids: list } : {}), direction };
     }
     case 'diagram': {
@@ -354,7 +356,7 @@ export const OPS_GUIDE = `Operations, each a JSON object with an "op" field:
   {"op":"style","ids":["<id>"],"stroke":"red","fill":"yellow","fillStyle":"solid","strokeWidth":2,"strokeStyle":"dashed","fontSize":20,"opacity":80,"bold":true,"rounded":true,"sketch":false}
   {"op":"delete","ids":["<id>"]}   {"op":"select","ids":["<id>"]}   {"op":"group","ids":[...]}   {"op":"ungroup","ids":[...]}
   {"op":"align","ids":[...],"to":"left|hcenter|right|top|vcenter|bottom"}   {"op":"distribute","ids":[...],"axis":"h|v"}
-  {"op":"layout","ids":[...],"direction":"down|right"}  - auto-layout the connected shapes (all of the board's without ids)
+  {"op":"layout","ids":[...],"direction":"auto|down|right"}  - auto-layout the connected shapes (all of the board's without ids); "auto" (the default) keeps the way each diagram already flows
   {"op":"diagram","code":"<complete checked diagram code>","mode":"insert|replace|board","name":"..."}  - "board" opens it as a new board
   {"op":"template","id":"<template id>"}   {"op":"shape","id":"<library shape id>"}   {"op":"icon","id":"<icon id, like aws:lambda or lucide:server>","text":"..."}
   {"op":"board.new","name":"..."}   {"op":"board.open","id":"<board id>"}   {"op":"board.rename","name":"..."}
