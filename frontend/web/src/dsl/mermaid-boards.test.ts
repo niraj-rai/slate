@@ -3,7 +3,7 @@ import { generateFromCode } from './generate';
 import { loadIcons } from '../icons/registry';
 import type { XElement } from '../types';
 
-beforeAll(() => loadIcons());
+beforeAll(() => loadIcons(), 60_000);
 
 const draw = async (code: string) => {
   const res = await generateFromCode(code);

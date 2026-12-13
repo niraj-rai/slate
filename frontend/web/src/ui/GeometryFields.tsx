@@ -27,11 +27,13 @@ export function GeometryFields({ el }: { el: XElement }) {
     recordOnce();
     s.updateElements([el.id], patch);
   };
-  const field = (label: string, value: number, onChange: (v: number) => void, min?: number) => (
-    <label className="geo-field">
-      <span>{label}</span>
+  // short: a letter shown, like X and Y, with the full name for screen readers and on hover
+  const field = (label: string, value: number, onChange: (v: number) => void, min?: number, short?: string) => (
+    <label className="geo-field" title={short ? label : undefined}>
+      <span aria-hidden={short ? true : undefined}>{short ?? label}</span>
       <input
         type="number"
+        aria-label={short ? label : undefined}
         inputMode="numeric"
         value={Math.round(value)}
         min={min}
@@ -50,12 +52,12 @@ export function GeometryFields({ el }: { el: XElement }) {
   return (
     <div className="sp-field wide geo">
       <h4>{t('a11y.positionSize')}</h4>
-      {/* X beside Y, Width beside Height */}
+      {/* X beside Y, W beside H */}
       <div className="geo-fields">
         {field(t('a11y.x'), el.x, (x) => update({ x }))}
         {field(t('a11y.y'), el.y, (y) => update({ y }))}
-        {field(t('a11y.width'), el.width, (width) => update({ width }), 4)}
-        {field(t('a11y.height'), el.height, (height) => update({ height }), 4)}
+        {field(t('a11y.width'), el.width, (width) => update({ width }), 4, t('a11y.widthShort'))}
+        {field(t('a11y.height'), el.height, (height) => update({ height }), 4, t('a11y.heightShort'))}
       </div>
       <div className="geo-angle">
         {/* the slider turns the shape quickly; the number box beside it takes an exact angle */}

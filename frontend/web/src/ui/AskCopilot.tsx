@@ -40,8 +40,11 @@ export function AskCopilot({ prefix, suggestions, before }: { prefix: string; su
           ask(text);
         }}
       >
-        <input aria-label={t('kc.askPlaceholder')} placeholder={t('kc.askPlaceholder')} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
-        <button className="pill primary small" type="submit" disabled={!text.trim()}>
+        {/* the app's shared text box (.search): its rounded border, colours and soft focus ring */}
+        <div className="search ask-field">
+          <input aria-label={t('kc.askPlaceholder')} placeholder={t('kc.askPlaceholder')} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
+        </div>
+        <button className="pill primary" type="submit" disabled={!text.trim()}>
           {t('kc.askSend')}
         </button>
       </form>

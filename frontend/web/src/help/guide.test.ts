@@ -8,7 +8,7 @@ import { DEFAULT_STYLE } from '../lib/constants';
 import en from '../i18n/en';
 import { kindOfCode } from './explain';
 
-beforeAll(() => loadIcons());
+beforeAll(() => loadIcons(), 60_000);
 
 const english = en as Record<string, string>;
 

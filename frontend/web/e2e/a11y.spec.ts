@@ -355,7 +355,7 @@ test.describe('without dragging', () => {
   test('moves, resizes and rotates a shape from the style panel fields', async ({ app }) => {
     test.skip(app.viewportSize()!.width <= 900, 'the style panel is a sheet on small screens');
     await drawRectangle(app);
-    const field = (name: string) => app.locator('.style-panel .geo-field', { hasText: name }).locator('input');
+    const field = (name: string) => app.locator('.style-panel').getByRole('spinbutton', { name: new RegExp(`^${name}`) });
     await field('X').fill('100');
     await field('Width').fill('200');
     await field('Angle').fill('90');
@@ -384,7 +384,7 @@ test.describe('without dragging', () => {
   test('editing a position field is one undo step, and only focusing one keeps redo', async ({ app }) => {
     test.skip(app.viewportSize()!.width <= 900, 'the style panel is a sheet on small screens');
     await drawRectangle(app);
-    const field = (name: string) => app.locator('.style-panel .geo-field', { hasText: name }).locator('input');
+    const field = (name: string) => app.locator('.style-panel').getByRole('spinbutton', { name: new RegExp(`^${name}`) });
     const x = () => app.evaluate(() => (window as unknown as { __xd: { selected(): { x: number } } }).__xd.selected().x);
     const start = await x();
     await field('X').fill('300');
