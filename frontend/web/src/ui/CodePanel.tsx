@@ -166,11 +166,33 @@ export function CodePanel() {
     });
   };
 
-  // opens on the selected diagram, and again when another board opens
+  // opens on the selected diagram, and again when another board opens; code handed over (Help's
+  // “Try it”) opens as a new diagram, which Auto then draws
+  // (read once, as the panel opens: its effects may run twice, and the second run must open it too)
+  const seed = useRef<string | null | undefined>(undefined);
+  if (seed.current === undefined) seed.current = useStore.getState().codeSeed;
+  const seedBoard = useRef(boardId);
   useEffect(() => {
-    open(pickDiagram());
+    if (boardId !== seedBoard.current) seed.current = null;
+    if (seed.current === null) open(pickDiagram());
+    else {
+      open('new', seed.current);
+      if (useStore.getState().codeSeed !== null) set({ codeSeed: null });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boardId]);
+
+  // code handed over while the panel is already open
+  useEffect(
+    () =>
+      useStore.subscribe((s, prev) => {
+        if (s.codeSeed === null || s.codeSeed === prev.codeSeed) return;
+        open('new', s.codeSeed);
+        s.set({ codeSeed: null });
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   // selecting a diagram on the board puts the panel on it
   useEffect(

@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GROUPS, GUIDE, guideKey } from './guide';
-import { exampleTemplate } from './example';
+import { exampleCode, exampleTemplate } from './example';
+import { isMermaid } from '../dsl/mermaid-detect';
+import { TEMPLATES } from '../templates/templates';
 import { templateElements } from '../templates/insert';
 import { generateFromCode } from '../dsl/generate';
 import { loadIcons } from '../icons/registry';
@@ -23,13 +25,19 @@ describe('the diagram guide', () => {
   it('has text for every type and every notation', () => {
     const missing: string[] = [];
     for (const g of GUIDE) {
-      for (const part of ['name', 'purpose', 'read', ...g.notations.flatMap((n) => [n.key, `${n.key}Desc`])]) if (!english[guideKey(g.id, part)]) missing.push(guideKey(g.id, part));
+      for (const part of ['name', 'purpose', 'read', 'make', ...g.notations.flatMap((n) => [n.key, `${n.key}Desc`])]) if (!english[guideKey(g.id, part)]) missing.push(guideKey(g.id, part));
     }
     expect(missing).toEqual([]);
   });
 
   it('draws every example with the app’s own diagram engine, without errors', async () => {
     for (const g of GUIDE) {
+      // a Mermaid picture is shown as its code
+      if ('picture' in g.example) {
+        expect(isMermaid(g.example.picture), g.id).toBe(true);
+        expect(exampleTemplate(g), g.id).toBeUndefined();
+        continue;
+      }
       const tpl = exampleTemplate(g);
       expect(tpl, g.id).toBeDefined();
       if (tpl!.code) {
@@ -39,6 +47,20 @@ describe('the diagram guide', () => {
       }
       const els = await templateElements(tpl!, DEFAULT_STYLE);
       expect(els.length, g.id).toBeGreaterThan(2);
+    }
+  });
+
+  it('names templates that exist, and has an entry for each kind of template in the gallery', () => {
+    for (const g of GUIDE) if ('template' in g.example) expect(TEMPLATES.map((tpl) => tpl.id), g.id).toContain(g.example.template);
+    // the kinds of diagram the gallery has today (presentations and AI or cloud variants are covered by others)
+    for (const id of ['timeline', 'roadmap', 'gantt', 'kanban', 'journey', 'retro', 'swot', 'fishbone', 'matrix', 'raci', 'lean', 'funnel', 'pyramid', 'venn', 'brainstorm', 'wireframe', 'decisiontree', 'valuestream', 'sipoc', 'pdca', 'network', 'bpmn', 'org'] as const)
+      expect(GUIDE.map((g) => g.id)).toContain(id);
+  });
+
+  it('can open every code or picture example in the code panel', () => {
+    for (const g of GUIDE) {
+      const ex = g.example;
+      if (!('template' in ex) || TEMPLATES.find((tpl) => tpl.id === ex.template)?.code) expect(exampleCode(g), g.id).toBeTruthy();
     }
   });
 

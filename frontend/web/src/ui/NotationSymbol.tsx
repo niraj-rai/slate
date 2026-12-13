@@ -235,4 +235,93 @@ const SYMBOLS: Record<SymbolKind, React.ReactNode> = {
       <rect x={44} y={20} width={16} height={8} rx={3} />
     </>
   ),
+  sticky: (
+    <>
+      <path d="M20 5 L44 5 L44 21 L36 27 L20 27 Z" fill="currentColor" fillOpacity={0.15} />
+      <path d="M44 21 L36 21 L36 27" />
+    </>
+  ),
+  card: (
+    <>
+      <rect x={14} y={6} width={36} height={20} rx={3} />
+      <line x1={19} y1={13} x2={40} y2={13} />
+      <line x1={19} y1={19} x2={32} y2={19} />
+    </>
+  ),
+  column: (
+    <>
+      <rect x={20} y={2} width={24} height={28} rx={3} />
+      <line x1={20} y1={9} x2={44} y2={9} />
+      <rect x={24} y={12} width={16} height={6} rx={1.5} />
+      <rect x={24} y={21} width={16} height={6} rx={1.5} />
+    </>
+  ),
+  milestone: (
+    <>
+      {hline()}
+      <path d="M32 9 L39 16 L32 23 L25 16 Z" fill="currentColor" />
+    </>
+  ),
+  timebar: (
+    <>
+      <line x1={6} y1={26} x2={58} y2={26} strokeDasharray="2 3" />
+      <rect x={14} y={9} width={34} height={10} rx={3} fill="currentColor" fillOpacity={0.25} />
+    </>
+  ),
+  quadrant: (
+    <>
+      <rect x={16} y={2} width={32} height={28} rx={2} />
+      <line x1={32} y1={2} x2={32} y2={30} />
+      <line x1={16} y1={16} x2={48} y2={16} />
+    </>
+  ),
+  grid: (
+    <>
+      <rect x={10} y={4} width={44} height={24} />
+      <line x1={10} y1={12} x2={54} y2={12} />
+      <line x1={10} y1={20} x2={54} y2={20} />
+      <line x1={25} y1={4} x2={25} y2={28} />
+      <line x1={39} y1={4} x2={39} y2={28} />
+    </>
+  ),
+  spine: (
+    <>
+      <line x1={6} y1={16} x2={50} y2={16} />
+      {filledHead(58, 16)}
+      <path d="M14 6 L22 16 M28 6 L36 16 M14 26 L22 16 M28 26 L36 16" />
+    </>
+  ),
+  funnel: <path d="M12 5 L52 5 L40 17 L40 27 L24 27 L24 17 Z" />,
+  pyramid: (
+    <>
+      <path d="M32 3 L52 29 L12 29 Z" />
+      <line x1={22} y1={16} x2={42} y2={16} />
+    </>
+  ),
+  venn: (
+    <>
+      <circle cx={25} cy={16} r={11} />
+      <circle cx={39} cy={16} r={11} />
+    </>
+  ),
+  cycle: (
+    <>
+      <path d="M44 9 A13 11 0 1 0 45 21" />
+      {openHead(46, 10)}
+    </>
+  ),
+  device: (
+    <>
+      <rect x={24} y={2} width={16} height={28} rx={3} />
+      <line x1={29} y1={26} x2={35} y2={26} />
+    </>
+  ),
+  router: (
+    <>
+      <rect x={14} y={12} width={36} height={12} rx={3} />
+      <path d="M22 12 L22 6 M42 12 L42 6" />
+      <circle cx={21} cy={18} r={1.2} fill="currentColor" />
+      <circle cx={27} cy={18} r={1.2} fill="currentColor" />
+    </>
+  ),
 };

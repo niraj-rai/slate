@@ -59,6 +59,15 @@ const SCREENS: [string, (p: Page) => Promise<void>][] = [
     await p.keyboard.press('Shift+?');
     await expect(dialog(p)).toBeVisible();
   }],
+  ...(['syntax', 'tips', 'diagrams'] as const).map((tab): [string, (p: Page) => Promise<void>] => [
+    `help center: ${tab}`,
+    async (p) => {
+      await p.keyboard.press('Shift+?');
+      await expect(dialog(p)).toBeVisible();
+      await p.locator(`[data-help-tab="${tab}"]`).click();
+      await expect(p.locator(tab === 'syntax' ? '.syntax-section' : tab === 'tips' ? '.tip-card' : '.guide-entry').first()).toBeVisible();
+    },
+  ]),
   ['code panel', async (p) => {
     await p.keyboard.press('ControlOrMeta+k');
     await expect(p.locator('.side-panel, .code-panel').first()).toBeVisible();

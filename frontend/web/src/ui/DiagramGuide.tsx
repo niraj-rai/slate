@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, ScanSearch, Search } from 'lucide-react';
+import { Code2, Plus, ScanSearch, Search } from 'lucide-react';
 import { useStore } from '../store/store';
 import { GROUPS, GUIDE, guideEntry, guideKey } from '../help/guide';
 import { insertTemplate } from '../templates/insert';
@@ -7,7 +7,9 @@ import { Preview } from './TemplatesGallery';
 import { NotationSymbol } from './NotationSymbol';
 import { AskCopilot } from './AskCopilot';
 import { useLanguage, useT } from '../i18n';
-import { exampleTemplate } from '../help/example';
+import { exampleCode, exampleTemplate } from '../help/example';
+import { CodeBlock } from './SyntaxGuide';
+import { tryCode } from '../help/tryCode';
 
 /**
  * The knowledge center: Help's Diagram guide tab. A list of diagram types; for the chosen one, what
@@ -25,6 +27,14 @@ export function DiagramGuide({ close }: { close: () => void }) {
   // made again in the new language, so its name follows
   const tpl = useMemo(() => exampleTemplate(g, lang), [g, lang]);
   const name = t(guideKey(g.id, 'name'));
+  const code = exampleCode(g);
+  const openCode = code
+    ? (
+        <button className="pill" onClick={() => tryCode(code)} data-testid="guide-open-code">
+          <Code2 size={14} /> {t('kc.openInCode')}
+        </button>
+      )
+    : null;
 
   const q = query.toLowerCase().trim();
   const shown = GUIDE.filter((e) => !q || `${t(guideKey(e.id, 'name'))} ${e.tags} ${e.id}`.toLowerCase().includes(q));
@@ -70,6 +80,18 @@ export function DiagramGuide({ close }: { close: () => void }) {
           <h4>{t('kc.howToRead')}</h4>
           <p>{t(guideKey(g.id, 'read'))}</p>
         </section>
+        <section>
+          <h4>{t('kc.make')}</h4>
+          <p>{t(guideKey(g.id, 'make'))}</p>
+        </section>
+        {'picture' in g.example && (
+          <section>
+            <h4>{t('kc.example')}</h4>
+            <p className="hint">{t('kc.pictureNote')}</p>
+            <CodeBlock code={g.example.picture} label={t('help.synExample', { name })} />
+            <div className="row wrap">{openCode}</div>
+          </section>
+        )}
         {tpl && (
           <section>
             <h4>{t('kc.example')}</h4>
@@ -80,6 +102,7 @@ export function DiagramGuide({ close }: { close: () => void }) {
               <button className="pill primary" onClick={() => void insert()} data-testid="guide-insert">
                 <Plus size={14} /> {t('kc.insertExample')}
               </button>
+              {openCode}
               <button
                 className="pill"
                 onClick={() => {

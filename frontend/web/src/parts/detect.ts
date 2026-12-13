@@ -94,6 +94,12 @@ export const TEMPLATE_SETS: Record<string, PartSetId> = {
   'desktop-app': 'wireframe',
   'ui-kit': 'wireframe',
   deck: 'slides',
+  // the knowledge center's kinds that aren't a template's id
+  decisiontree: 'flowchart',
+  valuestream: 'business',
+  gantt: 'planning',
+  matrix: 'planning',
+  wireframe: 'wireframe',
 };
 
 /** Diagram code of the templates and the guides' examples, to recognise a copy of one. */

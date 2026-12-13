@@ -197,6 +197,13 @@ async function checkEveryMenu(app: Page, insets: Insets) {
   // dialogs: help centre (knowledge centre), themes
   await setState(app, { helpOpen: true, helpTab: 'diagrams' });
   await inside('.modal-backdrop .modal', 'the help centre');
+  // the diagram code and tips tabs fit the width: nothing scrolls sideways but a code sample
+  for (const tab of ['syntax', 'tips'] as const) {
+    await setState(app, { helpTab: tab });
+    await inside('.modal-backdrop .modal', `the help centre's ${tab} tab`);
+    const wide = await app.locator('.help-content').evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(wide, `the ${tab} tab scrolls sideways`).toBeLessThanOrEqual(1);
+  }
   await app.keyboard.press('Escape');
   await setState(app, { helpOpen: false, themesOpen: true });
   await inside('.modal-backdrop .modal', 'the themes dialog');

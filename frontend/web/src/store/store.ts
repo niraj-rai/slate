@@ -32,6 +32,8 @@ interface State {
   code: string;
   /** The diagram the code panel edits (dsl/diagrams.ts), or null for `code`. This person's, not the board's. */
   codeDiagram: string | null;
+  /** Code for the code panel to open as a new diagram (Help's “Try it”); the panel takes it and clears it. */
+  codeSeed: string | null;
   // view
   viewport: Viewport;
   /** Resolved appearance; follows the OS when themeMode is 'system'. */
@@ -233,6 +235,7 @@ export const useStore = create<Store>()(withViewOnlyGuard((set, get) => ({
   elements: [],
   code: '',
   codeDiagram: null,
+  codeSeed: null,
   viewport: { x: 0, y: 0, zoom: 1 },
   theme: 'light',
   themeMode: 'system',

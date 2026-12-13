@@ -6,7 +6,7 @@ import { NAMED_COLORS } from '../../lib/constants';
 
 const ARROW_LINE = /\s(<-->|<--|-->|<>|--|>|<|-)\s/;
 const SETTINGS = /^(direction|style|look|edges|routing)\b/i;
-const KINDS = /^(flowchart|architecture|flow|sequence|sequence-diagram|erd|entity-relationship)\s*$/i;
+const KINDS = /^(flowchart|architecture|flow|sequence|sequence-diagram|erd|entity-relationship|swimlane)\s*$/i;
 
 interface XState {
   /** inside [properties]: 'key' before the colon, 'value' after */
@@ -21,7 +21,7 @@ interface XState {
   started: boolean;
 }
 
-const xdrawParser: StreamParser<XState> = {
+export const xdrawParser: StreamParser<XState> = {
   name: 'xdraw',
   startState: () => ({ attr: '', quoted: false, rest: '', edge: false, field: 0, blocks: [], erd: false, started: false }),
   copyState: (s) => ({ ...s, blocks: [...s.blocks] }),
@@ -107,7 +107,7 @@ const xdrawParser: StreamParser<XState> = {
         stream.eat(':');
         return 'keyword';
       }
-      if (stream.match(/^(group|participant)\b/i)) return 'keyword';
+      if (stream.match(/^(group|participant)\b/i) || stream.match(/^(lane|phases|animate)(?= )/)) return 'keyword';
       if (s.blocks[s.blocks.length - 1] === 'table') s.field = 1;
     }
     if (s.rest === 'title') {
@@ -151,7 +151,7 @@ const MERMAID_KEYWORDS =
   /^(subgraph|end|direction|participant|actor|loop|alt|else|opt|par|and|critical|option|break|rect|box|note|over|left of|right of|activate|deactivate|autonumber|class|classDef|style|linkStyle|click|state|as|title|section|dateFormat|axisFormat|TB|TD|BT|RL|LR)\b/;
 const MERMAID_ARROW = /^(<<-+>>|<?[-=.]{2,}[>xo)]?>?|-+>>|-+[x)]|<\|--|--\|>|[|o}]{1,2}[-.]{2}[|o{]{1,2}|\*--|--\*|o--|--o|\.\.>|<\.\.|-\.->|==>|-->|->>|->)/;
 
-const mermaidParser: StreamParser<{ started: boolean; label: boolean }> = {
+export const mermaidParser: StreamParser<{ started: boolean; label: boolean }> = {
   name: 'mermaid',
   startState: () => ({ started: false, label: false }),
   token(stream, s) {

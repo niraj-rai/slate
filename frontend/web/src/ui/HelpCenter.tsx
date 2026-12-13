@@ -5,11 +5,11 @@ import { DiagramGuide } from './DiagramGuide';
 import { CloseButton } from './Dialogs';
 import { useStore } from '../store/store';
 import { Kbd } from './Tooltip';
-import { REFERENCE } from '../dsl/reference';
+import { SyntaxGuide } from './SyntaxGuide';
+import { TipsTab } from './TipsTab';
 import { startTour } from './tourControl';
 import { openCopilot } from '../store/copilotDock';
-import { t as translate, useT, type TKey, type TVars } from '../i18n';
-import { rich } from '../i18n/rich';
+import { t as translate, useT, type TKey } from '../i18n';
 
 type Tab = 'start' | 'shortcuts' | 'syntax' | 'tips' | 'diagrams';
 
@@ -122,23 +122,6 @@ const SHORTCUT_GROUPS: { name: TKey; items: Shortcut[] }[] = [
 
 const shortcutKeys = (k: Shortcut[1]) => (typeof k === 'string' ? k : translate(k.words, CMD));
 
-/** Tips: title, description, and the values for the description's placeholders. */
-const TIPS: [TKey, TKey, TVars?][] = [
-  ['help.tipConnect', 'help.tipConnectDesc'],
-  ['help.tipQuick', 'help.tipQuickDesc'],
-  ['help.tipLabel', 'help.tipLabelDesc'],
-  ['help.tipShapes', 'help.tipShapesDesc'],
-  ['help.tipText', 'help.tipTextDesc', { key: '⌘K', example: 'User > API > Database' }],
-  ['help.tipAi', 'help.tipAiDesc', { key: '⌘J' }],
-  ['help.tipIcons', 'help.tipIconsDesc', { a: 'icon: aws-lambda', b: 'icon: llm', c: 'icon: postgresql' }],
-  ['help.tipStyle', 'help.tipStyleDesc'],
-  ['help.tipThemes', 'help.tipThemesDesc'],
-  ['help.tipPresent', 'help.tipPresentDesc', { key: 'F' }],
-  ['anim.tipAnimate', 'anim.tipAnimateDesc', { flow: 'A > B: [animate: flow]', pulse: 'Node [animate: pulse]' }],
-  ['help.tipShare', 'help.tipShareDesc'],
-  ['help.tipReuse', 'help.tipReuseDesc'],
-];
-
 const START_CARDS: [TKey, TKey, string][] = [
   ['help.startDraw', 'help.startDrawDesc', 'R · A · T'],
   ['help.startConnect', 'help.startConnectDesc', 'A'],
@@ -174,7 +157,7 @@ export function HelpCenter() {
 
   return (
     <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && close()}>
-      <div className={`modal island help-center${tab === 'diagrams' ? ' wide' : ''}`} onKeyDown={(e) => e.stopPropagation()}>
+      <div className={`modal island help-center${tab === 'diagrams' || tab === 'syntax' ? ' wide' : ''}`} onKeyDown={(e) => e.stopPropagation()}>
         <header>
           <h3>
             <BrandMark size={22} /> {t('help.title')}
@@ -200,7 +183,7 @@ export function HelpCenter() {
             </button>
           </nav>
 
-          <div className="help-content">
+          <div className="help-content" key={tab}>
             {tab === 'start' && (
               <div className="help-start">
                 <p className="lead">{t('help.lead')}</p>
@@ -266,27 +249,11 @@ export function HelpCenter() {
               </>
             )}
 
-            {tab === 'syntax' && (
-              <>
-                <p className="hint" style={{ marginTop: 0 }}>
-                  {rich('help.syntaxIntro', { key: <Kbd keys="⌘K" /> })}
-                </p>
-                <pre className="code-ref help-syntax">{REFERENCE}</pre>
-              </>
-            )}
+            {tab === 'syntax' && <SyntaxGuide />}
 
             {tab === 'diagrams' && <DiagramGuide close={close} />}
 
-            {tab === 'tips' && (
-              <div className="tips-list">
-                {TIPS.map(([title, d, vars]) => (
-                  <div key={title}>
-                    <strong>{t(title)}</strong>
-                    <p>{t(d, vars)}</p>
-                  </div>
-                ))}
-              </div>
-            )}
+            {tab === 'tips' && <TipsTab close={close} />}
           </div>
         </div>
       </div>
