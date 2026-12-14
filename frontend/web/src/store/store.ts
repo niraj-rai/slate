@@ -67,6 +67,8 @@ interface State {
   /** Looping animations stopped by the person (WCAG 2.2.2), remembered on this device. */
   animationsPaused: boolean;
   snap: boolean;
+  /** Smart guides: alignment, spacing and size hints that shapes snap to while moving, resizing or drawing (lib/smartGuides.ts). */
+  smartGuides: boolean;
   /** Dragging empty canvas with the Select tool pans (true) or draws a selection box (false). */
   dragPan: boolean;
   /** The laser pointer's colour and how long its strokes stay; this person's, shown to others live. */
@@ -258,6 +260,7 @@ export const useStore = create<Store>()(withViewOnlyGuard((set, get) => ({
   buildHidden: [],
   animationsPaused: animationsPausedPref(),
   snap: false,
+  smartGuides: true,
   dragPan: true,
   laser: DEFAULT_LASER,
   penMode: false,

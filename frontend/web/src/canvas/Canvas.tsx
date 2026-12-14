@@ -56,6 +56,8 @@ import { trailAnimating } from '../lib/laser';
 import { LONG_PRESS_MS, LONG_PRESS_SLOP, SNAP_HOLD_MS, fingerPans, handleSlop, holdSlop, isMacSecondaryClick, longPressTool, movedBeyond, toggleInSelection, togglesSelection } from './gestures';
 import { inkToShape, snapsOnLift, tidyStroke } from '../lib/inkToShape';
 import { announce } from '../a11y/announce';
+import { DISTANCE_REACH, SNAP_REACH, guideTargets, guidesFor, nearView, shiftBounds, snapMove, snapResize, viewBounds, type Guide, type GuideTarget } from '../lib/smartGuides';
+import { SmartGuides } from './SmartGuides';
 import { kindName } from '../a11y/canvasA11y';
 
 type Interaction =
@@ -77,13 +79,23 @@ type Interaction =
       last: { x: number; y: number; t: number };
     }
   | { kind: 'pinch'; dist: number; mid: Point; vx: number; vy: number; zoom: number }
-  | { kind: 'create'; id: string; origin: Point }
+  | { kind: 'create'; id: string; origin: Point; /** smart-guide targets, gathered once per press */ targets?: GuideTarget[] }
   | { kind: 'linear'; id: string; origin: Point }
   | { kind: 'freedraw'; id: string }
   /** the stroke snapped to a shape while the pointer is still down: the rest of the press does nothing */
   | { kind: 'snapped' }
-  | { kind: 'move'; start: Point; originals: Map<string, XElement>; recorded: boolean; /** Alt-drag: the originals are fresh copies */ copied: boolean }
-  | { kind: 'resize'; handle: HandleType; start: Point; originals: Map<string, XElement>; bounds: Bounds; recorded: boolean }
+  | {
+      kind: 'move';
+      start: Point;
+      originals: Map<string, XElement>;
+      recorded: boolean;
+      /** Alt-drag: the originals are fresh copies */
+      copied: boolean;
+      /** the bounds of everything moving, where it started */
+      box: Bounds;
+      targets?: GuideTarget[];
+    }
+  | { kind: 'resize'; handle: HandleType; start: Point; originals: Map<string, XElement>; bounds: Bounds; recorded: boolean; targets?: GuideTarget[] }
   | {
       kind: 'rotate';
       center: Point;
@@ -111,7 +123,10 @@ const DRAG_THRESHOLD = 3;
 const AUTO_PAN_KINDS = new Set<Interaction['kind']>(['create', 'linear', 'move', 'resize', 'marquee', 'point']);
 
 /** The parts of a pointer event that move handling reads, so edge auto-pan can replay the last one. */
-type MoveEvent = { clientX: number; clientY: number; shiftKey: boolean; pointerType: string; pressure: number; timeStamp: number; pointerId?: number };
+type MoveEvent = { clientX: number; clientY: number; shiftKey: boolean; metaKey?: boolean; ctrlKey?: boolean; pointerType: string; pressure: number; timeStamp: number; pointerId?: number };
+
+/** Holding ⌘ (Ctrl off a Mac) while dragging places freely: no smart guides, no grid. */
+const placesFreely = (e: { metaKey?: boolean; ctrlKey?: boolean }) => !!(IS_MAC ? e.metaKey : e.ctrlKey);
 
 function orderForRender(elements: XElement[]) {
   return [...elements.filter((e) => e.type === 'frame'), ...elements.filter((e) => e.type !== 'frame')];
@@ -158,10 +173,14 @@ export function Canvas() {
   // where the current press started, and the latest move (replayed while edge auto-panning)
   const downAt = useRef<Point>([0, 0]);
   const lastMove = useRef<MoveEvent | null>(null);
+  const moveRef = useRef<(e: MoveEvent) => void>(() => {});
   const autoPanFrame = useRef(0);
   const glideFrame = useRef(0);
   const [panning, setPanning] = useState(false);
   const [marquee, setMarquee] = useState<Bounds | null>(null);
+  // smart guides for the shape being moved, resized or drawn
+  const [guides, setGuides] = useState<Guide[]>([]);
+  const showGuides = (next: Guide[]) => setGuides((cur) => (cur.length || next.length ? next : cur));
   // shape an arrow end would attach to, and the connection point it would snap to
   const [bindTarget, setBindTarget] = useState<{ id: string; anchor: Point | null } | null>(null);
   const hoverBind = (target: XElement | null, p: Point) =>
@@ -190,7 +209,15 @@ export function Canvas() {
 
   // Space-to-pan
   useEffect(() => {
+    // pressing or letting go of the free-placement key mid-drag takes effect without moving
+    const replay = (e: KeyboardEvent) => {
+      if (e.key !== 'Meta' && e.key !== 'Control') return;
+      const last = lastMove.current;
+      const kind = action.current.kind;
+      if (last && (kind === 'move' || kind === 'resize' || kind === 'create')) moveRef.current({ ...last, metaKey: e.metaKey, ctrlKey: e.ctrlKey });
+    };
     const down = (e: KeyboardEvent) => {
+      replay(e);
       if (e.code === 'Space' && !(e.target as HTMLElement).closest('input,textarea,[contenteditable]')) {
         spaceDown.current = true;
         setSpacePan(true);
@@ -198,6 +225,7 @@ export function Canvas() {
       }
     };
     const up = (e: KeyboardEvent) => {
+      replay(e);
       if (e.code === 'Space') {
         spaceDown.current = false;
         setSpacePan(false);
@@ -268,6 +296,30 @@ export function Canvas() {
   };
 
   const maybeSnap = (p: Point): Point => (useStore.getState().snap ? [snap(p[0], GRID_SIZE), snap(p[1], GRID_SIZE)] : p);
+
+  /**
+   * Smart guides for this drag: the shapes near the view to line up with (gathered once per press,
+   * leaving out the ones being dragged), the pull in board units for this pointer, and how close
+   * counts as lined up. Null when smart guides are off or ⌘/Ctrl is held.
+   */
+  const guideContext = (holder: { targets?: GuideTarget[] }, dragging: Iterable<string>, e: { pointerType: string; metaKey?: boolean; ctrlKey?: boolean }) => {
+    const s = useStore.getState();
+    if (!s.smartGuides || placesFreely(e)) return null;
+    holder.targets ??= guideTargets(s.elements, new Set(dragging));
+    const r = containerRef.current?.getBoundingClientRect();
+    const z = s.viewport.zoom;
+    const view = viewBounds(r?.width || window.innerWidth, r?.height || window.innerHeight, s.viewport);
+    return { targets: nearView(holder.targets, view).map((t) => t.b), reach: (SNAP_REACH[e.pointerType] ?? SNAP_REACH.mouse) / z, eps: 0.5 / z, distances: DISTANCE_REACH / z };
+  };
+
+  /** Where a new shape starts: on a nearby shape's edge or centre line, else on the grid when that's on. */
+  const placeStart = (p: Point, e: { pointerType: string; metaKey?: boolean; ctrlKey?: boolean }, holder: { targets?: GuideTarget[] }): Point => {
+    const g = guideContext(holder, [], e);
+    const r = g ? snapMove({ minX: p[0], minY: p[1], maxX: p[0], maxY: p[1] }, g.targets, g.reach, { spacing: false }) : null;
+    const q: Point = r ? [p[0] + r.dx, p[1] + r.dy] : p;
+    if (!useStore.getState().snap || placesFreely(e)) return q;
+    return [r?.snappedX ? q[0] : snap(q[0], GRID_SIZE), r?.snappedY ? q[1] : snap(q[1], GRID_SIZE)];
+  };
 
   /** Elements fully inside the given frames (moved together with the frame). */
   const frameChildren = (frames: XElement[], all: XElement[]) => {
@@ -373,6 +425,7 @@ export function Canvas() {
     autoPanFrame.current = 0;
     lastMove.current = null;
     setMarquee(null);
+    showGuides([]);
     setBindTarget(null);
     setReadout(null);
     setPanning(false);
@@ -675,7 +728,14 @@ export function Canvas() {
             moving = copies;
           }
           const withChildren = [...moving, ...frameChildren(moving.filter((x) => x.type === 'frame'), current).filter((c) => !moving.some((m) => m.id === c.id))];
-          action.current = { kind: 'move', start: p, originals: new Map(withChildren.map((x) => [x.id, x])), recorded: e.altKey, copied: e.altKey && moving.length > 0 };
+          action.current = {
+            kind: 'move',
+            start: p,
+            originals: new Map(withChildren.map((x) => [x.id, x])),
+            recorded: e.altKey,
+            copied: e.altKey && moving.length > 0,
+            box: getCommonBounds(withChildren) ?? { minX: p[0], minY: p[1], maxX: p[0], maxY: p[1] },
+          };
           setCursor('move');
         } else if (s.dragPan && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
           // empty canvas: drag to pan; Shift- or Cmd/Ctrl-drag draws a selection box
@@ -696,10 +756,12 @@ export function Canvas() {
       case 'cylinder':
       case 'sticky':
       case 'frame': {
-        const o = maybeSnap(p);
+        const holder: { targets?: GuideTarget[] } = {};
+        const o = placeStart(p, e, holder);
         const el = createElement(s.tool, { x: o[0], y: o[1], width: 1, height: 1, ...(s.tool === 'sticky' ? { backgroundColor: activeTheme().sticky[0], strokeColor: luminance(s.style.strokeColor) > 0.5 ? '#1e1e1e' : s.style.strokeColor } : {}) }, s.style);
         s.addElements([el], false);
-        action.current = { kind: 'create', id: el.id, origin: o };
+        // the new shape itself isn't a target
+        action.current = { kind: 'create', id: el.id, origin: o, targets: holder.targets };
         return;
       }
       case 'text': {
@@ -754,7 +816,7 @@ export function Canvas() {
     if (a.kind !== 'none' && a.kind !== 'pinch' && actionPointer.current !== null && e.pointerId !== undefined && e.pointerId !== actionPointer.current) return;
     const p = toWorld(e);
     if (AUTO_PAN_KINDS.has(a.kind) && dist([e.clientX, e.clientY], downAt.current) > 4) {
-      lastMove.current = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, pointerType: e.pointerType, pressure: e.pressure, timeStamp: e.timeStamp };
+      lastMove.current = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey, pointerType: e.pointerType, pressure: e.pressure, timeStamp: e.timeStamp };
       if (!autoPanFrame.current) autoPanFrame.current = requestAnimationFrame(autoPanStep);
     }
 
@@ -794,17 +856,28 @@ export function Canvas() {
         return;
       }
       case 'create': {
-        const q = maybeSnap(p);
-        let w = q[0] - a.origin[0];
-        let h = q[1] - a.origin[1];
+        // the dragged corner snaps to nearby shapes' edges and centres, or to their width or height
+        const o = a.origin;
+        const g = guideContext(a, [a.id], e);
+        let q = p;
+        let snapped = { x: false, y: false };
+        if (g) {
+          const box: Bounds = { minX: Math.min(o[0], p[0]), minY: Math.min(o[1], p[1]), maxX: Math.max(o[0], p[0]), maxY: Math.max(o[1], p[1]) };
+          const r = snapResize(box, { x: p[0] >= o[0] ? 1 : -1, y: p[1] >= o[1] ? 1 : -1 }, g.targets, g.reach);
+          q = [p[0] + r.dx, p[1] + r.dy];
+          snapped = { x: r.snappedX, y: r.snappedY };
+        }
+        if (s.snap && !placesFreely(e)) q = [snapped.x ? q[0] : snap(q[0], GRID_SIZE), snapped.y ? q[1] : snap(q[1], GRID_SIZE)];
+        let w = q[0] - o[0];
+        let h = q[1] - o[1];
         if (e.shiftKey) {
           const m = Math.max(Math.abs(w), Math.abs(h));
           w = Math.sign(w || 1) * m;
           h = Math.sign(h || 1) * m;
         }
-        replace(
-          new Map([[a.id, { x: Math.min(a.origin[0], a.origin[0] + w), y: Math.min(a.origin[1], a.origin[1] + h), width: Math.abs(w), height: Math.abs(h) }]]),
-        );
+        const patch = { x: Math.min(o[0], o[0] + w), y: Math.min(o[1], o[1] + h), width: Math.abs(w), height: Math.abs(h) };
+        replace(new Map([[a.id, patch]]));
+        showGuides(g ? guidesFor({ minX: patch.x, minY: patch.y, maxX: patch.x + patch.width, maxY: patch.y + patch.height }, g.targets, g.eps, { sizes: true }) : []);
         return;
       }
       case 'linear': {
@@ -848,14 +921,25 @@ export function Canvas() {
           s.record();
           a.recorded = true;
         }
-        if (s.snap) {
+        // smart guides: line up with nearby shapes' edges and centres, or even out the spacing;
+        // Shift keeps the drag straight, so the held axis stays put
+        const g = guideContext(a, a.originals.keys(), e);
+        let snapped = { x: false, y: false };
+        if (g) {
+          const r = snapMove(shiftBounds(a.box, dx, dy), g.targets, g.reach, { lockX: e.shiftKey && dx === 0, lockY: e.shiftKey && dy === 0 });
+          dx += r.dx;
+          dy += r.dy;
+          snapped = { x: r.snappedX, y: r.snappedY };
+        }
+        if (s.snap && !placesFreely(e)) {
           const first = a.originals.values().next().value!;
-          dx = snap(first.x + dx, GRID_SIZE) - first.x;
-          dy = snap(first.y + dy, GRID_SIZE) - first.y;
+          if (!snapped.x) dx = snap(first.x + dx, GRID_SIZE) - first.x;
+          if (!snapped.y) dy = snap(first.y + dy, GRID_SIZE) - first.y;
         }
         const updates = new Map<string, Partial<XElement>>();
         a.originals.forEach((o, id) => updates.set(id, { x: o.x + dx, y: o.y + dy }));
         replace(updates);
+        showGuides(g ? guidesFor(shiftBounds(a.box, dx, dy), g.targets, g.eps, { distances: g.distances }) : []);
         return;
       }
       case 'resize': {
@@ -863,7 +947,32 @@ export function Canvas() {
           s.record();
           a.recorded = true;
         }
-        replace(computeResize(a, p, e.shiftKey));
+        const g = guideContext(a, a.originals.keys(), e);
+        const originals = [...a.originals.values()];
+        let q = p;
+        // a turned shape resizes along its own sides: its guides show, but it isn't pulled
+        if (g && !(originals.length === 1 && originals[0].angle)) {
+          const raw = resizedBounds(originals, computeResize(a, p, e.shiftKey));
+          // the dragged edges are the ones under the pointer (they swap when dragged past the other side)
+          const side = (axis: 'x' | 'y'): -1 | 0 | 1 => {
+            const i = axis === 'x' ? 0 : 1;
+            if (!(axis === 'x' ? /[ew]/ : /[ns]/).test(a.handle)) return 0;
+            return Math.abs((axis === 'x' ? raw.maxX : raw.maxY) - p[i]) <= Math.abs((axis === 'x' ? raw.minX : raw.minY) - p[i]) ? 1 : -1;
+          };
+          const r = snapResize(raw, { x: side('x'), y: side('y') }, g.targets, g.reach);
+          let { dx, dy } = r;
+          // keeping the proportions, one axis leads: the one nearer its guide
+          const single = originals.length === 1 ? originals[0] : null;
+          const ratio = e.shiftKey || !single || single.type === 'icon' || single.type === 'image' || single.type === 'text';
+          if (ratio && r.snappedX && r.snappedY) {
+            if (Math.abs(dx) <= Math.abs(dy)) dy = 0;
+            else dx = 0;
+          }
+          q = [p[0] + dx, p[1] + dy];
+        }
+        const updates = computeResize(a, q, e.shiftKey);
+        replace(updates);
+        showGuides(g ? guidesFor(resizedBounds(originals, updates), g.targets, g.eps, { sizes: true }) : []);
         return;
       }
       case 'rotate': {
@@ -967,6 +1076,7 @@ export function Canvas() {
     setPanning(false);
     setBindTarget(null);
     setMarquee(null);
+    showGuides([]);
     const finishTool = (id: string) => {
       if (!s.toolLocked) s.set({ tool: 'selection', selectedIds: [id] });
     };
@@ -1047,6 +1157,11 @@ export function Canvas() {
         return;
     }
   };
+
+  // the latest move handler, for the key listeners set up once
+  useEffect(() => {
+    moveRef.current = onPointerMove;
+  });
 
   const onDoubleClick = (e: React.MouseEvent) => {
     const s = useStore.getState();
@@ -1234,6 +1349,7 @@ export function Canvas() {
               strokeWidth={1 / viewport.zoom}
             />
           )}
+          <SmartGuides guides={guides} zoom={viewport.zoom} />
           <LiveLasers zoom={viewport.zoom} />
           <LaserStrokes trail={laser} prefs={laserPrefs} zoom={viewport.zoom} now={laserNow} />
         </g>
@@ -1253,6 +1369,11 @@ export function Canvas() {
       {!presenting && <QuickConnect />}
     </div>
   );
+}
+
+/** The bounds of the shapes being resized once the resize's changes are applied. */
+function resizedBounds(originals: XElement[], updates: Map<string, Partial<XElement>>): Bounds {
+  return getCommonBounds(originals.map((o) => ({ ...o, ...updates.get(o.id) })))!;
 }
 
 function computeResize(a: Extract<Interaction, { kind: 'resize' }>, p: Point, keepRatio: boolean): Map<string, Partial<XElement>> {

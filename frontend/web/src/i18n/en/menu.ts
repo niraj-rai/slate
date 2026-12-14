@@ -42,6 +42,10 @@ export default {
   'menu.shapeRecognitionOff': 'Turn off shape recognition',
   'menu.shapeRecognitionOnToast': 'Shape recognition on: a box, circle or arrow drawn with the pen snaps to a neat shape (hold still to snap a line or a small mark)',
   'menu.shapeRecognitionOffToast': 'Shape recognition off: pen strokes stay as drawn',
+  'menu.smartGuidesOn': 'Turn on smart guides',
+  'menu.smartGuidesOff': 'Turn off smart guides',
+  'menu.smartGuidesOnToast': 'Smart guides on: shapes line up with, space evenly with and match the size of nearby shapes as you move, resize or draw them (hold {key} to place freely)',
+  'menu.smartGuidesOffToast': 'Smart guides off: shapes move freely',
 
   // Style
   'menu.style': 'Style',

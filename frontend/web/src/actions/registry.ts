@@ -232,6 +232,7 @@ export const ACTIONS: Action[] = [
   a('grid', 'view', Grid3x3, () => set({ grid: !st().grid }), { keys: 'G' }),
   a('minimap', 'view', MapIcon, () => set({ minimap: !st().minimap }), { keys: 'M', keywords: 'overview' }),
   a('snap', 'view', Magnet, () => set({ snap: !st().snap })),
+  a('smartGuides', 'view', AlignHorizontalDistributeCenter, () => set({ smartGuides: !st().smartGuides }), { keywords: 'alignment snap guides spacing distribute smart lines' }),
   a('animations', 'view', PauseCircle, toggleAnimations, { keys: '⌥⇧A', keywords: 'animation motion pause play stop moving' }),
   a('autoAnimate', 'view', Sparkle, toggleAutoAnimate, { keys: '⌥⇧M', keywords: 'animate animation motion flow dots arrows connectors data flow moving', enabled: (s) => !s.viewOnly && s.elements.some(isLinear) }),
   a('darkMode', 'view', SunMoon, () => set({ themeMode: st().theme === 'dark' ? 'light' : 'dark' }), { keys: '⌥⇧D', keywords: 'light theme night' }),
