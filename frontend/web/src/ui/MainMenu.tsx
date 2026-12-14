@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  AlignHorizontalDistributeCenter,
   Sparkles,
   Wand,
   ChevronLeft,
@@ -51,6 +52,7 @@ import {
 import { runAction } from '../actions/registry';
 import { startTour } from './tourControl';
 import { useMediaQuery } from './useMediaQuery';
+import { IS_MAC } from '../lib/keys';
 import { startPresentation } from '../lib/presentation';
 import { useStore } from '../store/store';
 import { saveXDraw } from '../lib/export';
@@ -95,6 +97,7 @@ export function MainMenu() {
   const theme = useStore((s) => s.theme);
   const grid = useStore((s) => s.grid);
   const snapOn = useStore((s) => s.snap);
+  const smartGuides = useStore((s) => s.smartGuides);
   const dragPan = useStore((s) => s.dragPan);
   const shapeRecognition = useStore((s) => s.shapeRecognition);
   const minimap = useStore((s) => s.minimap);
@@ -235,6 +238,14 @@ export function MainMenu() {
             ]
           : []),
         { icon: <Magnet size={16} />, label: snapOn ? t('menu.disableSnap') : t('menu.snapToGrid'), run: () => set({ snap: !snapOn }) },
+        {
+          icon: <AlignHorizontalDistributeCenter size={16} />,
+          label: smartGuides ? t('menu.smartGuidesOff') : t('menu.smartGuidesOn'),
+          run: () => {
+            set({ smartGuides: !smartGuides });
+            toast(smartGuides ? t('menu.smartGuidesOffToast') : t('menu.smartGuidesOnToast', { key: IS_MAC ? '⌘' : 'Ctrl' }));
+          },
+        },
         { icon: <ListTree size={16} />, label: t('a11y.elementsList'), hint: '⌥⇧E', run: () => set({ panel: 'elements' }) },
         { icon: <PauseCircle size={16} />, label: animationsPaused ? t('anim.playAll') : t('anim.pauseAll'), hint: '⌥⇧A', run: toggleAnimations },
         ...(viewOnly ? [] : [{ icon: <Sparkle size={16} />, label: autoOn ? t('anim.autoOffLabel') : t('anim.autoLabel'), hint: '⌥⇧M', run: toggleAutoAnimate }]),

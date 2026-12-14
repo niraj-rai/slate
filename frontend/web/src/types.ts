@@ -277,6 +277,8 @@ export interface Prefs {
   grid: boolean;
   minimap?: boolean;
   snap: boolean;
+  /** Alignment, spacing and size guides while moving, resizing or drawing shapes. On unless turned off. */
+  smartGuides?: boolean;
   /** Dragging empty canvas with the Select tool pans (true) or draws a selection box (false). */
   dragPan?: boolean;
   /** The laser pointer's colour and how long its strokes stay. */

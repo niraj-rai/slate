@@ -100,6 +100,7 @@ export default {
   'action.animations': 'Pause or play animations',
   'action.autoAnimate': 'Animate board (arrows and lines on / off)',
   'action.snap': 'Toggle snap to grid',
+  'action.smartGuides': 'Toggle smart guides',
   'action.darkMode': 'Toggle dark mode',
   'action.find': 'Find on board',
 
