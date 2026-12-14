@@ -8,14 +8,17 @@ import type { XElement } from '../types';
 import { diagramCode, diagramElements, diagramIds, diagramOf } from '../dsl/diagrams';
 import { t, type TKey, type TVars } from '../i18n';
 import { guideKey, type GuideId } from './guide';
+import { TEMPLATES, type Template } from '../templates/templates';
 
 /** A diagram on the board: its id (undefined for shapes drawn by hand), kind and elements. */
 export interface BoardDiagram {
   id: string | undefined;
   kind: GuideId;
   elements: XElement[];
-  /** Read from the shapes, not from the diagram's code. */
+  /** Read from the shapes, not from the diagram's code or the template it came from. */
   inferred: boolean;
+  /** The gallery template it was made from (templates leave their id in `meta.template`). */
+  template?: string;
 }
 
 export interface Explanation {
@@ -62,15 +65,48 @@ export function kindOfShapes(elements: XElement[]): GuideId {
   return 'architecture';
 }
 
+const templateId = (e: XElement) => (typeof e.meta?.template === 'string' ? e.meta.template : undefined);
+const templateById = (id: string | undefined): Template | undefined => (id ? TEMPLATES.find((x) => x.id === id) : undefined);
+
+/** The template most of these elements came from, if it's one of the gallery's. */
+function templateOf(els: XElement[]): Template | undefined {
+  const count = new Map<string, number>();
+  for (const e of els) {
+    const id = templateId(e);
+    if (id) count.set(id, (count.get(id) ?? 0) + 1);
+  }
+  const [best] = [...count].sort((a, b) => b[1] - a[1]);
+  return best && best[1] * 2 >= els.length ? templateById(best[0]) : undefined;
+}
+
+/** A diagram made from a template that has no entry in the knowledge center: described by the template itself. */
+export const templateOnly = (d: BoardDiagram) => !!d.template && !templateById(d.template)?.guide;
+
+/** What the diagram is called: its kind, or the template it came from. */
+export function diagramName(d: BoardDiagram): string {
+  const tpl = templateOnly(d) ? templateById(d.template) : undefined;
+  return tpl ? tpl.name : t(guideKey(d.kind, 'name'));
+}
+
 /** The diagrams on the board, each with its kind; the shapes drawn by hand count as one more. */
 export function boardDiagrams(elements: XElement[], boardCode: string): BoardDiagram[] {
   const out: BoardDiagram[] = diagramIds(elements).map((id) => {
-    const kind = kindOfCode(diagramCode(elements, id, boardCode) ?? '');
     const els = diagramElements(elements, id);
-    return { id, kind: kind ?? kindOfShapes(els), elements: els, inferred: !kind };
+    const tpl = templateOf(els);
+    const kind = tpl?.guide ?? kindOfCode(diagramCode(elements, id, boardCode) ?? '');
+    return { id, kind: kind ?? kindOfShapes(els), elements: els, inferred: !kind && !tpl, template: tpl?.id };
   });
   const loose = elements.filter((e) => !diagramOf(e) && e.type !== 'freedraw');
-  if (loose.some(isConnector) || loose.filter((e) => e.type !== 'text').length > 1) out.push({ id: undefined, kind: kindOfShapes(loose), elements: loose, inferred: true });
+  // shapes a template drew are a diagram of that template's kind; the rest were drawn by hand
+  const byTemplate = new Map<string, XElement[]>();
+  const drawn: XElement[] = [];
+  for (const e of loose) {
+    const id = templateId(e);
+    if (id && templateById(id)) byTemplate.set(id, [...(byTemplate.get(id) ?? []), e]);
+    else drawn.push(e);
+  }
+  for (const [id, els] of byTemplate) out.push({ id: undefined, kind: templateById(id)!.guide ?? kindOfShapes(els), elements: els, inferred: false, template: id });
+  if (drawn.some(isConnector) || drawn.filter((e) => e.type !== 'text').length > 1) out.push({ id: undefined, kind: kindOfShapes(drawn), elements: drawn, inferred: true });
   return out;
 }
 
@@ -148,7 +184,8 @@ const say = (key: string, vars?: TVars) => t(`kc.x.${key}` as TKey, vars);
 
 /** What one element means in its diagram. */
 export function explainElement(el: XElement, diagram: BoardDiagram | undefined, all: XElement[]): Explanation {
-  const kind = diagram?.kind ?? 'architecture';
+  // a template with no guide says nothing about what its shapes mean, so they are described plainly
+  const kind: GuideId | null = !diagram ? 'architecture' : templateOnly(diagram) ? null : diagram.kind;
   const els = diagram?.elements ?? all;
   const name = nameOf(el, all);
   const out = (title: string, ...body: (string | false | undefined)[]): Explanation => ({ title, body: body.filter((b): b is string => !!b) });
@@ -168,6 +205,7 @@ export function explainElement(el: XElement, diagram: BoardDiagram | undefined, 
   switch (kind) {
     case 'flowchart':
     case 'activity':
+    case 'interaction':
     case 'bpmn': {
       if (el.type === 'ellipse' && !el.text.trim()) return el.strokeWidth >= 3 ? out(say('fcEndDot'), say('fcEndDotDesc')) : out(say('fcStartDot'), say('fcStartDotDesc'));
       if (el.type === 'rectangle' && el.height <= 14 && !el.text.trim()) return out(say('fcBar'), say('fcBarDesc'));
@@ -207,9 +245,11 @@ export function explainElement(el: XElement, diagram: BoardDiagram | undefined, 
   }
 }
 
+const UML_STRUCTURE = new Set<GuideId>(['object', 'package', 'profile', 'composite', 'deployment', 'communication', 'timing']);
+
 type Out = (title: string, ...body: (string | false | undefined)[]) => Explanation;
 
-function explainConnector(el: XElement, kind: GuideId, els: XElement[], all: XElement[], out: Out): Explanation {
+function explainConnector(el: XElement, kind: GuideId | null, els: XElement[], all: XElement[], out: Out): Explanation {
   const a = endShape(el, all, 0);
   const b = endShape(el, all, 1);
   const from = nameOf(a, all);
@@ -251,9 +291,15 @@ function explainConnector(el: XElement, kind: GuideId, els: XElement[], all: XEl
       return out(say('slHandoff'), say('slHandoffDesc', { from, to, fromLane: laneName(la, els), toLane: laneName(lb, els) }), label && say('fcCondition', { label }));
   }
 
-  if (kind === 'flowchart' || kind === 'activity' || kind === 'swimlane' || kind === 'bpmn') {
+  if (kind === 'flowchart' || kind === 'activity' || kind === 'swimlane' || kind === 'bpmn' || kind === 'interaction') {
     if (dashed) return out(say('fcFlow'), say('fcBack', { from, to }), label && say('fcCondition', { label }));
     return out(say('fcFlow'), say('fcFlowDesc', { from, to }), label && say('fcCondition', { label }));
+  }
+
+  // the other UML diagrams: a dashed arrow is a dependency («import», «use», «deploy»…), not an event
+  if (kind && UML_STRUCTURE.has(kind) && dashed && (h0 !== 'none' || h1 !== 'none')) {
+    const [src, dst] = h1 === 'none' ? [to, from] : [from, to];
+    return out(say('clsDepend'), say('clsDependDesc', { from: src, to: dst }), labelled);
   }
 
   // architecture, and anything drawn by hand
@@ -342,6 +388,8 @@ function laneName(lane: XElement, els: XElement[]): string {
 export function explainDiagram(d: BoardDiagram): Explanation {
   const links = d.elements.filter(isConnector).length;
   const nodes = d.elements.filter((e) => !isConnector(e) && e.type !== 'text' && e.type !== 'freedraw').length;
+  const tpl = templateOnly(d) ? templateById(d.template) : undefined;
+  if (tpl) return { title: tpl.name, body: [t('kc.explainDetected', { type: tpl.name }), tpl.description, t('kc.explainCounts', { nodes, links })] };
   return {
     title: t(guideKey(d.kind, 'name')),
     body: [t('kc.explainDetected', { type: t(guideKey(d.kind, 'name')) }), t(guideKey(d.kind, 'read')), t('kc.explainCounts', { nodes, links })],

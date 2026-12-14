@@ -5,6 +5,7 @@
  */
 import type { TKey } from '../i18n';
 import { SAMPLE_CODE } from '../dsl/samples';
+import { ACTIVITY, COMPONENT, USE_CASE } from '../templates/uml';
 
 export type GuideId =
   | 'flowchart'
@@ -20,6 +21,24 @@ export type GuideId =
   | 'architecture'
   | 'mindmap'
   | 'org'
+  | 'deployment'
+  | 'object'
+  | 'package'
+  | 'timing'
+  | 'communication'
+  | 'interaction'
+  | 'composite'
+  | 'profile'
+  | 'neural'
+  | 'transformer'
+  | 'rl'
+  | 'agent'
+  | 'genetic'
+  | 'safety'
+  | 'c4'
+  | 'dfd'
+  | 'faulttree'
+  | 'causalloop'
   | 'decisiontree'
   | 'valuestream'
   | 'sipoc'
@@ -90,6 +109,17 @@ export type SymbolKind =
   | 'icon-box'
   | 'centre'
   | 'branch'
+  | 'node'
+  | 'artifact'
+  | 'object'
+  | 'package'
+  | 'timing'
+  | 'port'
+  | 'frame-ref'
+  | 'extension'
+  | 'neuron'
+  | 'layer'
+  | 'genes'
   | 'sticky'
   | 'card'
   | 'column'
@@ -102,6 +132,14 @@ export type SymbolKind =
   | 'pyramid'
   | 'venn'
   | 'cycle'
+  | 'genes'
+  | 'person'
+  | 'datastore'
+  | 'and-gate'
+  | 'or-gate'
+  | 'link-plus'
+  | 'link-minus'
+  | 'delay'
   | 'device'
   | 'router';
 
@@ -115,7 +153,7 @@ export interface Notation {
 
 export interface GuideEntry {
   id: GuideId;
-  group: 'process' | 'uml' | 'data' | 'planning' | 'business' | 'ideas';
+  group: 'process' | 'uml' | 'data' | 'architecture' | 'ai' | 'planning' | 'business' | 'ideas';
   /**
    * The example: diagram code, a template of the gallery's (by id), or Mermaid code that is drawn as
    * a picture (shown as code, to open in the code panel).
@@ -130,69 +168,6 @@ export interface GuideEntry {
  * Every entry has text under `kc.<id>.`: name, purpose, read (how to read it), make (how to make one)
  * and each notation's key and `<key>Desc`. A new type is one entry here plus that text in every locale.
  */
-
-const ACTIVITY = `flowchart
-// Activity diagram: a bar splits the work into parallel paths and joins them again
-direction down
-
-Start [shape: start]
-Receive order
-In stock? [shape: diamond, color: orange]
-Fork [shape: bar]
-Pack items [color: blue]
-Charge card [color: blue]
-Join [shape: bar]
-Ship order
-Cancel order [color: red]
-End [shape: end]
-
-Start > Receive order > In stock?
-In stock? > Fork: yes
-In stock? > Cancel order: no
-Fork > Pack items, Charge card
-Pack items > Join
-Charge card > Join
-Join > Ship order > End
-Cancel order > End
-`;
-
-const USE_CASE = `// Use case diagram: actors outside the system, use cases (ovals) inside it
-direction right
-
-Customer [icon: user]
-group Online shop [color: gray] {
-  Browse products [shape: oval]
-  Place order [shape: oval]
-  Pay [shape: oval]
-  Track delivery [shape: oval]
-}
-Payment provider [icon: credit-card]
-
-Customer - Browse products
-Customer - Place order
-Customer - Track delivery
-Place order --> Pay: «include»
-Pay - Payment provider
-`;
-
-const COMPONENT = `// Component diagram: parts of the software and what each depends on
-direction right
-
-group Web shop [color: blue] {
-  Storefront UI [icon: layout-dashboard]
-  Cart [icon: shopping-cart]
-}
-group Back end [color: green] {
-  Orders API [icon: server]
-  Catalogue [icon: book-open]
-  Payments [icon: credit-card]
-}
-
-Storefront UI --> Catalogue: ICatalogue
-Storefront UI --> Orders API: IOrders
-Cart --> Orders API
-Orders API --> Payments: IPayment
-`;
 
 const GANTT = `gantt
   title Website relaunch
@@ -347,7 +322,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     id: 'architecture',
-    group: 'data',
+    group: 'architecture',
     example: { code: SAMPLE_CODE.architecture },
     tags: 'system design cloud aws azure gcp services infrastructure',
     notations: [
@@ -379,6 +354,203 @@ export const GUIDE: GuideEntry[] = [
       { key: 'role', symbol: 'rect' },
       { key: 'reports', symbol: 'line' },
       { key: 'dotted', symbol: 'line-dotted', notDrawn: true },
+    ],
+  },  {
+    id: 'deployment',
+    group: 'uml',
+    example: { template: 'deployment' },
+    tags: 'uml deployment nodes servers devices artifacts infrastructure hardware',
+    notations: [
+      { key: 'node', symbol: 'node' },
+      { key: 'environment', symbol: 'rect' },
+      { key: 'artifact', symbol: 'artifact' },
+      { key: 'path', symbol: 'line' },
+    ],
+  },
+  {
+    id: 'object',
+    group: 'uml',
+    example: { template: 'object' },
+    tags: 'uml object instance snapshot values links',
+    notations: [
+      { key: 'object', symbol: 'object' },
+      { key: 'slot', symbol: 'class' },
+      { key: 'link', symbol: 'line' },
+    ],
+  },
+  {
+    id: 'package',
+    group: 'uml',
+    example: { template: 'package' },
+    tags: 'uml package namespace modules dependencies import',
+    notations: [
+      { key: 'package', symbol: 'package' },
+      { key: 'nested', symbol: 'group' },
+      { key: 'import', symbol: 'arrow-dashed' },
+    ],
+  },
+  {
+    id: 'timing',
+    group: 'uml',
+    example: { template: 'timing' },
+    tags: 'uml timing states over time waveform real time constraint',
+    notations: [
+      { key: 'lifeline', symbol: 'rect' },
+      { key: 'state', symbol: 'timing' },
+      { key: 'message', symbol: 'arrow-dashed' },
+      { key: 'constraint', symbol: 'line' },
+    ],
+  },
+  {
+    id: 'communication',
+    group: 'uml',
+    example: { template: 'communication' },
+    tags: 'uml communication collaboration objects numbered messages',
+    notations: [
+      { key: 'object', symbol: 'object' },
+      { key: 'link', symbol: 'line' },
+      { key: 'message', symbol: 'arrow' },
+    ],
+  },
+  {
+    id: 'interaction',
+    group: 'uml',
+    example: { template: 'interaction-overview' },
+    tags: 'uml interaction overview frames ref sd activity sequence',
+    notations: [
+      { key: 'frame', symbol: 'fragment' },
+      { key: 'ref', symbol: 'frame-ref' },
+      { key: 'decision', symbol: 'diamond' },
+      { key: 'flow', symbol: 'arrow' },
+    ],
+  },
+  {
+    id: 'composite',
+    group: 'uml',
+    example: { template: 'composite-structure' },
+    tags: 'uml composite structure parts ports connectors internal',
+    notations: [
+      { key: 'part', symbol: 'rect' },
+      { key: 'port', symbol: 'port' },
+      { key: 'connector', symbol: 'line' },
+    ],
+  },
+  {
+    id: 'profile',
+    group: 'uml',
+    example: { template: 'profile' },
+    tags: 'uml profile stereotype metaclass extension tagged values',
+    notations: [
+      { key: 'stereotype', symbol: 'class' },
+      { key: 'metaclass', symbol: 'rect' },
+      { key: 'extension', symbol: 'extension' },
+    ],
+  },
+  {
+    id: 'neural',
+    group: 'ai',
+    example: { template: 'neural-network' },
+    tags: 'neural network deep learning layers neurons perceptron mlp cnn rnn weights',
+    notations: [
+      { key: 'neuron', symbol: 'neuron' },
+      { key: 'layer', symbol: 'layer' },
+      { key: 'weight', symbol: 'line' },
+      { key: 'flow', symbol: 'arrow' },
+    ],
+  },
+  {
+    id: 'transformer',
+    group: 'ai',
+    example: { template: 'transformer' },
+    tags: 'transformer attention encoder decoder llm gpt bert self-attention',
+    notations: [
+      { key: 'embedding', symbol: 'rounded' },
+      { key: 'attention', symbol: 'rounded' },
+      { key: 'norm', symbol: 'rect' },
+      { key: 'residual', symbol: 'arrow-dashed' },
+      { key: 'stack', symbol: 'group' },
+    ],
+  },
+  {
+    id: 'rl',
+    group: 'ai',
+    example: { template: 'rl-loop' },
+    tags: 'reinforcement learning agent environment reward policy rlhf loop',
+    notations: [
+      { key: 'agent', symbol: 'rounded' },
+      { key: 'environment', symbol: 'rect' },
+      { key: 'action', symbol: 'arrow' },
+      { key: 'reward', symbol: 'arrow-dashed' },
+      { key: 'loop', symbol: 'cycle' },
+    ],
+  },
+  {
+    id: 'agent',
+    group: 'ai',
+    example: { template: 'agent-loop' },
+    tags: 'ai agent agentic loop react tools llm planner memory router handoff guardrails human in the loop',
+    notations: [
+      { key: 'goal', symbol: 'rect' },
+      { key: 'model', symbol: 'rounded' },
+      { key: 'tool', symbol: 'rect' },
+      { key: 'decision', symbol: 'diamond' },
+      { key: 'memory', symbol: 'cylinder' },
+      { key: 'loop', symbol: 'cycle' },
+      { key: 'handoff', symbol: 'arrow-dashed' },
+    ],
+  },
+  {
+    id: 'genetic',
+    group: 'ai',
+    example: { template: 'genetic-algorithm' },
+    tags: 'genetic algorithm evolutionary evolution population fitness selection crossover mutation neuroevolution neat',
+    notations: [
+      { key: 'population', symbol: 'rect' },
+      { key: 'fitness', symbol: 'rounded' },
+      { key: 'selection', symbol: 'diamond' },
+      { key: 'chromosome', symbol: 'genes' },
+      { key: 'generation', symbol: 'cycle' },
+    ],
+  },
+  {
+    id: 'safety',
+    group: 'ai',
+    example: { template: 'alignment' },
+    tags: 'ai safety alignment oversight interpretability defence in depth swiss cheese risk constitutional debate agi asi',
+    notations: [
+      { key: 'goal', symbol: 'rounded' },
+      { key: 'failure', symbol: 'rounded' },
+      { key: 'safeguard', symbol: 'rect' },
+      { key: 'check', symbol: 'diamond' },
+      { key: 'oversight', symbol: 'actor' },
+      { key: 'feedback', symbol: 'arrow-dashed' },
+    ],
+  },
+  {
+    id: 'c4',
+    group: 'architecture',
+    example: { template: 'c4-container' },
+    tags: 'c4 model context container component software architecture system landscape simon brown',
+    notations: [
+      { key: 'person', symbol: 'person' },
+      { key: 'system', symbol: 'rounded' },
+      { key: 'container', symbol: 'rounded' },
+      { key: 'external', symbol: 'rect' },
+      { key: 'boundary', symbol: 'group' },
+      { key: 'relationship', symbol: 'arrow-dashed' },
+    ],
+  },
+  {
+    id: 'dfd',
+    group: 'architecture',
+    example: { template: 'dfd' },
+    tags: 'data flow diagram dfd process data store external entity threat model stride trust boundary',
+    notations: [
+      { key: 'external', symbol: 'rect' },
+      { key: 'process', symbol: 'circle-thin' },
+      { key: 'store', symbol: 'datastore' },
+      { key: 'flow', symbol: 'arrow' },
+      { key: 'boundary', symbol: 'line-dotted' },
     ],
   },
   {
@@ -426,7 +598,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     id: 'network',
-    group: 'data',
+    group: 'architecture',
     example: { template: 'network' },
     tags: 'network it infrastructure lan wifi firewall router switch topology',
     notations: [
@@ -599,12 +771,41 @@ export const GUIDE: GuideEntry[] = [
       { key: 'flow', symbol: 'arrow' },
     ],
   },
+  {
+    id: 'faulttree',
+    group: 'process',
+    example: { template: 'fault-tree' },
+    tags: 'fault tree analysis fta and or gate reliability safety risk failure root cause probability',
+    notations: [
+      { key: 'top', symbol: 'rect' },
+      { key: 'and', symbol: 'and-gate' },
+      { key: 'or', symbol: 'or-gate' },
+      { key: 'basic', symbol: 'circle-thin' },
+      { key: 'undeveloped', symbol: 'diamond' },
+    ],
+  },
+  {
+    id: 'causalloop',
+    group: 'business',
+    example: { template: 'causal-loop' },
+    tags: 'causal loop diagram cld systems thinking feedback reinforcing balancing delay',
+    notations: [
+      { key: 'variable', symbol: 'rounded' },
+      { key: 'positive', symbol: 'link-plus' },
+      { key: 'negative', symbol: 'link-minus' },
+      { key: 'reinforcing', symbol: 'cycle' },
+      { key: 'balancing', symbol: 'cycle' },
+      { key: 'delay', symbol: 'delay' },
+    ],
+  },
 ];
 
 export const GROUPS: { id: GuideEntry['group']; label: TKey }[] = [
   { id: 'process', label: 'kc.groupProcess' },
   { id: 'uml', label: 'kc.groupUml' },
   { id: 'data', label: 'kc.groupData' },
+  { id: 'architecture', label: 'kc.groupArchitecture' },
+  { id: 'ai', label: 'kc.groupAi' },
   { id: 'planning', label: 'kc.groupPlanning' },
   { id: 'business', label: 'kc.groupBusiness' },
   { id: 'ideas', label: 'kc.groupIdeas' },

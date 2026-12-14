@@ -3,8 +3,7 @@ import { BookOpen, X } from 'lucide-react';
 import { PanelResizer } from './PanelResizer';
 import { useStore, screenToWorld } from '../store/store';
 import { hitTest } from '../lib/geometry';
-import { boardDiagrams, diagramFor, explainDiagram, explainElement, nameOf, type BoardDiagram } from '../help/explain';
-import { guideKey } from '../help/guide';
+import { boardDiagrams, diagramFor, diagramName, explainDiagram, explainElement, nameOf, templateOnly, type BoardDiagram } from '../help/explain';
 import { AskCopilot } from './AskCopilot';
 import { useLanguage, useT } from '../i18n';
 import type { XElement } from '../types';
@@ -82,7 +81,7 @@ export function ExplainPanel() {
             <select value={Math.min(chosen, diagrams.length - 1)} onChange={(e) => setChosen(Number(e.target.value))}>
               {diagrams.map((d, i) => (
                 <option key={d.id ?? 'loose'} value={i}>
-                  {i + 1}. {t(guideKey(d.kind, 'name'))}
+                  {i + 1}. {diagramName(d)}
                 </option>
               ))}
             </select>
@@ -90,18 +89,20 @@ export function ExplainPanel() {
         )}
 
         {about && diagram && (
-          <section className="explain-diagram" data-kind={diagram.kind}>
+          <section className="explain-diagram" data-kind={diagram.kind} data-template={diagram.template}>
             <h4>{about.title}</h4>
             {diagram.inferred && <p className="hint">{t('kc.explainNoDiagram')}</p>}
             {about.body.map((p) => (
               <p key={p}>{p}</p>
             ))}
-            <button
-              className="pill small"
-              onClick={() => set({ helpOpen: true, helpTab: 'diagrams', helpGuide: diagram.kind })}
-            >
-              <BookOpen size={13} /> {t('kc.explainOpenGuide')}
-            </button>
+            {!templateOnly(diagram) && (
+              <button
+                className="pill small"
+                onClick={() => set({ helpOpen: true, helpTab: 'diagrams', helpGuide: diagram.kind })}
+              >
+                <BookOpen size={13} /> {t('kc.explainOpenGuide')}
+              </button>
+            )}
           </section>
         )}
 

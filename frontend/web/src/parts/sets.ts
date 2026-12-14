@@ -3,6 +3,9 @@ import { t, useI18n, type TKey } from '../i18n';
 import { STICKY, TINT, grouped, mk, type Kit } from '../templates/kit';
 import { SHAPE_ITEMS } from '../templates/library';
 import { UI } from '../templates/mockups';
+import { artifact, node3d, pkg } from '../templates/uml';
+import { denseLayer, featureStack, neuron } from '../templates/ml';
+import { C4, c4Box, c4Boundary, c4Person } from '../templates/arch';
 import { createElement, normalizeLinear } from '../lib/element';
 
 /*
@@ -21,8 +24,13 @@ export type PartSetId =
   | 'state'
   | 'usecase'
   | 'component'
+  | 'deployment'
+  | 'package'
   | 'erd'
   | 'architecture'
+  | 'neural'
+  | 'agent'
+  | 'c4'
   | 'mindmap'
   | 'org'
   | 'kanban'
@@ -526,6 +534,68 @@ const slides: PartItem[] = [
 
 /* ---------- the sets ---------- */
 
+/* ---------- UML deployment and package ---------- */
+
+const deploymentParts: PartItem[] = [
+  { id: 'dep-node', nameKey: 'kc.deployment.node', tags: 'node server machine hardware 3d box', role: 'node', build: (h) => node3d(h, 0, 0, 220, 140, '«node»\nServer') },
+  { id: 'dep-device', nameKey: 'kc.deployment.device', tags: 'device phone mobile client hardware', role: 'node', build: (h) => node3d(h, 0, 0, 180, 120, '«device»\nPhone', TINT.teal) },
+  { id: 'dep-env', nameKey: 'kc.deployment.environment', tags: 'execution environment runtime container jvm os', role: 'node', build: (h) => [h.shape('rectangle', 0, 0, 200, 90, '«executionEnvironment»\nRuntime', { bg: '#ffffff', stroke: TINT.blue[0], roundness: false, fontSize: 14, verticalAlign: 'top' })] },
+  { id: 'dep-artifact', nameKey: 'kc.deployment.artifact', tags: 'artifact file jar binary deployed', role: 'node', build: (h) => artifact(h, 0, 0, 'app.jar') },
+  { id: 'dep-db', nameKey: 'kc.flowchart.store', tags: 'database storage cylinder', role: 'node', build: (h) => [h.shape('cylinder', 0, 0, 120, 100, 'Database', { bg: TINT.green[1], stroke: TINT.green[0] })] },
+  { id: 'dep-path', nameKey: 'kc.deployment.path', tags: 'communication path link protocol', role: 'connector', build: connector('none', 'none', { text: () => 'HTTPS' }) },
+  { id: 'dep-deploy', nameKey: 'kc.deployment.deploy', tags: 'deploy dependency dashed', role: 'connector', build: connector('none', 'arrow', { dashed: true, text: () => '«deploy»' }) },
+];
+
+const packageParts: PartItem[] = [
+  { id: 'pkg-package', nameKey: 'kc.package.package', tags: 'package folder namespace module', role: 'node', build: (h) => pkg(h, 0, 0, 220, 140, 'package') },
+  { id: 'pkg-model', nameKey: 'kc.package.nested', tags: 'nested package subsystem', role: 'node', build: (h) => [...pkg(h, 0, 0, 300, 200, 'outer', TINT.blue), ...pkg(h, 20, 70, 120, 110, 'inner', TINT.blue)] },
+  { id: 'pkg-import', nameKey: 'kc.package.import', tags: 'import dependency dashed', role: 'connector', build: connector('none', 'arrow', { dashed: true, text: () => '«import»' }) },
+  { id: 'pkg-access', nameKey: 'kc.package.access', tags: 'access private import dashed', role: 'connector', build: connector('none', 'arrow', { dashed: true, text: () => '«access»' }) },
+  { id: 'pkg-merge', nameKey: 'kc.package.merge', tags: 'merge package dashed', role: 'connector', build: connector('none', 'arrow', { dashed: true, text: () => '«merge»' }) },
+];
+
+/* ---------- neural networks ---------- */
+
+const neuralParts: PartItem[] = [
+  { id: 'nn-neuron', nameKey: 'kc.neural.neuron', tags: 'neuron node unit perceptron circle', role: 'node', build: (h) => [neuron(h, 26, 26, TINT.blue, '', 26)] },
+  { id: 'nn-layer', nameKey: 'kc.neural.layer', tags: 'layer dense fully connected neurons column', role: 'node', build: (h) => denseLayer(h, 4) },
+  { id: 'nn-weight', nameKey: 'kc.neural.weight', tags: 'weight connection edge synapse', role: 'connector', build: connector('none', 'none', { stroke: '#adb5bd' }) },
+  { id: 'nn-conv', nameKey: 'kc.neural.conv', tags: 'convolution feature maps cnn filters stack', role: 'node', build: (h) => { const s = featureStack(h, 0, 30, 90, 90, 4, 'Conv', TINT.blue); return [s.front, ...s.els.filter((e) => e.id !== s.front.id)]; } },
+  { id: 'nn-attention', nameKey: 'kc.transformer.attention', tags: 'attention self-attention multi-head transformer', role: 'node', build: (h) => [h.shape('rectangle', 0, 0, 220, 50, 'Multi-head attention', { bg: TINT.orange[1], stroke: TINT.orange[0], fontSize: 15, roundness: true })] },
+  { id: 'nn-norm', nameKey: 'kc.transformer.norm', tags: 'add norm layer normalization residual', role: 'node', build: (h) => [h.shape('rectangle', 0, 0, 220, 44, 'Add & norm', { bg: TINT.yellow[1], stroke: TINT.yellow[0], fontSize: 15, roundness: true })] },
+  { id: 'nn-ffn', nameKey: 'kc.neural.ffn', tags: 'feed forward mlp dense block', role: 'node', build: (h) => [h.shape('rectangle', 0, 0, 220, 44, 'Feed forward', { bg: TINT.blue[1], stroke: TINT.blue[0], fontSize: 15, roundness: true })] },
+  { id: 'nn-softmax', nameKey: 'kc.neural.softmax', tags: 'softmax output probabilities classifier', role: 'node', build: (h) => [h.shape('rectangle', 0, 0, 160, 44, 'Softmax', { bg: TINT.purple[1], stroke: TINT.purple[0], fontSize: 15, roundness: true })] },
+  { id: 'nn-flow', nameKey: 'kc.neural.flow', tags: 'arrow data flow forward', role: 'connector', build: connector('none', 'arrow') },
+  { id: 'nn-residual', nameKey: 'kc.transformer.residual', tags: 'residual skip connection dashed', role: 'connector', build: connector('none', 'arrow', { dashed: true }) },
+];
+
+/** Boxes for agentic AI: tinted, with an icon where it helps to tell them apart. */
+const agentBox = (text: string, tint: readonly [string, string], icon?: string) => (h: Kit) => [
+  h.shape('rectangle', 0, 0, 180, 70, text, { bg: tint[1], stroke: tint[0], fontSize: 15, roundness: true, ...(icon && { icon }) }),
+];
+const agentParts: PartItem[] = [
+  { id: 'ag-agent', nameKey: 'kc.agent.agentBox', tags: 'agent ai bot assistant', role: 'node', build: agentBox('Agent', TINT.blue, 'lucide:bot') },
+  { id: 'ag-model', nameKey: 'kc.agent.model', tags: 'model llm think reason', role: 'node', build: agentBox('Model', TINT.purple, 'lucide:brain') },
+  { id: 'ag-tool', nameKey: 'kc.agent.tool', tags: 'tool function call api', role: 'node', build: agentBox('Tool', TINT.gray, 'lucide:wrench') },
+  { id: 'ag-memory', nameKey: 'kc.agent.memory', tags: 'memory store vector database', role: 'node', build: (h) => [h.shape('cylinder', 0, 0, 120, 100, 'Memory', { bg: TINT.yellow[1], stroke: TINT.yellow[0], fontSize: 15 })] },
+  { id: 'ag-human', nameKey: 'kc.agent.human', tags: 'human person reviewer approval hitl', role: 'node', build: agentBox('Human review', TINT.orange, 'lucide:user-check') },
+  { id: 'ag-guardrail', nameKey: 'kc.agent.guardrail', tags: 'guardrail safety filter check policy', role: 'node', build: agentBox('Guardrail', TINT.red, 'lucide:shield-check') },
+  { id: 'ag-decision', nameKey: 'kc.agent.decision', tags: 'decision done check router', role: 'node', build: (h) => [h.shape('diamond', 0, 0, 150, 100, 'Done?', { bg: TINT.yellow[1], stroke: TINT.yellow[0], fontSize: 15 })] },
+  { id: 'ag-flow', nameKey: 'kc.neural.flow', tags: 'arrow flow step', role: 'connector', build: connector('none', 'arrow') },
+  { id: 'ag-handoff', nameKey: 'kc.agent.handoff', tags: 'handoff dashed feedback', role: 'connector', build: connector('none', 'arrow', { dashed: true }) },
+];
+
+const c4Parts: PartItem[] = [
+  { id: 'c4-person', nameKey: 'kc.c4.person', tags: 'person user actor customer', role: 'node', build: (h) => c4Person(h, 0, 0, 'Person', 'Description').els },
+  { id: 'c4-system', nameKey: 'kc.c4.system', tags: 'software system', role: 'node', build: (h) => [c4Box(h, 0, 0, 240, 110, 'System', 'Software System', 'What it does', C4.system)] },
+  { id: 'c4-container', nameKey: 'kc.c4.container', tags: 'container app service', role: 'node', build: (h) => [c4Box(h, 0, 0, 240, 110, 'Container', 'Container: technology', 'What it does', C4.container)] },
+  { id: 'c4-database', nameKey: 'kc.c4.database', tags: 'database store container cylinder', role: 'node', build: (h) => [c4Box(h, 0, 0, 240, 120, 'Database', 'Container: technology', 'What it stores', C4.container, 'cylinder')] },
+  { id: 'c4-component', nameKey: 'kc.c4.component', tags: 'component module controller', role: 'node', build: (h) => [c4Box(h, 0, 0, 240, 110, 'Component', 'Component', 'What it does', C4.component)] },
+  { id: 'c4-external', nameKey: 'kc.c4.external', tags: 'external system third party', role: 'node', build: (h) => [c4Box(h, 0, 0, 240, 110, 'External system', 'External System', 'What it does', C4.external)] },
+  { id: 'c4-boundary', nameKey: 'kc.c4.boundary', tags: 'boundary group system scope', build: (h) => c4Boundary(h, 0, 0, 420, 280, 'System', 'Software System') },
+  { id: 'c4-rel', nameKey: 'kc.c4.relationship', tags: 'relationship uses arrow dashed', role: 'connector', build: connector('none', 'arrow', { dashed: true, text: () => 'Uses' }) },
+];
+
 export const PART_SETS: PartSet[] = [
   { id: 'flowchart', labelKey: 'kc.flowchart.name', tags: 'flowchart process activity decision tree user flow', items: flowchart, joint: ARROW },
   { id: 'swimlane', labelKey: 'kc.swimlane.name', tags: 'swimlane cross functional lanes phases', items: swimlane, joint: { ...ARROW, dir: 'right' } },
@@ -535,8 +605,13 @@ export const PART_SETS: PartSet[] = [
   { id: 'state', labelKey: 'kc.state.name', tags: 'uml state machine', items: state, joint: { start: 'none', end: 'arrow', routing: 'curved', dir: 'right' } },
   { id: 'usecase', labelKey: 'kc.usecase.name', tags: 'uml use case actors', items: usecase, joint: { start: 'none', end: 'none', routing: 'straight', dir: 'right' } },
   { id: 'component', labelKey: 'kc.component.name', tags: 'uml component interfaces', items: component, joint: { start: 'none', end: 'arrow', routing: 'elbow', dashed: true, dir: 'right' } },
+  { id: 'deployment', labelKey: 'kc.deployment.name', tags: 'uml deployment nodes servers devices artifacts', items: deploymentParts, joint: { start: 'none', end: 'none', routing: 'straight', dir: 'right' } },
+  { id: 'package', labelKey: 'kc.package.name', tags: 'uml package namespaces modules dependencies', items: packageParts, joint: { start: 'none', end: 'arrow', routing: 'straight', dashed: true, dir: 'right' } },
   { id: 'erd', labelKey: 'kc.erd.name', tags: 'erd entity relationship database schema tables', items: erd, joint: { start: 'bar', end: 'crowfoot', routing: 'elbow', dir: 'right' } },
   { id: 'architecture', labelKey: 'kc.architecture.name', tags: 'architecture cloud aws azure gcp system design ai agents', items: architecture, joint: { start: 'none', end: 'arrow', routing: 'elbow', dir: 'right' }, moreIcons: 'all' },
+  { id: 'c4', labelKey: 'kc.c4.name', tags: 'c4 model context container component software architecture', items: c4Parts, joint: { start: 'none', end: 'arrow', routing: 'straight', dashed: true, dir: 'down' } },
+  { id: 'neural', labelKey: 'kc.neural.name', tags: 'neural network deep learning layers transformer attention cnn', items: neuralParts, joint: { start: 'none', end: 'arrow', routing: 'straight', dir: 'right' } },
+  { id: 'agent', labelKey: 'kc.agent.name', tags: 'ai agent agentic tools memory planner guardrails human loop', items: agentParts, joint: { start: 'none', end: 'arrow', routing: 'elbow', dir: 'right' } },
   { id: 'mindmap', labelKey: 'kc.mindmap.name', tags: 'mind map ideas tree', items: mindmap, joint: { start: 'none', end: 'none', routing: 'curved', dir: 'right' } },
   { id: 'org', labelKey: 'kc.org.name', tags: 'org chart organisation hierarchy people team', items: org, joint: { start: 'none', end: 'none', routing: 'elbow', dir: 'down' } },
   { id: 'kanban', labelKey: 'templates.kanbanName', tags: 'kanban project board agile scrum tasks retro', items: kanban, joint: ARROW },

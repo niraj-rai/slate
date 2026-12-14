@@ -55,6 +55,18 @@ describe('rankItems', () => {
     expect(r[0].indices).toEqual([0, 1, 2, 3]);
   });
 
+  it('drops scattered-letter matches when something contains the whole query', () => {
+    const list = [
+      { id: 'dup', label: 'Duplicate' },
+      { id: 'tpl', label: 'Insert template: UML deployment diagram', keywords: 'UML & data uml deployment nodes servers devices artifacts infrastructure' },
+    ];
+    expect(rankItems(list, 'duplicate').map((r) => r.item.id)).toEqual(['dup']);
+    // with nothing containing it whole, scattered matches still count
+    expect(rankItems(list, 'dpldgm').map((r) => r.item.id)).toEqual(['tpl']);
+    // short queries stay fully fuzzy
+    expect(ids('zi')[0]).toBe('zoomIn');
+  });
+
   it('drops items that do not match', () => {
     expect(ids('qqq')).toEqual([]);
   });
