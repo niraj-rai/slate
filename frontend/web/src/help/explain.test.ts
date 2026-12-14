@@ -6,7 +6,10 @@ import { createElement } from '../lib/element';
 import { loadIcons } from '../icons/registry';
 import { SAMPLE_CODE } from '../dsl/samples';
 import type { XElement } from '../types';
-import { boardDiagrams, diagramFor, explainDiagram, explainElement, kindOfCode } from './explain';
+import { boardDiagrams, diagramFor, diagramName, explainDiagram, explainElement, kindOfCode, templateOnly } from './explain';
+import { TEMPLATES } from '../templates/templates';
+import { GUIDE } from './guide';
+import { DEFAULT_STYLE } from '../lib/constants';
 
 beforeAll(() => loadIcons(), 60_000);
 
@@ -146,5 +149,59 @@ describe('explaining swimlanes and architecture', () => {
     expect(explain(arrowLabelled(els, 'SQL'))).toMatch(/^Two-way/);
     expect(explain(byText(els, 'Postgres'))).toMatch(/^Data store/);
     expect(explain(els.find((e) => e.type === 'frame' && e.name === 'Services'))).toMatch(/^Group \| “Services”/);
+  });
+});
+
+describe('boards made from templates', () => {
+  const fromTemplate = (id: string) => {
+    const tpl = TEMPLATES.find((x) => x.id === id)!;
+    return tpl.build!(DEFAULT_STYLE).map((e) => ({ ...e, meta: { ...e.meta, template: id } }));
+  };
+
+  it('names a template with no guide after the template, not as a flowchart', () => {
+    const els = fromTemplate('meeting');
+    const [d] = boardDiagrams(els, '');
+    expect(d.template).toBe('meeting');
+    expect(d.inferred).toBe(false);
+    expect(templateOnly(d)).toBe(true);
+    expect(diagramName(d)).toBe('Meeting notes');
+    const about = explainDiagram(d);
+    expect(about.title).toBe('Meeting notes');
+    expect(about.body[0]).toContain('Meeting notes');
+    expect(about.body.join(' ')).not.toMatch(/Flowchart/);
+    // its shapes are described plainly, not as steps of a flow
+    const box = els.find((e) => e.type === 'text' && e.text.trim())!;
+    expect(explainElement(box, d, els).title).not.toMatch(/step/i);
+  });
+
+  it('names a value stream map by its guide, not as a flowchart', () => {
+    const [d] = boardDiagrams(fromTemplate('value-stream'), '');
+    expect(d.kind).toBe('valuestream');
+    expect(templateOnly(d)).toBe(false);
+    expect(diagramName(d)).toBe('Value stream map');
+    expect(explainDiagram(d).body.join(' ')).not.toMatch(/Flowchart/);
+  });
+
+  it('uses the template’s guide when it has one, even where the code alone would not tell', async () => {
+    const tpl = TEMPLATES.find((x) => x.id === 'org')!;
+    const { elements } = await generateFromCode(tpl.code!, false);
+    const els = tagDiagram(elements, 'd1', tpl.code!).map((e) => ({ ...e, meta: { ...e.meta, template: 'org' } }));
+    expect(kindOfCode(tpl.code!)).toBe('architecture');
+    const [d] = boardDiagrams(els, '');
+    expect(d.kind).toBe('org');
+    expect(templateOnly(d)).toBe(false);
+    expect(diagramName(d)).toBe('Org chart');
+  });
+
+  it('keeps a template’s shapes apart from shapes drawn by hand', () => {
+    const box = (id: string, x: number) => ({ ...createElement('rectangle', { x, y: 900, width: 100, height: 60, text: id }), id });
+    const els = [...fromTemplate('swot'), box('a', 0), box('b', 300)];
+    const ds = boardDiagrams(els, '');
+    expect(ds.map((d) => d.template)).toEqual(['swot', undefined]);
+    expect(ds[1].inferred).toBe(true);
+  });
+
+  it('gives every guide a template names a real knowledge-center entry', () => {
+    for (const x of TEMPLATES) if (x.guide) expect(GUIDE.some((g) => g.id === x.guide), x.id).toBe(true);
   });
 });

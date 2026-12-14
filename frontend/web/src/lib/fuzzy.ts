@@ -90,8 +90,14 @@ export function rankItems<T extends Rankable>(items: T[], query: string, recent:
       .sort((a, b) => (recency.get(b.id) ?? 0) - (recency.get(a.id) ?? 0) || order.get(a.id)! - order.get(b.id)!)
       .map((item) => ({ item, score: 0, indices: [] }));
   }
+  // When some items contain the typed text as a whole, letters scattered across other items'
+  // words are noise: "duplicate" shouldn't also find d-u-p-l-i-c-a-t-e spread through five tags.
+  const whole = query.toLowerCase().trim();
+  const hasWhole = (x: T) => x.label.toLowerCase().includes(whole) || !!x.keywords?.toLowerCase().includes(whole);
+  const wholeOnly = whole.length >= 3 && items.some(hasWhole);
   const out: (Ranked<T> & { order: number })[] = [];
   items.forEach((item, order) => {
+    if (wholeOnly && !hasWhole(item)) return;
     const label = fuzzyMatch(query, item.label);
     const kw = item.keywords ? fuzzyMatch(query, item.keywords) : null;
     const labelScore = label ? label.score : -Infinity;
