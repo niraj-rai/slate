@@ -12,7 +12,7 @@ test.describe('templates gallery', () => {
     test.skip(app.viewportSize()!.width < 600, 'phones show the gallery without the category list');
     await openGallery(app);
     const cats = app.locator('.tpl-cats button');
-    await expect(cats).toContainText(['All', 'AI & agents', 'Software architecture', 'Flowcharts', 'UML & data', 'Process & business', 'Planning & strategy', 'Brainstorming', 'Agile', 'Wireframes & mockups', 'Presentations']);
+    await expect(cats).toContainText(['All', 'AI & agents', 'Machine learning', 'AGI & AI safety', 'Software architecture', 'Flowcharts', 'UML & data', 'Process & business', 'Planning & strategy', 'Brainstorming', 'Agile', 'Wireframes & mockups', 'Presentations']);
 
     await cats.filter({ hasText: 'Flowcharts' }).click();
     const names = app.locator('.tpl-card .tpl-info strong');
@@ -106,5 +106,173 @@ test.describe('shape library', () => {
       return new Set(s.elements.filter((e) => s.selectedIds.includes(e.id)).map((e) => e.groupIds.at(-1))).size;
     }, '/src/store/store.ts');
     expect(groups).toBe(1);
+  });
+});
+
+test.describe('UML templates', () => {
+  // the name each card shows, and a text the board shows once it's drawn
+  const UML: [string, string][] = [
+    ['UML activity diagram', 'Pack items'],
+    ['UML use case diagram', 'Place order'],
+    ['UML component diagram', 'Orders API'],
+    ['UML deployment diagram', 'orders-service.jar'],
+    ['UML object diagram', 'order42 : Order'],
+    ['UML package diagram', 'infrastructure'],
+    ['UML timing diagram', 'red()'],
+    ['UML communication diagram', '1.3: charge(total)'],
+    ['UML interaction overview', 'Reset password'],
+    ['UML composite structure', 'g : Gearbox'],
+    ['UML profile diagram', 'Microservice'],
+  ];
+
+  test('each UML template inserts and draws', async ({ app }) => {
+    test.setTimeout(240_000);
+    for (const [name, text] of UML) {
+      await openGallery(app);
+      await app.locator('.tpl-search input').fill(name);
+      const card = app.locator('.tpl-card').filter({ has: app.locator('.tpl-info strong', { hasText: name }) }).first();
+      await card.locator('.tpl-actions .primary').click();
+      await expect(app.locator('.modal.templates')).toHaveCount(0);
+      await expect.poll(() => app.locator('.canvas-container').innerText(), { timeout: 45_000, message: name }).toContain(text);
+    }
+  });
+});
+
+test.describe('machine learning templates', () => {
+  const ML: [string, string][] = [
+    ['Neural network (MLP)', 'Hidden layer 1'],
+    ['Convolutional neural network', 'Classification'],
+    ['RNN and LSTM cell', 'Inside an LSTM cell'],
+    ['Transformer architecture', 'Cross-attention'],
+    ['Attention mechanism', 'Concat'],
+    ['Mixture of experts', 'Output'],
+    ['Diffusion model', 'Denoiser U-Net'],
+    ['Fine-tuning pipeline', 'LoRA adapters'],
+    ['Embeddings and vector search', 'Vector index'],
+    ['Reinforcement learning loop', 'Environment'],
+    ['RLHF pipeline', 'Reward model'],
+  ];
+
+  test('each machine learning template inserts and draws', async ({ app }) => {
+    test.setTimeout(240_000);
+    for (const [name, text] of ML) {
+      await openGallery(app);
+      await app.locator('.tpl-search input').fill(name);
+      await app.locator('.tpl-card').filter({ has: app.locator('.tpl-info strong', { hasText: name }) }).first().locator('.tpl-actions .primary').click();
+      await expect(app.locator('.modal.templates')).toHaveCount(0);
+      await expect.poll(() => app.locator('.canvas-container').innerText(), { timeout: 45_000, message: name }).toContain(text);
+    }
+  });
+});
+
+test.describe('agentic AI and evolutionary templates', () => {
+  const ITEMS: [string, string][] = [
+    ['AI agent loop', 'Observe'],
+    ['Planner and executor', 'Goal met?'],
+    ['Agent memory', 'Procedural memory'],
+    ['Router and agent handoff', 'Billing agent'],
+    ['Human-in-the-loop approval', 'Approved?'],
+    ['Self-critique loop', 'Evaluator'],
+    ['Guardrails', 'Grounding check'],
+    ['Genetic algorithm', 'Crossover'],
+    ['Neuroevolution (NEAT)', 'Add a node'],
+    ['Neuro-symbolic AI', 'Symbolic reasoner'],
+  ];
+
+  test('each agentic and evolutionary template inserts and draws', async ({ app }) => {
+    test.setTimeout(240_000);
+    for (const [name, text] of ITEMS) {
+      await openGallery(app);
+      await app.locator('.tpl-search input').fill(name);
+      await app.locator('.tpl-card').filter({ has: app.locator('.tpl-info strong', { hasText: name }) }).first().locator('.tpl-actions .primary').click();
+      await expect(app.locator('.modal.templates')).toHaveCount(0);
+      await expect.poll(() => app.locator('.canvas-container').innerText(), { timeout: 45_000, message: name }).toContain(text);
+    }
+  });
+});
+
+test.describe('AGI and AI safety templates', () => {
+  const ITEMS: [string, string][] = [
+    ['Cognitive architecture (AGI)', 'World model'],
+    ['Recursive self-improvement', 'Does AI research'],
+    ['AI capability levels', 'Narrow AI'],
+    ['Takeoff scenarios', 'human level'],
+    ['AI alignment overview', 'Inner alignment'],
+    ['Scalable oversight: AI debate', 'Human judge'],
+    ['Constitutional AI feedback', 'Principles'],
+    ['Defence in depth', 'Runtime'],
+    ['Interpretability: features and circuits', 'Features'],
+    ['AI risk management cycle', 'Risk matrix'],
+  ];
+
+  test('each AGI and AI safety template inserts and draws', async ({ app }) => {
+    test.setTimeout(240_000);
+    for (const [name, text] of ITEMS) {
+      await openGallery(app);
+      await app.locator('.tpl-search input').fill(name);
+      await app.locator('.tpl-card').filter({ has: app.locator('.tpl-info strong', { hasText: name }) }).first().locator('.tpl-actions .primary').click();
+      await expect(app.locator('.modal.templates')).toHaveCount(0);
+      await expect.poll(() => app.locator('.canvas-container').innerText(), { timeout: 45_000, message: name }).toContain(text);
+    }
+  });
+});
+
+test.describe('software architecture and data templates', () => {
+  const ITEMS: [string, string][] = [
+    ['C4 system context', 'Online bookshop'],
+    ['C4 containers', 'Order worker'],
+    ['C4 components', 'Payment adapter'],
+    ['Kubernetes deployment', 'Deployment: web'],
+    ['Zero-trust architecture', 'Policy decision point'],
+    ['Threat model (STRIDE)', 'STRIDE'],
+    ['Data pipeline (lakehouse)', 'Lakehouse'],
+    ['Data flow diagram', 'Take payment'],
+    ['Star schema', 'fact_sales'],
+    ['ER diagram (Chen notation)', 'Enrols in'],
+  ];
+
+  test('each architecture and data template inserts and draws', async ({ app }) => {
+    test.setTimeout(240_000);
+    for (const [name, text] of ITEMS) {
+      await openGallery(app);
+      await app.locator('.tpl-search input').fill(name);
+      await app.locator('.tpl-card').filter({ has: app.locator('.tpl-info strong', { hasText: name }) }).first().locator('.tpl-actions .primary').click();
+      await expect(app.locator('.modal.templates')).toHaveCount(0);
+      await expect.poll(() => app.locator('.canvas-container').innerText(), { timeout: 45_000, message: name }).toContain(text);
+    }
+  });
+});
+
+test.describe('business, planning and process templates', () => {
+  const ITEMS: [string, string][] = [
+    ['Gantt chart', 'Wireframes'],
+    ['PERT chart', 'Critical path'],
+    ['OKR tree', 'Key results'],
+    ['Impact / effort matrix', 'Quick wins'],
+    ['BCG growth-share matrix', 'Cash cows'],
+    ['PESTLE analysis', 'Environmental'],
+    ['Five forces', 'Competitive rivalry'],
+    ['Decision matrix', 'Weighted total'],
+    ['Business model canvas', 'Value propositions'],
+    ['Flywheel', 'Attract'],
+    ['Service blueprint', 'line of visibility'],
+    ['Fault tree', 'not analysed further'],
+    ['Causal loop diagram', 'Balancing'],
+    ['Empathy map', 'Thinks'],
+    ['Affinity diagram', 'Not sorted yet'],
+    ['User story map', 'Release 1 (MVP)'],
+    ['Sitemap', 'Careers'],
+    ['Concept map', 'Photosynthesis'],
+  ];
+
+  test('each business, planning and process template inserts and draws', async ({ app }) => {
+    test.setTimeout(360_000);
+    for (const [name, text] of ITEMS) {
+      await openGallery(app);
+      await app.locator('.tpl-search input').fill(name);
+      await app.locator('.tpl-card').filter({ has: app.locator('.tpl-info strong', { hasText: name }) }).first().locator('.tpl-actions .primary').click();
+      await expect(app.locator('.modal.templates')).toHaveCount(0);
+      await expect.poll(() => app.locator('.canvas-container').innerText(), { timeout: 45_000, message: name }).toContain(text);
+    }
   });
 });
