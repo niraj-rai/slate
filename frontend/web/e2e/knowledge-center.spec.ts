@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { test, expect, isTouch } from './fixtures';
+import { test, expect, isTouch, openMenu, menuRow } from './fixtures';
 
 /**
  * The knowledge center (Help → Diagram guide), Explain this diagram, and handing a question to
@@ -71,6 +71,34 @@ test.describe('Knowledge center', () => {
     // from the panel to the guide for this kind
     await panel.getByRole('button', { name: 'Open the guide' }).click();
     await expect(app.getByTestId('diagram-guide').getByRole('heading', { name: 'Flowchart' })).toBeVisible();
+  });
+
+  test('the guide covers the rest of UML, and inserts a deployment example', async ({ app }) => {
+    await helpMenu(app, 'Diagram guide');
+    const guide = app.getByTestId('diagram-guide');
+    for (const id of ['deployment', 'object', 'package', 'timing', 'communication', 'interaction', 'composite', 'profile']) await expect(guide.locator(`[data-guide="${id}"]`)).toHaveCount(1);
+    await guide.locator('[data-guide="deployment"]').click();
+    await expect(guide.getByRole('heading', { name: 'UML deployment diagram' })).toBeVisible();
+    await expect(guide).toContainText('Communication path');
+    await app.getByTestId('guide-insert').click();
+    await expect.poll(() => app.locator('.canvas-container').innerText(), { timeout: 45_000 }).toContain('orders-service.jar');
+  });
+
+  test('Explain names a board made from a template after the template', async ({ app }) => {
+    await openMenu(app);
+    await menuRow(app, 'Templates').click();
+    await app.locator('.tpl-search input').fill('value stream');
+    await app.locator('.tpl-card').first().locator('.tpl-actions .primary').click();
+    await expect(app.locator('.scene [data-id]').first()).toBeAttached({ timeout: 45_000 });
+
+    await helpMenu(app, 'Explain this diagram');
+    const about = app.getByTestId('explain-panel').locator('.explain-diagram');
+    await expect(about).toHaveAttribute('data-template', 'value-stream');
+    await expect(about).toContainText('This looks like a Value stream map.');
+    await expect(about).not.toContainText('Flowchart');
+    // the template names its guide, so the button opens the value stream map's, not the flowchart's
+    await about.getByRole('button', { name: 'Open the guide' }).click();
+    await expect(app.getByTestId('diagram-guide').getByRole('heading', { name: 'Value stream map' })).toBeVisible();
   });
 });
 

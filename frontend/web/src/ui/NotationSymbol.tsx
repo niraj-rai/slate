@@ -235,6 +235,67 @@ const SYMBOLS: Record<SymbolKind, React.ReactNode> = {
       <rect x={44} y={20} width={16} height={8} rx={3} />
     </>
   ),
+  node: (
+    <>
+      <rect x={14} y={10} width={32} height={20} />
+      <path d="M14 10 L20 4 L52 4 L46 10 M46 30 L52 24 L52 4" />
+    </>
+  ),
+  artifact: (
+    <>
+      <path d="M18 3 L40 3 L48 11 L48 29 L18 29 Z" />
+      <path d="M40 3 L40 11 L48 11" />
+    </>
+  ),
+  object: (
+    <>
+      <rect x={10} y={6} width={44} height={20} />
+      <line x1={18} y1={20} x2={46} y2={20} />
+    </>
+  ),
+  package: (
+    <>
+      <rect x={10} y={4} width={18} height={7} />
+      <rect x={10} y={11} width={44} height={18} />
+    </>
+  ),
+  timing: <path d="M4 24 L18 24 L18 8 L38 8 L38 24 L48 24 L48 16 L60 16" />,
+  port: (
+    <>
+      <rect x={14} y={4} width={36} height={24} />
+      <rect x={45} y={11} width={10} height={10} fill="var(--island)" />
+    </>
+  ),
+  'frame-ref': (
+    <>
+      <rect x={6} y={4} width={52} height={24} />
+      <path d="M6 12 L18 12 L22 8 L22 4" />
+      <line x1={26} y1={20} x2={46} y2={20} />
+    </>
+  ),
+  extension: (
+    <>
+      {hline(false, 6, 48)}
+      <path d="M48 10 L58 16 L48 22 Z" fill="currentColor" />
+    </>
+  ),
+  neuron: (
+    <>
+      <circle cx={14} cy={16} r={7} />
+      <circle cx={50} cy={16} r={7} />
+      <line x1={21} y1={16} x2={43} y2={16} />
+    </>
+  ),
+  layer: (
+    <>
+      <circle cx={20} cy={6} r={4} />
+      <circle cx={20} cy={16} r={4} />
+      <circle cx={20} cy={26} r={4} />
+      <circle cx={44} cy={11} r={4} />
+      <circle cx={44} cy={21} r={4} />
+      <path d="M24 6 L40 11 M24 6 L40 21 M24 16 L40 11 M24 16 L40 21 M24 26 L40 11 M24 26 L40 21" strokeWidth={1} />
+    </>
+  ),
   sticky: (
     <>
       <path d="M20 5 L44 5 L44 21 L36 27 L20 27 Z" fill="currentColor" fillOpacity={0.15} />
@@ -322,6 +383,49 @@ const SYMBOLS: Record<SymbolKind, React.ReactNode> = {
       <path d="M22 12 L22 6 M42 12 L42 6" />
       <circle cx={21} cy={18} r={1.2} fill="currentColor" />
       <circle cx={27} cy={18} r={1.2} fill="currentColor" />
+    </>
+  ),
+  genes: (
+    <>
+      <rect x={6} y={10} width={13} height={13} />
+      <rect x={19} y={10} width={13} height={13} />
+      <rect x={32} y={10} width={13} height={13} fill="currentColor" fillOpacity={0.35} />
+      <rect x={45} y={10} width={13} height={13} />
+    </>
+  ),
+  person: (
+    <>
+      <circle cx={32} cy={8} r={5} />
+      <rect x={20} y={14} width={24} height={15} rx={5} />
+    </>
+  ),
+  datastore: (
+    <>
+      <path d="M58 6 L8 6 L8 26 L58 26" />
+      <line x1={20} y1={6} x2={20} y2={26} />
+    </>
+  ),
+  'and-gate': <path d="M22 29 L22 15 A10 10 0 0 1 42 15 L42 29 Z" />,
+  'or-gate': <path d="M22 29 Q22 13 32 3 Q42 13 42 29 Q32 23 22 29 Z" />,
+  'link-plus': (
+    <>
+      {hline(false, 6, 56)}
+      {filledHead(58, 16)}
+      <path d="M28 7 L36 7 M32 3 L32 11" />
+    </>
+  ),
+  'link-minus': (
+    <>
+      {hline(false, 6, 56)}
+      {filledHead(58, 16)}
+      <path d="M28 7 L36 7" />
+    </>
+  ),
+  delay: (
+    <>
+      {hline(false, 6, 56)}
+      {filledHead(58, 16)}
+      <path d="M27 24 L31 8 M33 24 L37 8" />
     </>
   ),
 };
