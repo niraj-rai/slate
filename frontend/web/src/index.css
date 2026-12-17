@@ -1440,11 +1440,63 @@ body.dragging-part .library-panel {
   padding: 8px 10px 10px;
   font-size: 12px;
 }
+/* on a card the question covers its picture and name, down to its buttons (which stay), so the
+   card keeps its size */
+.board-card-body {
+  position: relative;
+}
 .board-card .board-confirm {
-  margin: 6px 8px 8px;
-  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--danger) 8%, var(--island));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* the card's own corners, inside its 1px border: its clipping doesn't reach a blurred layer */
+  border-radius: 9px 9px 0 0;
+  z-index: 2;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  text-align: center;
+  line-height: 1.35;
+  border-bottom: 1px solid color-mix(in srgb, var(--danger) 35%, var(--island-border));
+  background: color-mix(in srgb, var(--danger) 6%, color-mix(in srgb, var(--island) 92%, transparent));
+  backdrop-filter: blur(3px);
+  animation: board-confirm-in 0.14s ease-out;
+}
+.board-card .board-confirm .row {
+  justify-content: center;
+  margin-top: 2px;
+}
+.board-confirm-icon {
+  color: var(--danger);
+  flex: none;
+}
+.board-confirm-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.board-row .board-confirm-name {
+  display: none;
+}
+.board-row .board-confirm-icon {
+  display: none;
+}
+.board-card .board-actions .icon-btn.danger.on {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+@keyframes board-confirm-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-card .board-confirm {
+    animation: none;
+  }
 }
 .board-confirm .row {
   justify-content: flex-end;
@@ -1477,6 +1529,9 @@ body.dragging-part .library-panel {
   .board-card .board-actions .icon-btn {
     width: 36px;
     height: 36px;
+  }
+  .board-confirm-icon {
+    display: none;
   }
 }
 .export-preview {
@@ -5131,10 +5186,51 @@ textarea,
     display: none;
   }
 }
+/* phones: the bottom bar is one centred bar, like the tool bar above it, with a line between its
+   groups. Separate islands each add padding, a border and a gap, which pushed help onto a row of
+   its own on most phones. */
+@media (max-width: 600px) {
+  .bottom-left {
+    inset-inline: var(--edge-start) var(--edge-end);
+    width: fit-content;
+    margin-inline: auto;
+    gap: 0;
+    padding: 3px;
+    background: var(--island);
+    border: 1px solid var(--island-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .bottom-left > .island,
+  .bottom-left .help-btn.island {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 8px;
+  }
+  .bottom-left .group {
+    min-height: 0;
+    padding: 0;
+  }
+  .bottom-left > :not(:first-child) {
+    border-inline-start: 1px solid var(--island-border);
+    margin-inline-start: 2px;
+    padding-inline-start: 2px;
+  }
+  .bottom-left .help-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
 /* the smallest phones: help is in the main menu too */
 @media (max-width: 360px) {
   .bottom-left .help-menu {
     display: none;
+  }
+  /* and a little less room around the bar's lines, so it stays on one row at 320 px */
+  .bottom-left > :not(:first-child) {
+    margin-inline-start: 1px;
+    padding-inline-start: 1px;
   }
   .top-right {
     gap: 6px;
