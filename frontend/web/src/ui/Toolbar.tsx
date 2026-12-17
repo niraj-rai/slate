@@ -83,7 +83,8 @@ function groupDividers(hidden: Set<ToolType>) {
 }
 
 interface Layout {
-  left: number;
+  /** null: centred by CSS on its real width (the estimate below can be a few pixels out) */
+  left: number | null;
   hidden: Set<ToolType>;
   /** image + library buttons move into the menu when space is tight */
   compactExtras: boolean;
@@ -122,7 +123,7 @@ function computeLayout(): Layout {
   const total = width(TOOLS.length - hidden, hidden > 0 || compactExtras, !compactExtras, new Set(OVERFLOW_ORDER.slice(0, hidden)));
   // centre on the board when that fits, otherwise centre in the free space
   const centred = (mobile ? W : board) / 2 - total / 2;
-  const left = centred >= leftEdge && centred + total <= rightEdge ? centred : leftEdge + Math.max(0, (avail - total) / 2);
+  const left = centred >= leftEdge && centred + total <= rightEdge ? null : leftEdge + Math.max(0, (avail - total) / 2);
   return { left, hidden: new Set(OVERFLOW_ORDER.slice(0, hidden)), compactExtras };
 }
 
@@ -183,7 +184,7 @@ export function Toolbar() {
   };
 
   return (
-    <div className="toolbar island" data-tour="toolbar" style={layout ? { left: layout.left, transform: 'none' } : { visibility: 'hidden' }}>
+    <div className="toolbar island" data-tour="toolbar" style={!layout ? { visibility: 'hidden' } : layout.left === null ? undefined : { left: layout.left, transform: 'none' }}>
       <button
         className={`tool-btn ${locked ? 'active' : ''}`}
         title={t('toolbar.keepActive', { key: 'Q' })}

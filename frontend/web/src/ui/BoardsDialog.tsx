@@ -9,6 +9,7 @@ import { getCommonBounds } from '../lib/geometry';
 import { DEFAULT_CANVAS, findTheme } from '../themes/themes';
 import type { BoardMeta, CanvasStyle, XElement } from '../types';
 import { Modal } from './Dialogs';
+import { useEscape } from './useEscape';
 import { t as translate, useI18n, useT } from '../i18n';
 import { LoadingRegion, Skeleton } from './Skeleton';
 import { useLoading } from './skeleton/useLoading';
@@ -230,25 +231,22 @@ export function BoardsDialog() {
     </small>
   );
 
-  const actions = (b: BoardMeta) =>
-    confirming === b.id ? (
-      <div className="board-confirm" onClick={(e) => e.stopPropagation()} role="alertdialog" aria-label={t('boards.deleteBoardQuestion', { name: b.name })}>
-        <span>{t('boards.deleteConfirm')}</span>
-        <div className="row">
-          <button className="pill small" autoFocus onClick={() => setConfirming(null)}>
-            {t('common.cancel')}
-          </button>
-          <button
-            className="pill small danger-fill"
-            onClick={() => {
-              setConfirming(null);
-              deleteBoard(b.id);
-            }}
-          >
-            <Trash2 size={13} /> {t('common.delete')}
-          </button>
-        </div>
-      </div>
+  const confirm = (b: BoardMeta) => (
+    <DeleteConfirm
+      name={b.name}
+      onCancel={() => setConfirming(null)}
+      onDelete={() => {
+        setConfirming(null);
+        deleteBoard(b.id);
+      }}
+    />
+  );
+
+  // a card keeps its actions while asking (the question covers its picture, so the card keeps its
+  // size); a list row swaps its actions for the question
+  const actions = (b: BoardMeta, overlay = false) =>
+    confirming === b.id && !overlay ? (
+      confirm(b)
     ) : (
       <div className="board-actions" onClick={(e) => e.stopPropagation()}>
         {cloud && canCreate && cloudAllowed && !b.server && (
@@ -284,7 +282,8 @@ export function BoardsDialog() {
           </>
         )}
         {!b.server?.role && <button
-          className="icon-btn ghost danger"
+          className={`icon-btn ghost danger ${confirming === b.id ? 'on' : ''}`}
+          aria-expanded={overlay ? confirming === b.id : undefined}
           title={t('common.delete')}
           aria-label={t('boards.deleteBoard', { name: b.name })}
           onClick={() => {
@@ -346,17 +345,20 @@ export function BoardsDialog() {
         <LoadingRegion className="board-grid" label={t('loading.boards')}>
           {list.map((b) => (
             <div key={b.id} className={`board-card ${b.id === current ? 'current' : ''}`}>
-              <button className="board-card-open" onClick={() => go(b.id)} title={b.id === current ? t('boards.thisBoardIsOpen') : t('boards.openBoard', { name: b.name })} disabled={renaming === b.id}>
-                <BoardThumb meta={b} current={b.id === current} />
-                {b.id === current && <span className="board-current-badge">{t('boards.openNow')}</span>}
-              </button>
-              <div className="board-card-info">
-                <div className="board-name">
-                  {nameField(b)}
-                  {meta(b)}
+              <div className="board-card-body">
+                <button className="board-card-open" onClick={() => go(b.id)} title={b.id === current ? t('boards.thisBoardIsOpen') : t('boards.openBoard', { name: b.name })} disabled={renaming === b.id}>
+                  <BoardThumb meta={b} current={b.id === current} />
+                  {b.id === current && <span className="board-current-badge">{t('boards.openNow')}</span>}
+                </button>
+                <div className="board-card-info">
+                  <div className="board-name">
+                    {nameField(b)}
+                    {meta(b)}
+                  </div>
                 </div>
+                {confirming === b.id && confirm(b)}
               </div>
-              {actions(b)}
+              {actions(b, true)}
             </div>
           ))}
         </LoadingRegion>
@@ -432,3 +434,30 @@ function WorkspaceSwitcher() {
 }
 
 const NEW = '__new__';
+
+/** Asks before deleting a board. Esc cancels it (not the whole dialog), and focus goes back to the button that asked. */
+function DeleteConfirm({ name, onCancel, onDelete }: { name: string; onCancel: () => void; onDelete: () => void }) {
+  const t = useT();
+  // what had focus when it opened: the delete button, when it was reached from the keyboard
+  const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
+  const cancel = () => {
+    onCancel();
+    requestAnimationFrame(() => opener?.isConnected && opener.focus());
+  };
+  useEscape(cancel);
+  return (
+    <div className="board-confirm" onClick={(e) => e.stopPropagation()} role="alertdialog" aria-label={t('boards.deleteBoardQuestion', { name })}>
+      <Trash2 className="board-confirm-icon" size={18} aria-hidden />
+      <strong className="board-confirm-name">{name}</strong>
+      <span>{t('boards.deleteConfirm')}</span>
+      <div className="row">
+        <button className="pill small" autoFocus onClick={cancel}>
+          {t('common.cancel')}
+        </button>
+        <button className="pill small danger-fill" onClick={onDelete}>
+          <Trash2 size={13} /> {t('common.delete')}
+        </button>
+      </div>
+    </div>
+  );
+}

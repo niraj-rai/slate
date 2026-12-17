@@ -71,6 +71,47 @@ test.describe('dialogs', () => {
     await app.keyboard.press('Escape');
     await expect(app.locator('.modal-backdrop')).toHaveCount(0);
   });
+
+  test('asks before deleting a board over its picture, without changing the card’s size', async ({ app }) => {
+    await openMenu(app);
+    await menuRow(app, 'My boards').click();
+    // a second board, so one can go (duplicating opens the copy and closes the dialog)
+    await dialog(app).getByRole('button', { name: /^Duplicate / }).first().click();
+    await expect(app.locator('.modal-backdrop')).toHaveCount(0);
+    await openMenu(app);
+    await menuRow(app, 'My boards').click();
+    await dialog(app).getByRole('button', { name: 'Cards' }).click();
+    const cards = dialog(app).locator('.board-card');
+    await expect(cards).toHaveCount(2);
+    const card = cards.nth(1);
+    const before = (await card.boundingBox())!;
+
+    const del = card.getByRole('button', { name: /^Delete / });
+    await del.focus();
+    await app.keyboard.press('Enter');
+    const ask = card.getByRole('alertdialog');
+    await expect(ask).toBeVisible();
+    await expect(ask.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    // it covers the card down to its buttons, which stay where they were, and the card keeps its size
+    const box = (await ask.boundingBox())!;
+    const buttons = (await card.locator('.board-actions').boundingBox())!;
+    expect(Math.abs(box.y - before.y)).toBeLessThan(2);
+    expect(Math.abs(box.y + box.height - buttons.y)).toBeLessThan(2);
+    expect(Math.abs((await card.boundingBox())!.height - before.height)).toBeLessThan(1);
+    await expect(ask.locator('.board-confirm-name')).toHaveText(/My first board/);
+    // and everything in it fits
+    expect(await ask.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+
+    // Esc cancels the question, not the dialog, and focus goes back to the delete button
+    await app.keyboard.press('Escape');
+    await expect(ask).toHaveCount(0);
+    await expect(dialog(app)).toBeVisible();
+    await expect(del).toBeFocused();
+
+    await del.click();
+    await card.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(cards).toHaveCount(1);
+  });
 });
 
 test.describe('main menu', () => {
