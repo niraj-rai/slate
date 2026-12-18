@@ -3,6 +3,8 @@ import type { ElementType, Point, StyleDefaults, XElement } from '../types';
 import { DEFAULT_STYLE } from './constants';
 import { measureText } from './text';
 import { separateCopies } from '../dsl/diagrams';
+import { activeRich, newTableData, tableToPlain } from './richText';
+import { fitTableShape, layoutRich } from '../render/richLayout';
 
 export const newId = () => nanoid(10);
 export const randomSeed = () => Math.floor(Math.random() * 2 ** 31);
@@ -51,6 +53,15 @@ export function createElement(
     base.points = [[0, 0]];
     base.pressures = [];
   }
+  if (type === 'table') {
+    base.table = newTableData();
+    base.text = tableToPlain(base.table.rows);
+    base.fontSize = 16;
+    base.roughness = 0;
+    base.strokeWidth = 1;
+    base.textAlign = 'left';
+    base.verticalAlign = 'top';
+  }
   if (type === 'frame') {
     base.name = 'Frame';
     base.strokeColor = '#868e96';
@@ -73,7 +84,7 @@ export function isShape(el: XElement) {
   return el.type === 'rectangle' || el.type === 'ellipse' || el.type === 'diamond' || el.type === 'cylinder' || el.type === 'triangle';
 }
 export function isBindable(el: XElement) {
-  return isShape(el) || el.type === 'sticky' || el.type === 'text' || el.type === 'icon' || el.type === 'image' || el.type === 'frame';
+  return isShape(el) || el.type === 'sticky' || el.type === 'text' || el.type === 'icon' || el.type === 'image' || el.type === 'frame' || el.type === 'table';
 }
 export function hasLabel(el: XElement) {
   return isShape(el) || el.type === 'sticky' || isLinear(el) || el.type === 'icon';
@@ -98,8 +109,15 @@ export function absolutePoints(el: XElement): Point[] {
   return (el.points ?? [[0, 0]]).map(([px, py]) => [el.x + px, el.y + py]);
 }
 
+/** Sizes a text box to its text, and grows a table shape's rows to fit theirs. Other elements come back as they are. */
 export function fitTextElement(el: XElement): XElement {
+  if (el.type === 'table') return fitTableShape(el);
   if (el.type !== 'text') return el;
+  const rich = activeRich(el);
+  if (rich) {
+    const l = layoutRich(rich, el, null);
+    return { ...el, width: Math.ceil(l.width) + 4, height: Math.ceil(l.height) };
+  }
   const m = measureText(el.text || ' ', el.fontSize, el.fontFamily, el);
   return { ...el, width: m.width, height: m.height };
 }

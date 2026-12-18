@@ -4625,6 +4625,7 @@ main:focus {
 }
 /* the on-canvas text editor shows its caret where the text goes; the code editor rings its frame */
 .text-editor:focus-visible,
+.re-field:focus-visible,
 .code-editor .cm-content:focus-visible {
   outline: none !important;
 }
@@ -5332,4 +5333,210 @@ textarea,
   font: 12px/1.4 var(--font-mono, ui-monospace, monospace);
   resize: vertical;
   word-break: break-all;
+}
+
+/* ---------- lists and tables in notes, and the table shape (canvas/RichEditors.tsx) ---------- */
+.rich-editor,
+.table-editor {
+  margin: 0;
+  text-align: left;
+}
+.rich-editor .re-para {
+  min-height: 1em;
+}
+.re-field {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  overflow: visible;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-decoration: inherit;
+}
+.rich-editor .re-marker {
+  user-select: none;
+}
+.rich-editor table .re-field {
+  min-height: 1em;
+}
+.edit-bar {
+  position: absolute;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  white-space: nowrap;
+  max-width: calc(100vw - 16px);
+  flex-wrap: wrap;
+}
+.edit-bar button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  color: inherit;
+}
+.edit-bar button:hover {
+  background: var(--hover);
+}
+.edit-bar button.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+@media (pointer: coarse) {
+  .edit-bar button {
+    width: 40px;
+    height: 40px;
+  }
+}
+.edit-bar button[data-edit='color'],
+.edit-bar button[data-edit='highlight'] {
+  position: relative;
+}
+.edit-bar .eb-swatch-bar {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+}
+.mark-colors {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  gap: 4px;
+  z-index: 9;
+}
+.edit-bar .mark-colors .swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--island-border);
+}
+.edit-bar .mark-colors .swatch.active {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.edit-bar .mark-colors .swatch.none {
+  background: linear-gradient(135deg, transparent 45%, #e03131 45%, #e03131 55%, transparent 55%);
+}
+@media (pointer: coarse) {
+  .edit-bar .mark-colors .swatch {
+    width: 36px;
+    height: 36px;
+  }
+}
+.table-picker {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 8px;
+  display: grid;
+  gap: 8px;
+  z-index: 9;
+}
+.table-picker .tp-size-label {
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted, inherit);
+}
+.table-picker .tp-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 18px);
+  gap: 3px;
+}
+.table-picker .tp-grid span {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--island-border);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.table-picker .tp-grid span.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.table-picker .tp-size {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--island-border);
+}
+.table-picker .tp-size label {
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+/* the same boxes as the style panel's X / Y / W / H fields */
+.table-picker .tp-size input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--island-border);
+  border-radius: 6px;
+  background: var(--island);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.table-picker .tp-size input::-webkit-inner-spin-button,
+.table-picker .tp-size input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.table-picker .tp-size input:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--island-border));
+}
+.table-picker .tp-size input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+/* the picker sits in the edit bar, whose buttons are 28px squares */
+.edit-bar .table-picker .tp-size .pill {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  justify-content: center;
+  width: auto;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+}
+.table-picker .tp-grid span:hover {
+  border-color: var(--accent);
+}
+.table-grip {
+  pointer-events: auto;
+  touch-action: none;
+}
+.table-grip:hover,
+.table-grip:focus-visible {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  outline: none;
 }

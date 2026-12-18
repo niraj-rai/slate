@@ -4,8 +4,10 @@
  * skipped, numbers must be finite and in range, strings and arrays are capped, and fields that
  * fail fall back to defaults. Markup and links are still cleaned where they are used (lib/safe.ts).
  */
-import type { CanvasStyle, ElementType, Point, XElement } from '../types';
+import type { CanvasStyle, CellMarks, ElementType, Mark, Point, RichBlock, TableData, XElement } from '../types';
 import { createElement } from '../lib/element';
+import { MAX_LEVEL, MAX_TABLE_COLS, MAX_TABLE_ROWS, tidyMarks } from '../lib/richText';
+import { MARK_COLOR, normalize } from '../lib/marks';
 
 export const LIMITS = {
   /** Elements on a board; more is ignored. */
@@ -22,9 +24,13 @@ export const LIMITS = {
   /** Participant names */
   name: 40,
   code: 200_000,
+  /** Paragraphs and tables in a note or text box */
+  blocks: 2000,
+  cell: 10_000,
+  marks: 5000,
 };
 
-const TYPES = new Set<ElementType>(['rectangle', 'diamond', 'ellipse', 'cylinder', 'triangle', 'arrow', 'line', 'freedraw', 'text', 'sticky', 'frame', 'icon', 'image']);
+const TYPES = new Set<ElementType>(['rectangle', 'diamond', 'ellipse', 'cylinder', 'triangle', 'arrow', 'line', 'freedraw', 'text', 'sticky', 'frame', 'icon', 'image', 'table']);
 const FILL = new Set(['none', 'hachure', 'cross-hatch', 'solid']);
 const STROKE = new Set(['solid', 'dashed', 'dotted']);
 const FONT = new Set(['hand', 'sans', 'mono']);
@@ -32,6 +38,7 @@ const ALIGN = new Set(['left', 'center', 'right']);
 const VALIGN = new Set(['top', 'middle', 'bottom']);
 const HEADS = new Set(['none', 'arrow', 'triangle', 'triangle-outline', 'dot', 'bar', 'crowfoot', 'diamond', 'diamond-outline']);
 const ROUTING = new Set(['straight', 'elbow', 'curved']);
+const LISTS = new Set(['bullet', 'ordered']);
 const PATTERNS = new Set(['none', 'dots', 'grid', 'graph', 'ruled', 'paper']);
 export const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -99,6 +106,83 @@ function icon(v: unknown): XElement['icon'] {
   };
 }
 
+/** Table cells: at most MAX_TABLE_ROWS × MAX_TABLE_COLS strings, every row as long as the first. */
+function cells(v: unknown): string[][] | undefined {
+  if (!Array.isArray(v) || !v.length || v.length > MAX_TABLE_ROWS) return undefined;
+  const cols = Array.isArray(v[0]) ? v[0].length : 0;
+  if (!cols || cols > MAX_TABLE_COLS) return undefined;
+  const out: string[][] = [];
+  for (const r of v) {
+    if (!Array.isArray(r) || r.length !== cols || !r.every((c) => typeof c === 'string' && c.length <= LIMITS.cell)) return undefined;
+    out.push(r as string[]);
+  }
+  return out;
+}
+
+/** Formatting on parts of a text `len` long; anything malformed leaves the text unformatted. */
+export function marks(v: unknown, len: number): Mark[] | undefined {
+  if (v === undefined || !Array.isArray(v) || v.length > LIMITS.marks) return undefined;
+  const out: Mark[] = [];
+  for (const raw of v) {
+    if (!raw || typeof raw !== 'object') return undefined;
+    const m = raw as Raw;
+    const from = num(m.from, 0, len);
+    const to = num(m.to, 0, len);
+    if (from === undefined || to === undefined || !Number.isInteger(from) || !Number.isInteger(to) || to <= from) return undefined;
+    const mark: Mark = { from, to };
+    for (const k of ['b', 'i', 'u', 's'] as const) if (m[k] === true) mark[k] = true;
+    for (const k of ['color', 'hl'] as const) if (typeof m[k] === 'string' && MARK_COLOR.test(m[k] as string)) mark[k] = m[k] as string;
+    out.push(mark);
+  }
+  return normalize(out, len);
+}
+
+/** Each cell's marks, shaped like `rows`; undefined when none are usable. */
+function cellMarks(v: unknown, rows: string[][]): CellMarks | undefined {
+  if (!Array.isArray(v)) return undefined;
+  return tidyMarks(rows.map((r, ri) => r.map((c, ci) => {
+    const row = v[ri];
+    return (Array.isArray(row) ? marks(row[ci] ?? undefined, c.length) : undefined) ?? null;
+  })));
+}
+
+/** A note's or text box's lists and tables. Anything malformed drops them all: the element still has its plain `text`. */
+export function richBlocks(v: unknown): RichBlock[] | undefined {
+  if (!Array.isArray(v) || !v.length || v.length > LIMITS.blocks) return undefined;
+  const out: RichBlock[] = [];
+  for (const raw of v) {
+    if (!raw || typeof raw !== 'object') return undefined;
+    const b = raw as Raw;
+    if (b.t === 'p') {
+      const text = str(b.text, LIMITS.text);
+      if (text === undefined) return undefined;
+      const list = oneOf<'bullet' | 'ordered'>(b.list, LISTS);
+      const level = num(b.level, 0, MAX_LEVEL);
+      const m = marks(b.marks, text.length);
+      out.push({ t: 'p', text, ...(list ? { list } : {}), ...(level ? { level: Math.round(level) } : {}), ...(m ? { marks: m } : {}) });
+    } else if (b.t === 'table') {
+      const rows = cells(b.rows);
+      if (!rows) return undefined;
+      const m = cellMarks(b.marks, rows);
+      out.push({ t: 'table', rows, ...(b.header === true ? { header: true } : {}), ...(m ? { marks: m } : {}) });
+    } else return undefined;
+  }
+  return out;
+}
+
+/** A table shape's cells and sizes; null when they don't fit together. */
+export function tableData(v: unknown): TableData | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const d = v as Raw;
+  const rows = cells(d.rows);
+  const weights = (w: unknown, n: number) => (Array.isArray(w) && w.length === n && w.every((x) => num(x, 0.0001, 1e6) !== undefined) ? (w as number[]) : undefined);
+  if (!rows) return undefined;
+  const cols = weights(d.cols, rows[0].length) ?? rows[0].map(() => 1);
+  const heights = weights(d.heights, rows.length) ?? rows.map(() => 1);
+  const m = cellMarks(d.marks, rows);
+  return { rows, cols, heights, ...(d.header === true ? { header: true } : {}), ...(m ? { marks: m } : {}) };
+}
+
 /** Rebuilds a remote element from known fields, or returns null when it can't be shown. */
 export function sanitizeElement(id: string, raw: Raw): XElement | null {
   if (!ID.test(id)) return null;
@@ -134,6 +218,11 @@ export function sanitizeElement(id: string, raw: Raw): XElement | null {
   set('underline', bool(raw.underline));
   set('strikethrough', bool(raw.strikethrough));
   set('textColor', str(raw.textColor, 64));
+  if (raw.rich !== undefined) set('rich', richBlocks(raw.rich));
+  if (type === 'table') {
+    const data = tableData(raw.table);
+    if (data) el.table = data;
+  }
   set('points', points(raw.points));
   if (Array.isArray(raw.pressures) && raw.pressures.length <= LIMITS.points && raw.pressures.every((p) => num(p, 0, 1) !== undefined)) el.pressures = raw.pressures as number[];
   set('startBinding', binding(raw.startBinding));
