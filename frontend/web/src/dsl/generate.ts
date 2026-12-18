@@ -12,6 +12,8 @@ import type { Theme } from '../types';
 import { t } from '../i18n';
 import { animationFromAttrs } from '../lib/animation';
 import { planAutoAnimate } from '../lib/autoAnimate';
+import type { LegendItem, LegendMarker, StrokeStyle } from '../types';
+import { generateLegendItems, legendItem, newLegendData } from '../lib/legend';
 
 /** An edge's animation from its properties (`A > B: [animate: flow]`). */
 const edgeAnim = (e: EdgeDef) => animationFromAttrs(e.attrs ?? {}, true);
@@ -127,6 +129,55 @@ function nodeElement(n: NodeDef, look: Look): XElement {
     ),
   );
   return el;
+}
+
+const LEGEND_SHAPES: Record<string, LegendMarker> = {
+  rectangle: 'rectangle', rect: 'rectangle', box: 'rectangle', process: 'rectangle', ellipse: 'ellipse', circle: 'ellipse', oval: 'ellipse', start: 'ellipse', end: 'ellipse',
+  diamond: 'diamond', rhombus: 'diamond', decision: 'diamond', triangle: 'triangle', cylinder: 'cylinder', database: 'cylinder', db: 'cylinder', sticky: 'sticky', note: 'sticky',
+  dot: 'dot', swatch: 'swatch', color: 'swatch', colour: 'swatch', line: 'line', icon: 'icon',
+};
+const yes = (v: string | undefined) => !!v && /^(yes|true|on|1)$/i.test(v);
+
+/** A legend row from code: its indicator from `shape`, `line` or `icon`, its colours from `color`. */
+function legendRow(it: { name: string; attrs: Attrs; desc?: string }): LegendItem {
+  const a = it.attrs;
+  const [stroke, fill] = colors(a);
+  const line = a.line?.toLowerCase();
+  const dash: StrokeStyle | undefined = line === 'dashed' || line === 'dotted' || line === 'solid' ? line : line ? 'solid' : undefined;
+  const icon = a.icon ? getIcon(a.icon) : null;
+  const marker: LegendMarker = icon ? 'icon' : line || a.arrow ? 'line' : (LEGEND_SHAPES[a.shape?.toLowerCase() ?? ''] ?? 'swatch');
+  const rest: Partial<LegendItem> = { ...(it.desc ? { desc: it.desc } : {}) };
+  if (marker === 'line') return legendItem('line', it.name, { ...rest, stroke: a.color ? stroke : theme.diagram.edge, dash: dash ?? 'solid', ...(yes(a.arrow) || line === 'arrow' ? { head: true } : {}) });
+  if (marker === 'icon') return legendItem('icon', it.name, { ...rest, stroke, ...(icon ? { icon } : {}) });
+  return legendItem(marker, it.name, { ...rest, fill: marker === 'sticky' ? '#fff3bf' : fill, stroke });
+}
+
+/** The diagram's legend, beside it: right of it, or below it when its items run side by side. */
+function legendElement(d: Diagram, elements: XElement[], look: Look): XElement | null {
+  const def = d.legend!;
+  const a = def.attrs;
+  const items = [...(def.auto ? generateLegendItems(elements) : []), ...def.items.map(legendRow)];
+  if (!items.length) return null;
+  const layout = /^(horizontal|row|across)$/i.test(a.layout ?? '') ? 'horizontal' : 'vertical';
+  const detail = /^(detailed|full|descriptions?)$/i.test(a.detail ?? a.style ?? '') ? 'detailed' : /^compact$/i.test(a.detail ?? a.style ?? '') ? 'compact' : def.items.some((i) => i.desc) ? 'detailed' : 'compact';
+  const boxed = !/^(off|no|none|false|plain)$/i.test(a.box ?? a.background ?? '');
+  const data = newLegendData(items, { layout, detail, boxed, title: a.title ?? a.label ?? t('legend.defaultTitle') });
+  if (/^(none|off|)$/i.test(a.title ?? 'x')) delete data.title;
+  const el = createElement('legend', { legend: data, fontFamily: look.font, strokeColor: theme.diagram.node[0], backgroundColor: '#ffffff' });
+  const minX = Math.min(...elements.map((e) => e.x));
+  const minY = Math.min(...elements.map((e) => e.y));
+  const maxX = Math.max(...elements.map((e) => e.x + e.width));
+  const maxY = Math.max(...elements.map((e) => e.y + e.height));
+  const where = (a.position ?? (layout === 'horizontal' ? 'bottom' : 'right')).toLowerCase();
+  const GAP = 48;
+  const at: Record<string, [number, number]> = {
+    right: [maxX + GAP, minY],
+    left: [minX - GAP - el.width, minY],
+    bottom: [minX, maxY + GAP],
+    top: [minX, minY - GAP - el.height],
+  };
+  const [x, y] = at[where] ?? at.right;
+  return tag({ ...el, x, y });
 }
 
 /** Dagre's name for each direction, and the spacing flowcharts use (auto-layout lays shapes out the same way). */
@@ -737,6 +788,10 @@ export async function generateFromDiagram(d: Diagram, sketchDefault = false, boa
     elements.unshift(tag({ ...t, width: m.width, height: m.height }));
   }
   elements = updateBoundArrows(elements);
+  if (d.legend && elements.length) {
+    const legend = legendElement(d, elements, look);
+    if (legend) elements.push(legend);
+  }
   if (d.autoAnimate) {
     const plan = planAutoAnimate(elements, []);
     if (plan.mode === 'on') elements = elements.map((e) => (plan.patches.has(e.id) ? { ...e, animation: plan.patches.get(e.id) } : e));

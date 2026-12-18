@@ -308,8 +308,20 @@ export function recolorElements(elements: XElement[], from: Theme, to: Theme): X
     const font = keepMono ? 'mono' : to.font === 'hand' && to.roughness === 0 ? 'sans' : to.font;
     // switch between the clean and sketchy families, but keep each shape's own sketch level
     const roughness = e.type === 'freedraw' ? e.roughness : to.roughness === 0 ? 0 : e.roughness === 0 ? to.roughness : e.roughness;
-    if (stroke === e.strokeColor && bg === e.backgroundColor && roughness === e.roughness && e.fontFamily === font) return e;
-    return { ...e, strokeColor: stroke, backgroundColor: bg, roughness, fontFamily: font, version: e.version + 1 };
+    // a legend's items follow the shapes and lines they stand for
+    const legend = e.legend && {
+      ...e.legend,
+      items: e.legend.items.map((i) => {
+        const f = i.fill && (i.marker === 'sticky' ? stickyMap : fillMap).get(i.fill.toLowerCase());
+        const k = i.stroke && (strokeMap.get(i.stroke.toLowerCase()) ?? nodeMap.get(i.stroke.toLowerCase()));
+        // a swatch or dot shows its fill: from the fill palette or, failing that, the stroke one
+        const sf = !f && i.fill && (i.marker === 'swatch' || i.marker === 'dot') ? strokeMap.get(i.fill.toLowerCase()) : undefined;
+        return f || k || sf ? { ...i, ...(f || sf ? { fill: f || sf } : {}), ...(k ? { stroke: k } : {}) } : i;
+      }),
+    };
+    const legendChanged = !!legend && legend.items.some((i, n) => i !== e.legend!.items[n]);
+    if (stroke === e.strokeColor && bg === e.backgroundColor && roughness === e.roughness && e.fontFamily === font && !legendChanged) return e;
+    return { ...e, strokeColor: stroke, backgroundColor: bg, roughness, fontFamily: font, ...(legendChanged ? { legend } : {}), version: e.version + 1 };
   });
 }
 

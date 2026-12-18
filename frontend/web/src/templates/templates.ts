@@ -8,6 +8,7 @@ import { DIFFUSION, EMBEDDINGS, FINE_TUNING, RLHF, attention, cnn, moe, neuralNe
 import { affinity, bcgMatrix, businessModelCanvas, causalLoop, conceptMap, decisionMatrix, empathyMap, faultTree, fiveForces, flywheel, gantt, impactEffort, okrTree, pert, pestle, serviceBlueprint, sitemap, storyMap } from './strategy';
 import { agentLoop, agentMemory, evalLoop, geneticAlgorithm, guardrails, humanInTheLoop, neuroSymbolic, neuroevolution, plannerExecutor, routerHandoff } from './agents';
 import { aiDebate, alignmentOverview, capabilityLevels, cognitiveArchitecture, constitutional, interpretability, riskManagement, selfImprovement, swissCheese, takeoff } from './agi';
+import { AB_TESTING, AGENT_DATA_FLOW, BATCH_ETL, BATCH_VS_REALTIME, CATALOG_LINEAGE, CDC, CRISP_DM, DATA_MESH, DATA_OBSERVABILITY, DATA_SPLIT, DRIFT_RETRAINING, EMBEDDING_PIPELINE, EXPERIMENT_TRACKING, FEATURE_ENGINEERING, FEATURE_STORE, KAPPA_ARCH, LABELING_LOOP, LAMBDA_ARCH, LLM_EVAL_PIPELINE, LLM_FINETUNE_DATA, MEDALLION, ML_LIFECYCLE, MLOPS_PLATFORM, MODERN_DATA_STACK, NOTEBOOK_TO_PROD, ORCHESTRATION_DAG, PII_GUARDRAILS, RAG_INGESTION, REVERSE_ETL, SNOWFLAKE_SCHEMA, STREAMING, SYNTHETIC_DATA } from './data';
 import { c4Component, c4Container, c4Context, chenEr, dataPipeline, dfd, kubernetes, starSchema, threatModel, zeroTrust } from './arch';
 import { t, type TKey } from '../i18n';
 import type { GuideId } from '../help/guide';
@@ -17,6 +18,9 @@ export type TemplateCategory =
   | 'AI & agents'
   | 'Machine learning'
   | 'AGI & AI safety'
+  | 'Data engineering'
+  | 'AI data engineering'
+  | 'Data science & ML'
   | 'Software architecture'
   | 'Flowcharts'
   | 'UML & data'
@@ -45,12 +49,15 @@ export interface Template {
 
 type TemplateDef = Omit<Template, 'name' | 'description'> & { nameKey: TKey; descriptionKey: TKey };
 
-export const CATEGORIES: TemplateCategory[] = ['AI & agents', 'Machine learning', 'AGI & AI safety', 'Software architecture', 'Flowcharts', 'UML & data', 'Process & business', 'Planning & strategy', 'Brainstorming', 'Agile', 'Wireframes & mockups', 'Presentations'];
+export const CATEGORIES: TemplateCategory[] = ['AI & agents', 'Machine learning', 'AGI & AI safety', 'Data engineering', 'AI data engineering', 'Data science & ML', 'Software architecture', 'Flowcharts', 'UML & data', 'Process & business', 'Planning & strategy', 'Brainstorming', 'Agile', 'Wireframes & mockups', 'Presentations'];
 
 const CATEGORY_KEYS: Record<TemplateCategory, TKey> = {
   'AI & agents': 'templates.catAI',
   'Machine learning': 'templates.catML',
   'AGI & AI safety': 'templates.catAGI',
+  'Data engineering': 'templates.catDataEng',
+  'AI data engineering': 'templates.catAIData',
+  'Data science & ML': 'templates.catDataScience',
   'Software architecture': 'templates.catArchitecture',
   Flowcharts: 'templates.catFlowcharts',
   'UML & data': 'templates.catUml',
@@ -634,6 +641,38 @@ const TEMPLATE_DEFS: TemplateDef[] = [
   { id: 'swiss-cheese', nameKey: 'templates.swissCheeseName', category: 'AGI & AI safety', guide: 'safety', descriptionKey: 'templates.swissCheeseDesc', build: swissCheese, tags: 'swiss cheese defence in depth safeguards layers safety' },
   { id: 'interpretability', nameKey: 'templates.interpretabilityName', category: 'AGI & AI safety', guide: 'safety', descriptionKey: 'templates.interpretabilityDesc', build: interpretability, tags: 'interpretability features circuits sparse autoencoder mechanistic activations' },
   { id: 'risk-management', nameKey: 'templates.riskManagementName', category: 'AGI & AI safety', guide: 'safety', descriptionKey: 'templates.riskManagementDesc', build: riskManagement, tags: 'ai risk management identify assess mitigate monitor govern matrix' },
+  { id: 'batch-etl', nameKey: 'templates.batchEtlName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.batchEtlDesc', code: BATCH_ETL, tags: 'etl elt batch pipeline extract transform load warehouse airflow dbt' },
+  { id: 'streaming-pipeline', nameKey: 'templates.streamingPipelineName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.streamingPipelineDesc', code: STREAMING, tags: 'streaming real-time kafka kinesis flink spark events stream processing animated' },
+  { id: 'lambda-architecture', nameKey: 'templates.lambdaArchitectureName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.lambdaArchitectureDesc', code: LAMBDA_ARCH, tags: 'lambda architecture batch layer speed layer serving layer streaming' },
+  { id: 'kappa-architecture', nameKey: 'templates.kappaArchitectureName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.kappaArchitectureDesc', code: KAPPA_ARCH, tags: 'kappa architecture streaming log replay kafka reprocessing' },
+  { id: 'medallion', nameKey: 'templates.medallionName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.medallionDesc', code: MEDALLION, tags: 'medallion lakehouse bronze silver gold delta databricks iceberg layers' },
+  { id: 'modern-data-stack', nameKey: 'templates.modernDataStackName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.modernDataStackDesc', code: MODERN_DATA_STACK, tags: 'modern data stack mds fivetran airbyte snowflake bigquery dbt bi warehouse' },
+  { id: 'cdc', nameKey: 'templates.cdcName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.cdcDesc', code: CDC, tags: 'cdc change data capture debezium replication wal binlog kafka sync' },
+  { id: 'data-mesh', nameKey: 'templates.dataMeshName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.dataMeshDesc', code: DATA_MESH, tags: 'data mesh domains data products self-serve platform federated governance' },
+  { id: 'orchestration-dag', nameKey: 'templates.orchestrationDagName', category: 'Data engineering', guide: 'flowchart', descriptionKey: 'templates.orchestrationDagDesc', code: ORCHESTRATION_DAG, tags: 'orchestration dag airflow dagster prefect tasks scheduler workflow' },
+  { id: 'data-observability', nameKey: 'templates.dataObservabilityName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.dataObservabilityDesc', code: DATA_OBSERVABILITY, tags: 'data quality observability freshness volume anomaly tests contracts monitoring' },
+  { id: 'reverse-etl', nameKey: 'templates.reverseEtlName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.reverseEtlDesc', code: REVERSE_ETL, tags: 'reverse etl activation census hightouch warehouse crm sync' },
+  { id: 'data-lineage', nameKey: 'templates.dataLineageName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.dataLineageDesc', code: CATALOG_LINEAGE, tags: 'data catalog lineage metadata discovery governance glossary owners' },
+  { id: 'snowflake-schema', nameKey: 'templates.snowflakeSchemaName', category: 'Data engineering', guide: 'erd', descriptionKey: 'templates.snowflakeSchemaDesc', code: SNOWFLAKE_SCHEMA, tags: 'snowflake schema dimensional model fact dimension tables normalised warehouse' },
+  { id: 'rag-ingestion', nameKey: 'templates.ragIngestionName', category: 'AI data engineering', guide: 'architecture', descriptionKey: 'templates.ragIngestionDesc', code: RAG_INGESTION, tags: 'rag ingestion indexing chunking parsing ocr embeddings vector hybrid search' },
+  { id: 'embedding-pipeline', nameKey: 'templates.embeddingPipelineName', category: 'AI data engineering', guide: 'architecture', descriptionKey: 'templates.embeddingPipelineDesc', code: EMBEDDING_PIPELINE, tags: 'embedding pipeline vector database pinecone backfill ann hnsw semantic' },
+  { id: 'feature-store', nameKey: 'templates.featureStoreName', category: 'AI data engineering', guide: 'architecture', descriptionKey: 'templates.featureStoreDesc', code: FEATURE_STORE, tags: 'feature store offline online feast point-in-time training serving features' },
+  { id: 'llm-finetune-data', nameKey: 'templates.llmFinetuneDataName', category: 'AI data engineering', guide: 'architecture', descriptionKey: 'templates.llmFinetuneDataDesc', code: LLM_FINETUNE_DATA, tags: 'fine-tuning dataset llm sft data curation decontamination quality filter' },
+  { id: 'labeling-loop', nameKey: 'templates.labelingLoopName', category: 'AI data engineering', guide: 'architecture', descriptionKey: 'templates.labelingLoopDesc', code: LABELING_LOOP, tags: 'labeling labelling annotation active learning annotators agreement human' },
+  { id: 'synthetic-data', nameKey: 'templates.syntheticDataName', category: 'AI data engineering', guide: 'architecture', descriptionKey: 'templates.syntheticDataDesc', code: SYNTHETIC_DATA, tags: 'synthetic data generation llm generator judge privacy augmentation' },
+  { id: 'llm-eval-pipeline', nameKey: 'templates.llmEvalPipelineName', category: 'AI data engineering', guide: 'architecture', descriptionKey: 'templates.llmEvalPipelineDesc', code: LLM_EVAL_PIPELINE, tags: 'llm evaluation evals judge golden set regression release gate' },
+  { id: 'agent-data-flow', nameKey: 'templates.agentDataFlowName', category: 'AI data engineering', guide: 'architecture', descriptionKey: 'templates.agentDataFlowDesc', code: AGENT_DATA_FLOW, tags: 'agent memory context window episodic semantic traces tools data flow' },
+  { id: 'pii-redaction', nameKey: 'templates.piiRedactionName', category: 'AI data engineering', guide: 'architecture', descriptionKey: 'templates.piiRedactionDesc', code: PII_GUARDRAILS, tags: 'pii redaction guardrails privacy masking tokenisation prompt injection gdpr' },
+  { id: 'crisp-dm', nameKey: 'templates.crispDmName', category: 'Data science & ML', guide: 'flowchart', descriptionKey: 'templates.crispDmDesc', code: CRISP_DM, tags: 'crisp-dm data mining process phases methodology business understanding' },
+  { id: 'ml-lifecycle', nameKey: 'templates.mlLifecycleName', category: 'Data science & ML', guide: 'architecture', descriptionKey: 'templates.mlLifecycleDesc', code: ML_LIFECYCLE, tags: 'machine learning lifecycle ml project phases train deploy monitor' },
+  { id: 'feature-engineering', nameKey: 'templates.featureEngineeringName', category: 'Data science & ML', guide: 'architecture', descriptionKey: 'templates.featureEngineeringDesc', code: FEATURE_ENGINEERING, tags: 'feature engineering preprocessing encoding scaling imputation sklearn' },
+  { id: 'data-split', nameKey: 'templates.dataSplitName', category: 'Data science & ML', guide: 'architecture', descriptionKey: 'templates.dataSplitDesc', code: DATA_SPLIT, tags: 'train validation test split k-fold cross-validation holdout' },
+  { id: 'experiment-tracking', nameKey: 'templates.experimentTrackingName', category: 'Data science & ML', guide: 'architecture', descriptionKey: 'templates.experimentTrackingDesc', code: EXPERIMENT_TRACKING, tags: 'experiment tracking mlflow weights and biases runs metrics hyperparameters' },
+  { id: 'mlops-platform', nameKey: 'templates.mlopsPlatformName', category: 'Data science & ML', guide: 'architecture', descriptionKey: 'templates.mlopsPlatformDesc', code: MLOPS_PLATFORM, tags: 'mlops model registry deployment canary rollout monitoring sagemaker vertex' },
+  { id: 'ab-testing', nameKey: 'templates.abTestingName', category: 'Data science & ML', guide: 'flowchart', descriptionKey: 'templates.abTestingDesc', code: AB_TESTING, tags: 'a/b test ab testing experiment variant control significance statistics' },
+  { id: 'drift-retraining', nameKey: 'templates.driftRetrainingName', category: 'Data science & ML', guide: 'architecture', descriptionKey: 'templates.driftRetrainingDesc', code: DRIFT_RETRAINING, tags: 'drift detection retraining model monitoring data drift concept drift psi' },
+  { id: 'batch-vs-realtime', nameKey: 'templates.batchVsRealtimeName', category: 'Data science & ML', guide: 'architecture', descriptionKey: 'templates.batchVsRealtimeDesc', code: BATCH_VS_REALTIME, tags: 'batch inference real-time online serving latency predictions scoring' },
+  { id: 'notebook-to-production', nameKey: 'templates.notebookToProductionName', category: 'Data science & ML', guide: 'swimlane', descriptionKey: 'templates.notebookToProductionDesc', code: NOTEBOOK_TO_PROD, tags: 'notebook jupyter production mlops packaging ci/cd swimlane' },
   { id: 'cloud-arch', nameKey: 'templates.cloudArchName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.cloudArchDesc', code: SAMPLE_CODE.architecture, tags: 'system design web' },
   { id: 'microservices', nameKey: 'templates.microservicesName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.microservicesDesc', code: MICROSERVICES, tags: 'k8s kubernetes services' },
   { id: 'aws', nameKey: 'templates.awsName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.awsDesc', code: SAMPLE_CODE.aws, tags: 'amazon lambda' },
@@ -647,7 +686,7 @@ const TEMPLATE_DEFS: TemplateDef[] = [
   { id: 'kubernetes', nameKey: 'templates.kubernetesName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.kubernetesDesc', build: kubernetes, tags: 'kubernetes k8s cluster pods services ingress deployment helm' },
   { id: 'zero-trust', nameKey: 'templates.zeroTrustName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.zeroTrustDesc', build: zeroTrust, tags: 'zero trust security identity access policy network' },
   { id: 'threat-model', nameKey: 'templates.threatModelName', category: 'Software architecture', guide: 'dfd', descriptionKey: 'templates.threatModelDesc', build: threatModel, tags: 'threat model stride security trust boundary risks' },
-  { id: 'data-pipeline', nameKey: 'templates.dataPipelineName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.dataPipelineDesc', build: dataPipeline, tags: 'data pipeline etl elt lakehouse medallion warehouse analytics' },
+  { id: 'data-pipeline', nameKey: 'templates.dataPipelineName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.dataPipelineDesc', build: dataPipeline, tags: 'data pipeline etl elt lakehouse medallion warehouse analytics' },
   { id: 'network', nameKey: 'templates.networkName', category: 'Software architecture', guide: 'network', descriptionKey: 'templates.networkDesc', code: NETWORK, tags: 'it infrastructure lan wifi firewall router switch' },
   { id: 'flowchart', nameKey: 'templates.flowchartName', category: 'Flowcharts', guide: 'flowchart', descriptionKey: 'templates.flowchartDesc', code: SAMPLE_CODE.flowchart, tags: 'process' },
   { id: 'signup-flow', nameKey: 'templates.signupFlowName', category: 'Flowcharts', guide: 'flowchart', descriptionKey: 'templates.signupFlowDesc', code: USER_SIGNUP, tags: 'mermaid ux flow' },
@@ -659,7 +698,7 @@ const TEMPLATE_DEFS: TemplateDef[] = [
   { id: 'sequence', nameKey: 'templates.sequenceName', category: 'UML & data', guide: 'sequence', descriptionKey: 'templates.sequenceDesc', code: SAMPLE_CODE.sequence, tags: 'interaction api' },
   { id: 'erd', nameKey: 'templates.erdName', category: 'UML & data', guide: 'erd', descriptionKey: 'templates.erdDesc', code: SAMPLE_CODE.erd, tags: 'entity relationship sql' },
   { id: 'dfd', nameKey: 'templates.dfdName', category: 'UML & data', guide: 'dfd', descriptionKey: 'templates.dfdDesc', build: dfd, tags: 'data flow diagram dfd processes data stores external entities' },
-  { id: 'star-schema', nameKey: 'templates.starSchemaName', category: 'UML & data', guide: 'erd', descriptionKey: 'templates.starSchemaDesc', build: starSchema, tags: 'star schema data warehouse fact dimension tables analytics' },
+  { id: 'star-schema', nameKey: 'templates.starSchemaName', category: 'Data engineering', guide: 'erd', descriptionKey: 'templates.starSchemaDesc', build: starSchema, tags: 'star schema data warehouse fact dimension tables analytics' },
   { id: 'chen-er', nameKey: 'templates.chenErName', category: 'UML & data', guide: 'erd', descriptionKey: 'templates.chenErDesc', build: chenEr, tags: 'chen entity relationship er attributes cardinality database' },
   { id: 'class', nameKey: 'templates.className', category: 'UML & data', guide: 'class', descriptionKey: 'templates.classDesc', code: SAMPLE_CODE.mermaidClass, tags: 'uml oop mermaid' },
   { id: 'state', nameKey: 'templates.stateName', category: 'UML & data', guide: 'state', descriptionKey: 'templates.stateDesc', code: SAMPLE_CODE.mermaidState, tags: 'uml mermaid' },

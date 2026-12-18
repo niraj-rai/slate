@@ -44,6 +44,9 @@ import { setupA11y } from './a11y';
 import { BRAND } from './brand';
 import { BrandMark } from './brand/Mark';
 import { trackVisualViewport } from './ui/visualViewport';
+import { BridgeBanner } from './ui/BridgeBanner';
+import { bridgeRequested } from './lib/bridge';
+import { startBridge } from './store/bridge';
 
 function WelcomeHint() {
   const t = useT();
@@ -114,6 +117,8 @@ export default function App() {
     setupA11y();
     initApp().then(() => {
       setReady(true);
+      // editing a note app's board (lib/bridge.ts): its page sends the board; no welcome or tour
+      if (bridgeRequested()) return startBridge();
       // the installed app's "New board" shortcut opens /?new
       const params = new URLSearchParams(location.search);
       if (params.has('new')) {
@@ -173,6 +178,7 @@ export default function App() {
       <TopRight />
       <UpdateBanner />
       <LinkBanner />
+      <BridgeBanner />
       {!viewOnly && <StylePanel />}
       {!viewOnly && <LaserPanel />}
       <ZoomControls />

@@ -22,6 +22,7 @@ export function buildContextMenu(target: MenuTarget, s: Pick<Store, 'elements' |
     if (!s.viewOnly) entries.push(act('paste'));
     entries.push(act('selectAll'));
     if (!s.viewOnly && s.elements.length) entries.push({ kind: 'submenu', label: 'canvas.autoLayout', items: LAYOUT });
+    if (!s.viewOnly) entries.push({ kind: 'submenu', label: 'canvas.menuInsert', items: [act('insertTableShape'), act('insertLegend'), act('insertImage')] });
     entries.push(sep, act('grid', s.grid), act('snap', s.snap), sep, act('zoomIn'), act('zoomOut'), act('zoomReset'), act('zoomFit'));
     return entries;
   }
@@ -32,7 +33,12 @@ export function buildContextMenu(target: MenuTarget, s: Pick<Store, 'elements' |
   if (s.viewOnly) return [act('copy'), sep, act('zoomSelection')];
 
   const entries: MenuEntry[] = [act('cut'), act('copy'), act('paste'), act('duplicate'), act('delete'), sep];
-  if (n === 1) entries.push(act('editText'), sep);
+  if (n === 1 && selected[0].type !== 'legend') entries.push(act('editText'), sep);
+  // lists and tables for one note or text box, rows and columns for one table
+  const one = n === 1 && !allLocked ? selected[0] : null;
+  if (one && (one.type === 'sticky' || one.type === 'text')) entries.push(act('text.bulletList'), act('text.numberedList'), act('text.insertTable'), sep);
+  if (one?.type === 'legend') entries.push(act('legend.edit'), act('legend.generate'), sep);
+  if (one?.type === 'table') entries.push({ kind: 'submenu', label: 'canvas.menuTable', items: [act('table.header'), act('table.rowBelow'), act('table.colRight'), act('table.deleteRow'), act('table.deleteCol')] }, sep);
   entries.push(act('bringForward'), act('bringToFront'), act('sendBackward'), act('sendToBack'), sep);
   if (n > 1) entries.push(act('group'));
   if (grouped) entries.push(act('ungroup'));

@@ -14,6 +14,7 @@ import { noteSettingChange, prefsOf, startSettingsSync } from './settingsSync';
 import { signOut, useSession } from '../platform/session';
 import { forgetWorkspaces } from '../platform/workspaces';
 import { decodeShareHash, hasShareHash } from '../lib/share';
+import { bridgeRequested } from '../lib/bridge';
 import type { CanvasStyle, CloudLink, LiveRoom, PresentationSettings, Profile, Theme } from '../types';
 import { t } from '../i18n';
 import { cleanLaser } from '../lib/laser';
@@ -447,7 +448,10 @@ async function init() {
   await refreshBoardList();
   const boards = useStore.getState().boards;
   const target = boards.find((b) => b.id === prefs?.lastBoardId) ?? boards[0];
-  if (target) await openBoard(target.id);
+  // in a bridge (lib/bridge.ts) the page around the frame sends the board to open: none of this
+  // browser's boards is shown to it
+  if (bridgeRequested()) useStore.setState({ boardId: null, elements: [], code: '' });
+  else if (target) await openBoard(target.id);
   else await createBoard(t('canvas.myFirstBoard'));
 
   // a board link (/b/<token>) opens the board it's for

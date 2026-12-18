@@ -32,6 +32,8 @@ import account from './account';
 import aiSettings from './aiSettings';
 import kc from './kc';
 import parts from './parts';
+import rich from './rich';
+import legend from './legend';
 
 const en = {
   ...common,
@@ -64,6 +66,8 @@ const en = {
   ...aiSettings,
   ...kc,
   ...parts,
+  ...rich,
+  ...legend,
 };
 
 export default en;

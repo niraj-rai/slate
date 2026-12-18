@@ -1,4 +1,5 @@
-import type { XElement } from '../types';
+import type { XDrawFile, XElement } from '../types';
+import { NEUTRAL_BOARD_TYPE } from './boardFile';
 import type { Bounds } from './geometry';
 import { diagramCode, diagramIds, diagramOf } from '../dsl/diagrams';
 import { isMermaid } from '../dsl/mermaid-detect';
@@ -112,4 +113,19 @@ export function fitView(b: Bounds | null, w: number, h: number, pad = 24, bar = 
   const ah = Math.max(1, h - bar - pad * 2);
   const zoom = Math.min(1, Math.max(0.05, Math.min(aw / Math.max(1, b.maxX - b.minX), ah / Math.max(1, b.maxY - b.minY))));
   return { zoom, x: w / 2 - ((b.minX + b.maxX) / 2) * zoom, y: (h - bar) / 2 - ((b.minY + b.maxY) / 2) * zoom };
+}
+
+/** A fenced Markdown code block, its fence longer than any run of backticks in `body`. */
+export function fenced(lang: string, body: string): string {
+  const longest = Math.max(2, ...(body.match(/`+/g) ?? []).map((r) => r.length));
+  const fence = '`'.repeat(longest + 1);
+  return `${fence}${lang}\n${body}\n${fence}`;
+}
+
+/** The code block language note-app plugins show boards for (plugins/obsidian). */
+export const BOARD_BLOCK = 'canvas-board';
+
+/** The board as a code block for an Obsidian note, where the plugin shows it and edits it. */
+export function obsidianSnippet(file: XDrawFile): string {
+  return fenced(BOARD_BLOCK, JSON.stringify({ ...file, type: NEUTRAL_BOARD_TYPE }));
 }

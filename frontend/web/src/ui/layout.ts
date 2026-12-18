@@ -6,3 +6,6 @@ export const SHORT_LANDSCAPE_QUERY = '(max-width: 900px) and (orientation: lands
 
 /** Narrow screens put the tool bar at the bottom, over the zoom bar (except a phone on its side). */
 export const toolbarAtBottom = () => matchMedia('(max-width: 900px)').matches && !matchMedia(SHORT_LANDSCAPE_QUERY).matches;
+
+/** Phones held upright: both bottom bars are one row each and swipe sideways when they don't fit. */
+export const PHONE_QUERY = '(max-width: 600px)';

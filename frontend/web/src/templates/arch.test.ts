@@ -11,17 +11,19 @@ import type { XElement } from '../types';
 
 beforeAll(() => loadIcons(), 60_000);
 
-const ARCH = ['c4-context', 'c4-container', 'c4-component', 'kubernetes', 'zero-trust', 'threat-model', 'data-pipeline'];
-const DATA = ['dfd', 'star-schema', 'chen-er'];
+const ARCH = ['c4-context', 'c4-container', 'c4-component', 'kubernetes', 'zero-trust', 'threat-model'];
+const DATA = ['dfd', 'chen-er'];
+// the lakehouse pipeline and the star schema moved to the Data engineering category
+const DATA_ENG = ['data-pipeline', 'star-schema'];
 const els = (id: string) => templateElements(TEMPLATES.find((x) => x.id === id)!, DEFAULT_STYLE);
 const texts = (all: XElement[]) => all.map((e) => e.text);
 
 describe('software architecture and data templates', () => {
   it('sit in their categories, each with a guide and a part set', () => {
-    for (const id of [...ARCH, ...DATA]) {
+    for (const id of [...ARCH, ...DATA, ...DATA_ENG]) {
       const tpl = TEMPLATES.find((x) => x.id === id);
       expect(tpl, id).toBeDefined();
-      expect(tpl!.category, id).toBe(ARCH.includes(id) ? 'Software architecture' : 'UML & data');
+      expect(tpl!.category, id).toBe(ARCH.includes(id) ? 'Software architecture' : DATA.includes(id) ? 'UML & data' : 'Data engineering');
       expect(GUIDE.some((g) => g.id === tpl!.guide), id).toBe(true);
       expect(TEMPLATE_SETS[id], id).toBeDefined();
     }
