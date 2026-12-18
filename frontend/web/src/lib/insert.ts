@@ -4,6 +4,7 @@ import { createElement, duplicateElements } from './element';
 import { getCommonBounds } from './geometry';
 import { fileToDataUrl } from './image';
 import { getIcon, loadIcons } from '../icons/registry';
+import { isBoardFile } from './boardFile';
 import { t } from '../i18n';
 
 export function viewportCenterWorld(): [number, number] {
@@ -68,7 +69,7 @@ export async function insertImageFile(file: File, at: [number, number] = viewpor
 export function parseXDrawFile(text: string): XDrawFile | null {
   try {
     const data = JSON.parse(text);
-    if (data?.type === 'slate' && Array.isArray(data.elements)) return data as XDrawFile;
+    if (isBoardFile(data)) return data;
   } catch {
     /* not json */
   }

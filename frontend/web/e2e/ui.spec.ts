@@ -154,13 +154,38 @@ test.describe('main menu', () => {
 });
 
 test.describe('toolbar', () => {
-  test('shows every tool on wide screens and the rest in a menu on phones', async ({ app }) => {
+  test('shows every tool on wide screens and phones, and the rest in a menu on touch tablets', async ({ app }) => {
     const more = app.locator('.toolbar-more > button');
     const vp = app.viewportSize()!;
+    if (vp.width <= 600) {
+      // phones: every tool is in the bar, which is one row that swipes sideways
+      await expect(more).toHaveCount(0);
+      await expect(app.locator('.toolbar .tool-btn')).toHaveCount(18);
+      for (const bar of ['.toolbar', '.bottom-left']) {
+        const box = (await app.locator(bar).boundingBox())!;
+        expect(box.height).toBeLessThan(60); // one row
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
+      }
+      const strip = app.locator('.toolbar .bar-strip');
+      expect(await strip.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+      await expect(strip).toHaveAttribute('data-fade', 'right');
+      // a tool off the end: picked by its shortcut, the bar scrolls to it
+      await app.keyboard.press('e');
+      const eraser = app.locator('[data-tour="tool-eraser"]');
+      await expect(eraser).toHaveClass(/active/);
+      await expect(eraser).toBeInViewport({ ratio: 1 });
+      await expect(strip).toHaveAttribute('data-fade', /left/);
+      // Help, at the end of the bottom bar, opens a menu that isn't cut off by the strip
+      await app.locator('.bottom-left .help-btn').click();
+      await expect(app.locator('.help-menu .dropdown')).toBeVisible();
+      await expectOnScreen(app, '.help-menu .dropdown');
+      return;
+    }
     // touch screens have 44 px tool buttons: a portrait tablet has room for most, not all
     if (vp.width >= 768 && !(await isTouch(app))) {
       await expect(more).toHaveCount(0);
-      await expect(app.locator('.toolbar .tool-btn')).toHaveCount(17); // lock + 14 tools + image + library
+      await expect(app.locator('.toolbar .tool-btn')).toHaveCount(18); // lock + 15 tools + image + library
     } else {
       await more.click();
       await expect(app.locator('.toolbar-more-menu')).toBeVisible();

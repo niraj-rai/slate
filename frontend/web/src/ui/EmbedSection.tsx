@@ -5,19 +5,20 @@ import { useT, type TKey } from '../i18n';
 import { encodeShareLink, MAX_LINK_CHARS } from '../lib/share';
 import { buildXDrawFile, download, exportSvg, safeName } from '../lib/export';
 import { getCommonBounds } from '../lib/geometry';
-import { embedElements, embedUrl, htmlDocument, htmlSnippet, iframeSnippet, mermaidSnippet, suggestedHeight, type EmbedTheme } from '../lib/embed';
+import { embedElements, embedUrl, htmlDocument, htmlSnippet, iframeSnippet, mermaidSnippet, obsidianSnippet, suggestedHeight, type EmbedTheme } from '../lib/embed';
 import { Permissions, useCan } from '../platform/permissions';
 import { clientConfig } from '../platform/clientConfig';
 import type { XElement } from '../types';
 import { LoadingRegion } from './Skeleton';
 
-export type EmbedFormat = 'iframe' | 'link' | 'html' | 'mermaid';
+export type EmbedFormat = 'iframe' | 'link' | 'html' | 'mermaid' | 'obsidian';
 
 const FORMATS: { id: EmbedFormat; label: TKey; where: TKey }[] = [
   { id: 'iframe', label: 'embed.formatIframe', where: 'embed.whereIframe' },
   { id: 'link', label: 'embed.formatLink', where: 'embed.whereLink' },
   { id: 'html', label: 'embed.formatHtml', where: 'embed.whereHtml' },
   { id: 'mermaid', label: 'embed.formatMermaid', where: 'embed.whereMermaid' },
+  { id: 'obsidian', label: 'embed.formatObsidian', where: 'embed.whereObsidian' },
 ];
 
 /** An embed snapshot: the board's file without images, which would make the address far too long. */
@@ -57,10 +58,12 @@ export function EmbedSection() {
   const mermaid = useMemo(() => mermaidSnippet(elements, code, scoped ? els : undefined), [elements, code, scoped, els]);
   const formats = FORMATS.filter((f) => f.id !== 'mermaid' || mermaid);
   const current = format === 'mermaid' && !mermaid ? 'iframe' : format;
+  // a code block or Mermaid is written straight from the board; the rest are built first
+  const immediate = current === 'mermaid' || current === 'obsidian';
   const kind = current === 'html' ? 'svg' : 'link';
 
   useEffect(() => {
-    if (!els.length || current === 'mermaid') return;
+    if (!els.length || immediate) return;
     let alive = true;
     const job =
       kind === 'svg'
@@ -70,17 +73,20 @@ export function EmbedSection() {
     return () => {
       alive = false;
     };
-  }, [els, current, kind]);
+  }, [els, immediate, kind]);
 
-  const ready = current === 'mermaid' || (built?.els === els && built.kind === kind && !!(kind === 'svg' ? built.svg : built.link));
-  const tooLong = current !== 'html' && current !== 'mermaid' && !!built && built.link.length > MAX_LINK_CHARS;
+  const obsidian = useMemo(() => (current === 'obsidian' && els.length ? obsidianSnippet(buildXDrawFile(name, els, code)) : ''), [current, els, name, code]);
+  const ready = immediate || (built?.els === els && built.kind === kind && !!(kind === 'svg' ? built.svg : built.link));
+  const tooLong = current !== 'html' && !immediate && !!built && built.link.length > MAX_LINK_CHARS;
   const url = built?.link ? embedUrl(built.link, theme || null) : '';
   const title = name || t('a11y.board');
   const snippet = !els.length
     ? ''
     : current === 'mermaid'
       ? (mermaid ?? '')
-      : !ready
+      : current === 'obsidian'
+        ? obsidian
+        : !ready
         ? ''
         : tooLong
           ? t('embed.tooLarge')
@@ -151,7 +157,7 @@ export function EmbedSection() {
           </label>
         )}
       </div>
-      {current !== 'html' && current !== 'mermaid' && (
+      {current !== 'html' && !immediate && (
         <p className="hint" style={{ margin: 0 }}>
           {t(cloudSharing ? 'embed.snapshotNoteLive' : 'embed.snapshotNote')}
         </p>

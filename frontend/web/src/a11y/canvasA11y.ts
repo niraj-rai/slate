@@ -2,6 +2,7 @@ import type React from 'react';
 import { useStore } from '../store/store';
 import type { ElementType, ToolType, XElement } from '../types';
 import { createElement, fitTextElement, isLinear } from '../lib/element';
+import { placeLegend } from '../lib/legendActions';
 import { getElementBounds } from '../lib/geometry';
 import { viewportCenterWorld } from '../lib/insert';
 import { canQuickConnect, connect, type Direction } from '../lib/quick';
@@ -35,6 +36,8 @@ const KIND: Record<ElementType, TKey> = {
   frame: 'a11y.kindFrame',
   icon: 'a11y.kindIcon',
   image: 'a11y.kindImage',
+  table: 'a11y.kindTable',
+  legend: 'a11y.kindLegend',
 };
 
 export const kindName = (el: XElement) => (KIND[el.type] ? t(KIND[el.type]) : el.type);
@@ -140,6 +143,8 @@ const PLACEABLE: Partial<Record<ToolType, [number, number]>> = {
   ellipse: [150, 90],
   cylinder: [110, 120],
   sticky: [180, 160],
+  table: [360, 120],
+  legend: [200, 160],
   text: [120, 30],
   frame: [480, 320],
 };
@@ -151,6 +156,7 @@ export function placeShape(): XElement | null {
   const s = useStore.getState();
   const size = PLACEABLE[s.tool];
   if (!size) return null;
+  if (s.tool === 'legend') return placeLegend();
   const type = s.tool as ElementType;
   const [cx, cy] = viewportCenterWorld();
   // nudge down-right while the spot is taken, so repeated Enter doesn't stack shapes exactly

@@ -4,48 +4,66 @@ import { FONT_STACKS, LINE_HEIGHT } from '../lib/constants';
 import { isLinear } from '../lib/element';
 import { arrowLabelLayout, BASELINE, containerLabelLayout, FRAME_LABEL, iconLabelLayout } from '../render/textLayout';
 import type { XElement } from '../types';
-import { formatKey, textColorOf, textDecorationOf } from '../lib/textFormat';
+import { formatKey, listKey, textColorOf, textDecorationOf } from '../lib/textFormat';
 import { toggleTextFlag } from '../lib/textActions';
+import { activeRich, canHoldRich, markdownList, para, plainToBlocks } from '../lib/richText';
+import { baselineShift, commitBlocks, editToggleList, finishEditing, setCaret, takePendingFocus } from './richEditing';
+import { EditBar, RichEditor, TableShapeEditor } from './RichEditors';
+import { formatPlainRange, setPlainSel } from './richFormat';
+import { openLegendEditor } from '../ui/legendEditorControl';
 
-
-const metricsCache = new Map<string, { ascent: number; descent: number }>();
-
-/** Ascent and descent of a font as fractions of its size, as the browser lays out a line of text. */
-function fontMetrics(family: string, weight: number) {
-  const key = `${weight} ${family}`;
-  const cached = metricsCache.get(key);
-  if (cached) return cached;
-  let m = { ascent: 0.8, descent: 0.2 };
-  try {
-    const ctx = document.createElement('canvas').getContext('2d');
-    if (ctx) {
-      ctx.font = `${weight} 100px ${family}`;
-      const t = ctx.measureText('Hg');
-      if (t.fontBoundingBoxAscent) m = { ascent: t.fontBoundingBoxAscent / 100, descent: t.fontBoundingBoxDescent / 100 };
-    }
-  } catch {
-    /* no canvas (tests): keep the typical values */
-  }
-  // web fonts may still be loading; only remember metrics from a loaded font
-  if (typeof document === 'undefined' || !document.fonts || document.fonts.status === 'loaded') metricsCache.set(key, m);
-  return m;
-}
-
+/** The editor over the element being edited: plain text, a note's lists and tables, or a table shape's cells. */
 export function TextEditor() {
   const editingId = useStore((s) => s.editingId);
   const el = useStore((s) => s.elements.find((e) => e.id === s.editingId));
+  const wrap = useRef<HTMLDivElement>(null);
+
+  useEffect(() => () => setCaret(null), [editingId]);
+  // a legend's text is edited item by item in the legend editor, not in place
+  const legend = el?.type === 'legend';
+  useEffect(() => {
+    if (legend) openLegendEditor();
+  }, [legend, editingId]);
+
+  if (!editingId || !el || legend) return null;
+  const kind = el.type === 'table' ? 'table' : activeRich(el) ? 'rich' : 'plain';
+
+  // leaving the editor (and its edit bar) finishes; moving between its fields doesn't
+  const onBlur = (e: React.FocusEvent) => {
+    const next = e.relatedTarget as Node | null;
+    if (next && wrap.current?.contains(next)) return;
+    // a paragraph merged away takes the focus with it, and the editor moves it on as it redraws
+    window.setTimeout(() => {
+      if (wrap.current?.contains(document.activeElement)) return;
+      finishEditing(editingId);
+    });
+  };
+
+  return (
+    <div ref={wrap} className="text-edit-layer" style={{ display: 'contents' }} onBlur={onBlur}>
+      {kind === 'plain' && <PlainEditor key={el.id} el={el} />}
+      {kind === 'rich' && <RichEditor key={el.id} el={el} />}
+      {kind === 'table' && <TableShapeEditor key={el.id} el={el} />}
+      {(canHoldRich(el) || el.type === 'table') && <EditBar el={el} />}
+    </div>
+  );
+}
+
+function PlainEditor({ el }: { el: XElement }) {
   const viewport = useStore((s) => s.viewport);
   const theme = useStore((s) => s.theme);
   const ref = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    if (!editingId) return;
+  useLayoutEffect(() => {
     const t = ref.current;
-    if (t) {
-      t.focus();
-      t.select();
-    }
-  }, [editingId]);
+    if (!t) return;
+    t.focus({ preventScroll: true });
+    // back from lists to plain text: the caret stays where it was; otherwise the whole text is selected
+    const f = takePendingFocus();
+    if (f?.kind === 'plain') t.setSelectionRange(f.offset, f.end ?? f.offset);
+    else t.select();
+    return () => setPlainSel(null);
+  }, []);
 
   useLayoutEffect(() => {
     const t = ref.current;
@@ -54,19 +72,32 @@ export function TextEditor() {
     t.style.height = `${t.scrollHeight}px`;
   });
 
-  if (!editingId || !el) return null;
+  const rich = canHoldRich(el);
 
-  const finish = () => {
-    const s = useStore.getState();
-    const cur = s.elements.find((e) => e.id === editingId);
-    s.set({ editingId: null });
-    if (cur && cur.type === 'text' && !cur.text.trim()) s.setElements(s.elements.filter((e) => e.id !== cur.id));
+  /** The line the caret is on and how far into it. */
+  const caretAt = (t: HTMLTextAreaElement) => {
+    const before = t.value.slice(0, t.selectionStart);
+    const line = before.split('\n').length - 1;
+    return { block: line, offset: t.selectionStart - (before.lastIndexOf('\n') + 1) };
   };
 
-  const onChange = (value: string) => {
+  const onChange = (t: HTMLTextAreaElement) => {
+    const value = t.value;
     const s = useStore.getState();
-    if (el.type === 'frame') s.updateElements([el.id], { name: value });
-    else s.updateElements([el.id], { text: value });
+    if (el.type === 'frame') return s.updateElements([el.id], { name: value });
+    // "- ", "* " or "1. " typed at the start of a line starts a list there
+    if (rich && value.length === el.text.length + 1 && value[t.selectionStart - 1] === ' ') {
+      const { block, offset } = caretAt(t);
+      const blocks = plainToBlocks(value);
+      const line = blocks[block];
+      const md = line.t === 'p' ? markdownList(line.text) : null;
+      if (md && line.t === 'p' && offset === line.text.length - md.rest.length) {
+        blocks[block] = para(md.rest, md.list);
+        commitBlocks(el, blocks, { kind: 'para', block, offset: 0 });
+        return;
+      }
+    }
+    s.updateElements([el.id], { text: value });
   };
 
   const z = viewport.zoom;
@@ -93,10 +124,7 @@ export function TextEditor() {
     box = { ...containerLabelLayout(el), align: el.textAlign };
   }
 
-  // A textarea puts its first baseline at half-leading + ascent below the top; the canvas puts it at
-  // BASELINE × font size. Shift the textarea by the difference so the glyphs land on the same pixels.
-  const { ascent, descent } = fontMetrics(family, isFrame ? 600 : el.bold ? 700 : 400);
-  const shift = (BASELINE - ((LINE_HEIGHT - ascent - descent) / 2 + ascent)) * fontSize;
+  const shift = baselineShift(family, isFrame ? 600 : el.bold ? 700 : 400) * fontSize;
 
   let width = box.width * z;
   let x = box.x * z;
@@ -131,6 +159,12 @@ export function TextEditor() {
     transformOrigin: rotated ? `${ox + (el.width * z) / 2 - left}px ${oy + (el.height * z) / 2 - top}px` : undefined,
   };
 
+  const track = (t: HTMLTextAreaElement) => {
+    if (!rich) return;
+    setCaret(caretAt(t));
+    setPlainSel({ id: el.id, start: t.selectionStart, end: t.selectionEnd });
+  };
+
   return (
     <textarea
       ref={ref}
@@ -138,20 +172,32 @@ export function TextEditor() {
       style={style}
       value={value}
       spellCheck={false}
-      onChange={(e) => onChange(e.target.value)}
-      onBlur={finish}
+      onChange={(e) => onChange(e.target)}
+      onSelect={(e) => track(e.currentTarget)}
+      onFocus={(e) => track(e.currentTarget)}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         e.stopPropagation();
         const flag = isFrame ? null : formatKey(e);
         if (flag) {
           e.preventDefault();
-          toggleTextFlag(flag);
+          // a selected part of a note's or text box's text gets the format; otherwise all of it
+          const t = e.currentTarget;
+          // (all of it selected, as when editing starts, is the whole element)
+          const part = t.selectionEnd > t.selectionStart && (t.selectionStart > 0 || t.selectionEnd < t.value.length);
+          if (!(rich && part && formatPlainRange(el, t.selectionStart, t.selectionEnd, { flag }))) toggleTextFlag(flag);
+          return;
+        }
+        const list = rich ? listKey(e) : null;
+        if (list) {
+          e.preventDefault();
+          track(e.currentTarget);
+          editToggleList(list);
           return;
         }
         if (e.key === 'Escape' || (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) || (e.key === 'Enter' && el.type === 'frame')) {
           e.preventDefault();
-          finish();
+          finishEditing(el.id);
         }
       }}
     />

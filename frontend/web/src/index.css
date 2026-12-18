@@ -453,6 +453,11 @@ hr {
   height: var(--bar);
   z-index: 10;
 }
+/* the tool bar's and bottom bar's buttons sit in a strip: no box of its own on wide screens, a row
+   that swipes sideways on phones (see the phone rules below) */
+.bar-strip {
+  display: contents;
+}
 .tool-btn {
   position: relative;
   display: grid;
@@ -1210,7 +1215,7 @@ body.dragging-part .library-panel {
 }
 .modal {
   width: min(440px, 100%);
-  max-height: min(85vh, 100%);
+  max-height: min(calc(85vh / var(--dialog-zoom, 1)), 100%);
   overflow: auto;
   padding: 16px;
   display: flex;
@@ -1223,11 +1228,87 @@ body.dragging-part .library-panel {
 .modal header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .modal h3 {
   margin: 0;
   flex: 1;
   font-size: 16px;
+  overflow-wrap: anywhere;
+}
+/* one modal system for every screen: nothing inside a dialog may make it wider than the screen.
+   Its parts shrink to its width, rows of controls wrap, and fields never ask for more than the row */
+.modal > *,
+.modal header > * {
+  min-width: 0;
+}
+.modal :is(.row, .boards-toolbar, .tpl-actions) {
+  flex-wrap: wrap;
+}
+.modal :is(input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+.modal .search {
+  min-width: 0;
+}
+/* a long key name (German, say) wraps inside its chip rather than running out of the dialog */
+.modal .kbd-chip {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.modal .search input {
+  width: 100%;
+}
+/* the bigger dialogs become full-screen sheets on phones, upright or on their side */
+@media (max-width: 600px), (max-height: 500px) {
+  .modal-backdrop {
+    padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 8px) calc(var(--safe-bottom) + 8px) calc(var(--safe-left) + 8px);
+  }
+  .modal {
+    max-height: 100%;
+  }
+  .modal-backdrop > .modal.island:is(.wide, .boards, .templates, .help-center) {
+    height: 100%;
+    max-height: 100%;
+    padding: 12px;
+  }
+}
+@media (max-width: 600px) {
+  /* the header's search drops to a row of its own, under the title and the close button */
+  .modal header > .dialog-close {
+    order: 1;
+    margin-inline-start: auto;
+  }
+  .modal header > .search {
+    order: 2;
+    flex: 1 1 100%;
+    max-width: none;
+    margin-inline: 0;
+  }
+}
+/* big monitors and TVs: dialogs grow with the screen instead of sitting small in the middle.
+   zoom scales the dialog and its type together; heights are divided by it so it still fits */
+@media (min-width: 1900px) and (min-height: 1000px) {
+  :root {
+    --dialog-zoom: 1.15;
+  }
+}
+@media (min-width: 2400px) and (min-height: 1300px) {
+  :root {
+    --dialog-zoom: 1.35;
+  }
+}
+@media (min-width: 3200px) and (min-height: 1700px) {
+  :root {
+    --dialog-zoom: 1.75;
+  }
+}
+.modal,
+.palette {
+  zoom: var(--dialog-zoom, 1);
 }
 .board-list {
   display: flex;
@@ -1313,7 +1394,7 @@ body.dragging-part .library-panel {
 }
 .board-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(196px, 100%), 1fr));
   grid-auto-rows: max-content;
   gap: 12px;
   padding: 2px;
@@ -1523,7 +1604,7 @@ body.dragging-part .library-panel {
     display: none;
   }
   .board-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
     gap: 8px;
   }
   .board-card .board-actions .icon-btn {
@@ -1794,6 +1875,20 @@ body.dragging-part .library-panel {
   padding: 0 10px;
   font-size: 12px;
 }
+/* in a dialog a long label (German, say) wraps inside its button rather than running out of it.
+   :where keeps these as weak as .pill, so touch screens' 44 px minimum still wins */
+:where(.modal) .pill {
+  height: auto;
+  min-height: 34px;
+  max-width: 100%;
+  padding-block: 4px;
+  white-space: normal;
+}
+:where(.modal) .pill.small {
+  height: auto;
+  min-height: 28px;
+  padding-block: 2px;
+}
 .frame-list {
   list-style: none;
   margin: 0;
@@ -2023,7 +2118,7 @@ body.dragging-part .library-panel {
 /* ---------- templates gallery ---------- */
 .modal.templates {
   width: min(1100px, 100%);
-  height: min(780px, 92vh);
+  height: min(780px, calc(92vh / var(--dialog-zoom, 1)), 100%);
   max-height: none;
   overflow: hidden;
 }
@@ -2048,6 +2143,7 @@ body.dragging-part .library-panel {
 .tpl-cats {
   width: 190px;
   flex: 0 0 auto;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2076,7 +2172,7 @@ body.dragging-part .library-panel {
   flex: 1;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
   grid-auto-rows: max-content;
   gap: 14px;
   align-content: start;
@@ -2165,7 +2261,7 @@ body.dragging-part .library-panel {
 }
 .theme-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 8px;
   margin-top: 8px;
 }
@@ -2554,13 +2650,13 @@ body.dragging-part .library-panel {
 }
 .modal.help-center {
   width: min(900px, 100%);
-  height: min(640px, 90vh, 100%);
+  height: min(640px, calc(90vh / var(--dialog-zoom, 1)), 100%);
   max-height: none;
   overflow: hidden;
 }
 .modal.help-center.wide {
   width: min(1180px, 100%);
-  height: min(760px, 92vh, 100%);
+  height: min(760px, calc(92vh / var(--dialog-zoom, 1)), 100%);
 }
 .modal.help-center h3 {
   display: flex;
@@ -2618,7 +2714,7 @@ body.dragging-part .library-panel {
 }
 .start-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
   gap: 10px;
   margin-bottom: 14px;
 }
@@ -2638,7 +2734,7 @@ body.dragging-part .library-panel {
 }
 .shortcut-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 16px 22px;
   align-items: start;
 }
@@ -2942,7 +3038,7 @@ body.dragging-part .library-panel {
 }
 .tip-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
   gap: 10px;
 }
 .tip-card {
@@ -3067,7 +3163,7 @@ body.dragging-part .library-panel {
 .notation-list {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
   gap: 6px 14px;
 }
 .notation-row {
@@ -3282,7 +3378,7 @@ body.dragging-part .library-panel {
 }
 .app-theme-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
   gap: 8px;
 }
 .app-theme-card {
@@ -3662,6 +3758,7 @@ body.dragging-part .library-panel {
 }
 .ob-fields {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -3689,6 +3786,7 @@ body.dragging-part .library-panel {
 }
 .ob-colors {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .ob-colors button {
@@ -3779,7 +3877,7 @@ body.dragging-part .library-panel {
 }
 .ob-recs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
   gap: 8px;
   margin-top: 10px;
 }
@@ -4099,14 +4197,6 @@ body.dragging-part .library-panel {
   height: calc(var(--tool) - 12px);
   flex-shrink: 0;
 }
-/* phones: keep the bottom bar to zoom, undo/redo and help — the rest lives in the menu */
-@media (max-width: 600px) {
-  .bottom-left .view-group,
-  .bottom-left .theme-btn,
-  .bottom-left .style-toggle {
-    display: none;
-  }
-}
 /* a phone on its side: no room for a second row, so shape recognition and auto-layout stay in the menu */
 @media (max-height: 500px) {
   .bottom-left .assist-group {
@@ -4375,7 +4465,7 @@ body.dragging-part .library-panel {
 }
 .palette {
   width: min(600px, 100%);
-  max-height: min(520px, 76vh);
+  max-height: min(520px, calc(76vh / var(--dialog-zoom, 1)));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -4625,6 +4715,7 @@ main:focus {
 }
 /* the on-canvas text editor shows its caret where the text goes; the code editor rings its frame */
 .text-editor:focus-visible,
+.re-field:focus-visible,
 .code-editor .cm-content:focus-visible {
   outline: none !important;
 }
@@ -4953,7 +5044,7 @@ textarea,
 .workspace-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--island-border); border-radius: 999px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .workspace-chip select { border: 0; background: transparent; color: var(--text); font: inherit; padding: 0 2px; cursor: pointer; max-width: 180px; }
 .workspace-chip select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-.history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow: auto; }
+.history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: calc(60vh / var(--dialog-zoom, 1)); overflow: auto; }
 .history-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 8px; }
 .history-row:hover { background: var(--hover); }
 .history-row div { display: flex; flex-direction: column; gap: 2px; }
@@ -5178,22 +5269,29 @@ textarea,
   }
 }
 
-/* phones: the bottom bar keeps zoom level, fit, undo/redo and help. Pinching zooms, and the menu's
-   View group has Zoom in and Zoom out for a single tap. */
+/* phones: export is in the menu */
 @media (max-width: 600px) {
-  .bottom-left .zoom-step,
   .top-right .export-pill {
     display: none;
   }
 }
-/* phones: the bottom bar is one centred bar, like the tool bar above it, with a line between its
-   groups. Separate islands each add padding, a border and a gap, which pushed help onto a row of
-   its own on most phones. */
+/* phones held upright: the tool bar and the bottom bar are each one centred row. Nothing wraps or is
+   dropped: a bar wider than the screen swipes sideways, and its ends fade where there is more. */
 @media (max-width: 600px) {
+  .toolbar,
   .bottom-left {
     inset-inline: var(--edge-start) var(--edge-end);
     width: fit-content;
+    max-width: calc(100% - var(--edge-start) - var(--edge-end));
     margin-inline: auto;
+  }
+  .toolbar {
+    left: var(--edge-start);
+    right: var(--edge-end);
+    transform: none;
+  }
+  .bottom-left {
+    flex-wrap: nowrap;
     gap: 0;
     padding: 3px;
     background: var(--island);
@@ -5201,37 +5299,101 @@ textarea,
     border-radius: var(--radius);
     box-shadow: var(--shadow);
   }
-  .bottom-left > .island,
+  .toolbar .bar-strip,
+  .bottom-left .bar-strip {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    /* inside the island's rounded corners */
+    border-radius: calc(var(--radius) - 4px);
+  }
+  .toolbar .bar-strip {
+    gap: 2px;
+  }
+  .bar-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .bar-strip > * {
+    flex-shrink: 0;
+  }
+  /* the ends fade where there is more to swipe to. Drawn over the strip, not as a mask on it: a
+     mask would also hide the menus that open from it. */
+  .toolbar::before,
+  .toolbar::after,
+  .bottom-left::before,
+  .bottom-left::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    width: 32px;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .toolbar::before,
+  .bottom-left::before {
+    left: 3px;
+    border-radius: 8px 0 0 8px;
+    background: linear-gradient(to right, var(--island) 20%, transparent);
+  }
+  .toolbar::after,
+  .bottom-left::after {
+    right: 3px;
+    border-radius: 0 8px 8px 0;
+    background: linear-gradient(to left, var(--island) 20%, transparent);
+  }
+  .toolbar:has(> .bar-strip[data-fade~='left'])::before,
+  .toolbar:has(> .bar-strip[data-fade~='right'])::after,
+  .bottom-left:has(> .bar-strip[data-fade~='left'])::before,
+  .bottom-left:has(> .bar-strip[data-fade~='right'])::after {
+    opacity: 1;
+  }
+  /* the bottom bar's groups lose their own islands and get a line between them */
+  .bottom-left .bar-strip > .island,
   .bottom-left .help-btn.island {
     background: transparent;
     border: none;
     box-shadow: none;
     border-radius: 8px;
   }
-  .bottom-left .group {
+  .bottom-left .group,
+  .bottom-left .style-toggle {
     min-height: 0;
-    padding: 0;
+    padding-block: 0;
+    padding-inline-end: 0;
   }
-  .bottom-left > :not(:first-child) {
+  .bottom-left .group {
+    padding-inline-start: 0;
+  }
+  .bottom-left .bar-strip > :not(:first-child) {
     border-inline-start: 1px solid var(--island-border);
     margin-inline-start: 2px;
     padding-inline-start: 2px;
+    /* a straight line: a rounded corner on this side bent it */
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
   }
-  .bottom-left .help-btn {
+  .bottom-left .help-btn,
+  .bottom-left .theme-btn {
     width: 44px;
     height: 44px;
   }
+  /* a menu opened from the bar can't drop out of a strip that scrolls, so it is placed on the screen */
+  .bottom-left .dropdown.up {
+    position: fixed;
+    bottom: calc(var(--edge-bottom) + var(--bottom-left-h, var(--bar)) + 8px);
+    inset-inline-start: auto;
+    inset-inline-end: var(--edge-end);
+  }
 }
-/* the smallest phones: help is in the main menu too */
 @media (max-width: 360px) {
-  .bottom-left .help-menu {
-    display: none;
-  }
-  /* and a little less room around the bar's lines, so it stays on one row at 320 px */
-  .bottom-left > :not(:first-child) {
-    margin-inline-start: 1px;
-    padding-inline-start: 1px;
-  }
   .top-right {
     gap: 6px;
   }
@@ -5332,4 +5494,406 @@ textarea,
   font: 12px/1.4 var(--font-mono, ui-monospace, monospace);
   resize: vertical;
   word-break: break-all;
+}
+
+/* ---------- lists and tables in notes, and the table shape (canvas/RichEditors.tsx) ---------- */
+.rich-editor,
+.table-editor {
+  margin: 0;
+  text-align: left;
+}
+.rich-editor .re-para {
+  min-height: 1em;
+}
+.re-field {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  overflow: visible;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-decoration: inherit;
+}
+.rich-editor .re-marker {
+  user-select: none;
+}
+.rich-editor table .re-field {
+  min-height: 1em;
+}
+.edit-bar {
+  position: absolute;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  white-space: nowrap;
+  max-width: calc(100vw - 16px);
+  flex-wrap: wrap;
+}
+.edit-bar button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  color: inherit;
+}
+.edit-bar button:hover {
+  background: var(--hover);
+}
+.edit-bar button.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+@media (pointer: coarse) {
+  .edit-bar button {
+    width: 40px;
+    height: 40px;
+  }
+}
+.edit-bar button[data-edit='color'],
+.edit-bar button[data-edit='highlight'] {
+  position: relative;
+}
+.edit-bar .eb-swatch-bar {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+}
+.mark-colors {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  gap: 4px;
+  z-index: 9;
+}
+.edit-bar .mark-colors .swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--island-border);
+}
+.edit-bar .mark-colors .swatch.active {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.edit-bar .mark-colors .swatch.none {
+  background: linear-gradient(135deg, transparent 45%, #e03131 45%, #e03131 55%, transparent 55%);
+}
+@media (pointer: coarse) {
+  .edit-bar .mark-colors .swatch {
+    width: 36px;
+    height: 36px;
+  }
+}
+.table-picker {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 8px;
+  display: grid;
+  gap: 8px;
+  z-index: 9;
+}
+.table-picker .tp-size-label {
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted, inherit);
+}
+.table-picker .tp-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 18px);
+  gap: 3px;
+}
+.table-picker .tp-grid span {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--island-border);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.table-picker .tp-grid span.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.table-picker .tp-size {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--island-border);
+}
+.table-picker .tp-size label {
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+/* the same boxes as the style panel's X / Y / W / H fields */
+.table-picker .tp-size input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--island-border);
+  border-radius: 6px;
+  background: var(--island);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.table-picker .tp-size input::-webkit-inner-spin-button,
+.table-picker .tp-size input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.table-picker .tp-size input:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--island-border));
+}
+.table-picker .tp-size input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+/* the picker sits in the edit bar, whose buttons are 28px squares */
+.edit-bar .table-picker .tp-size .pill {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  justify-content: center;
+  width: auto;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+}
+.table-picker .tp-grid span:hover {
+  border-color: var(--accent);
+}
+.table-grip {
+  pointer-events: auto;
+  touch-action: none;
+}
+.table-grip:hover,
+.table-grip:focus-visible {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  outline: none;
+}
+/* the legend editor, at the top of the style panel while a legend is selected */
+.legend-editor .lg-head {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+}
+.legend-editor input[type='text'] {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--island-border);
+  border-radius: 6px;
+  background: var(--island);
+}
+.legend-editor input[type='text']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.lg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin-bottom: 8px;
+}
+.lg-sub,
+.lg-items-head {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.lg-pair .lg-field {
+  margin-bottom: 0;
+}
+.lg-size select {
+  height: 32px;
+}
+.lg-items-head {
+  margin: 4px 0 6px;
+}
+.lg-empty {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.lg-items {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lg-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--island-border);
+  border-radius: 8px;
+}
+.lg-item:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.lg-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.lg-row .icon-btn {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.lg-row .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.lg-preview {
+  flex: none;
+  color: var(--text);
+  margin-inline-end: 2px;
+}
+.lg-marker {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.lg-marker .lg-sub {
+  flex: none;
+}
+.lg-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.lg-swatches,
+.lg-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* 20px with 4px between: each has a 24px target to itself */
+.lg-swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+.lg-swatch[data-transparent] {
+  background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 50% / 8px 8px;
+}
+.lg-swatch.active,
+.lg-icon.active {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.lg-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--island-border);
+  border-radius: 5px;
+  background: var(--island);
+}
+.lg-line .seg {
+  flex: 1;
+  min-width: 0;
+}
+.lg-toggle {
+  flex: none;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--island-border);
+  border-radius: 7px;
+  background: var(--island);
+  font-size: 12px;
+}
+.lg-toggle.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.lg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--island-border);
+  border-radius: 7px;
+  background: var(--island);
+  font-size: 12px;
+}
+.lg-btn:hover,
+.lg-toggle:hover,
+.lg-icon:hover {
+  background: var(--hover);
+}
+/* touch: controls big enough for a finger; swatches keep their look with a larger hit area */
+@media (pointer: coarse) {
+  .legend-editor input[type='text'],
+  .lg-btn,
+  .lg-toggle,
+  .lg-row .icon-btn,
+  .lg-icon {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .lg-swatch {
+    position: relative;
+    width: 28px;
+    height: 28px;
+  }
+  .lg-swatch::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
+/* an indicator in the board's own colours, turned in dark mode as the board is */
+.lg-preview.dark {
+  filter: invert(93%) hue-rotate(180deg);
 }

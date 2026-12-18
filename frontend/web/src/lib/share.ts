@@ -1,5 +1,6 @@
 import type { XDrawFile } from '../types';
 import { inflateLimited } from './inflate';
+import { isBoardFile } from './boardFile';
 
 /**
  * Serverless sharing: the board is deflate-compressed and base64url-encoded into the URL
@@ -41,7 +42,7 @@ export async function decodeShareHash(hash: string): Promise<XDrawFile | null> {
   try {
     const bytes = await inflateLimited(fromBase64Url(hash.slice(PREFIX.length)));
     const data = JSON.parse(new TextDecoder().decode(bytes));
-    return data?.type === 'slate' && Array.isArray(data.elements) ? (data as XDrawFile) : null;
+    return isBoardFile(data) ? data : null;
   } catch {
     return null;
   }

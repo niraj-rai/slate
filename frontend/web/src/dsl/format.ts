@@ -1,5 +1,5 @@
 import { isMermaid } from './mermaid-detect';
-import { SWIMLANE_KINDS } from './parser';
+import { LEGEND_LINE, SWIMLANE_KINDS } from './parser';
 
 /**
  * Formatter for diagram code. It only changes layout (indentation, spacing, blank lines and the
@@ -99,7 +99,7 @@ interface Out {
 
 function formatXDraw(code: string): string {
   const out: (Out | null)[] = [];
-  const stack: ('group' | 'table')[] = [];
+  const stack: ('group' | 'table' | 'legend')[] = [];
   let kind = 'flowchart';
   let sawContent = false;
 
@@ -129,6 +129,14 @@ function formatXDraw(code: string): string {
     } else if (line === '}') {
       stack.pop();
       depth = stack.length;
+    } else if (stack[stack.length - 1] === 'legend') {
+      // a legend item: name, properties, and what it means after the ':'
+      const colon = labelColon(line);
+      text = colon > 0 ? `${formatDecl(line.slice(0, colon))}: ${line.slice(colon + 1).trim()}` : formatDecl(line);
+    } else if (LEGEND_LINE.test(line)) {
+      const m = line.match(LEGEND_LINE)!;
+      text = `legend${m[1] ? ' auto' : ''}${m[2] !== undefined ? ` ${formatAttrs(m[2])}` : ''}${m[3] ? ' {' : ''}`;
+      if (m[3]) stack.push('legend');
     } else if (line.endsWith('{')) {
       const head = line.slice(0, -1).trim();
       const g = head.match(kind === 'swimlane' ? /^(group|lane|pool)\s+(.*)$/i : /^(group)\s+(.*)$/i);
