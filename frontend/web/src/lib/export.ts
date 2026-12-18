@@ -8,6 +8,7 @@ import kalamUrl from '@fontsource/kalam/files/kalam-latin-400-normal.woff2?url';
 import kalamBoldUrl from '@fontsource/kalam/files/kalam-latin-700-normal.woff2?url';
 import { useStore } from '../store/store';
 import { t } from '../i18n';
+import { withPngSource, withSvgSource } from './sourceImage';
 
 const fontCss = new Map<string, string>();
 async function fontFace(url: string, weight: number) {
@@ -41,6 +42,8 @@ export interface ExportOptions {
   scale?: number;
   /** SVG only: keep element animations playing in the file. Off, the export is a still frame. */
   animated?: boolean;
+  /** Keep this board inside the file, so it can be opened and edited again (lib/sourceImage.ts). */
+  source?: XDrawFile;
 }
 
 export async function exportSvg(elements: XElement[], opts: ExportOptions): Promise<{ svg: string; width: number; height: number }> {
@@ -60,12 +63,12 @@ export async function exportSvg(elements: XElement[], opts: ExportOptions): Prom
   const filter = opts.dark ? ' style="filter:invert(93%) hue-rotate(180deg)"' : '';
   const bg = opts.background ? `<rect width="100%" height="100%" fill="${useStore.getState().canvas.background}"/>` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"${filter}><defs><style>${css}${opts.animated ? ANIMATION_CSS : ''}</style></defs>${bg}${inner}</svg>`;
-  return { svg, width, height };
+  return { svg: opts.source ? await withSvgSource(svg, opts.source) : svg, width, height };
 }
 
 export async function exportPngBlob(elements: XElement[], opts: ExportOptions): Promise<Blob> {
   // a PNG is always a still frame
-  const { svg, width, height } = await exportSvg(elements, { ...opts, dark: false, animated: false });
+  const { svg, width, height } = await exportSvg(elements, { ...opts, dark: false, animated: false, source: undefined });
   const scale = opts.scale ?? 2;
   const img = new Image();
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -82,7 +85,9 @@ export async function exportPngBlob(elements: XElement[], opts: ExportOptions): 
   ctx.scale(scale, scale);
   ctx.drawImage(img, 0, 0);
   URL.revokeObjectURL(url);
-  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error(t('dialogs.pngExportFailed')))), 'image/png'));
+  const png = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error(t('dialogs.pngExportFailed')))), 'image/png'));
+  if (!opts.source) return png;
+  return new Blob([(await withPngSource(new Uint8Array(await png.arrayBuffer()), opts.source)) as BlobPart], { type: 'image/png' });
 }
 
 export function download(blob: Blob, filename: string) {

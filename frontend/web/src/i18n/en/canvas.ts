@@ -43,6 +43,7 @@ export default {
 
   // files dropped or opened
   'canvas.unsupportedFile': 'Unsupported file',
+  'canvas.boardFromPicture': 'Added the board kept in that picture, ready to edit.',
   'canvas.couldNotReadImage': 'Could not read image',
 
   // boards

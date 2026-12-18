@@ -7,6 +7,7 @@ import { readDrawioFile } from './drawio';
 import { openExcalidrawScene } from '../store/importExcalidraw';
 import { openDrawioDiagram } from '../store/importDrawio';
 import { createBoard } from '../store/boards';
+import { readImageSource } from './sourceImage';
 import { t } from '../i18n';
 
 /**
@@ -29,12 +30,13 @@ export function restyleBoard(sketch: boolean) {
 
 /** Opens a .xdraw, .excalidraw or .drawio file as a new board. */
 export async function openFile() {
-  const f = await pickFile('.xdraw,.excalidraw,.drawio,.dio,.xml,.json,application/json');
+  const f = await pickFile('.xdraw,.excalidraw,.drawio,.dio,.xml,.json,application/json,.png,.svg');
   if (!f) return;
   const text = await f.text();
   const name = f.name.replace(/\.\w+$/, '');
   const fail = (err: Error) => useStore.getState().toast(err.message, 'error');
-  const data = parseXDrawFile(text);
+  // a PNG or SVG exported with its board inside (lib/sourceImage.ts)
+  const data = parseXDrawFile(text) ?? (await readImageSource(f));
   if (data) return createBoard(data.name || name, data.elements, data.code ?? '', { themeId: data.themeId, canvas: data.canvas, presentation: data.presentation });
   const excalidraw = parseExcalidrawJSON(text);
   if (excalidraw) return openExcalidrawScene(excalidraw, name).catch(fail);

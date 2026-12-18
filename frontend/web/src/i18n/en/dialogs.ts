@@ -12,6 +12,8 @@ export default {
   'dialogs.background': 'Background',
   // export option: dark version of the image
   'dialogs.dark': 'Dark',
+  'dialogs.includeBoard': 'Keep the board inside',
+  'dialogs.includeBoardHint': 'The PNG or SVG carries the board itself. After it has been in a note, chat or email, drop it on {product} or open it to edit the board again.',
   'dialogs.scale': 'Scale',
   'dialogs.copyPng': 'Copy PNG',
   'dialogs.copiedPng': 'Copied PNG to clipboard',

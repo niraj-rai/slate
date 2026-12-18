@@ -40,6 +40,7 @@ import { useAppPalette } from '../themes/useAppPalette';
 import { activeTheme } from '../themes/apply';
 import { luminance } from '../themes/themes';
 import { insertElementsAt, insertIcon, insertImageFile, parseXDrawFile } from '../lib/insert';
+import { readImageSource } from '../lib/sourceImage';
 import { findPart } from '../parts/sets';
 import { placePart } from '../parts/place';
 import { parseExcalidrawJSON } from '../lib/excalidraw';
@@ -1238,6 +1239,12 @@ export function Canvas() {
     // editable draw.io exports (.drawio.png / .drawio.svg) and .drawio files open as diagrams
     const drawio = /\.(drawio|dio|xml)$|\.drawio\.(png|svg)$/i.test(file.name) ? await readDrawioFile(file) : null;
     if (drawio) return openDrawioDiagram(drawio, file.name.replace(/(\.drawio)?\.\w+$/, '')).catch((err: Error) => useStore.getState().toast(err.message, 'error'));
+    // a picture exported with its board inside (lib/sourceImage.ts) comes back as the board, to edit
+    const kept = file.type === 'image/png' || file.type === 'image/svg+xml' ? await readImageSource(file) : null;
+    if (kept?.elements.length) {
+      insertElementsAt(kept.elements, p);
+      return useStore.getState().toast(t('canvas.boardFromPicture'));
+    }
     if (file.type.startsWith('image/')) return insertImageFile(file, p);
     if (/\.(mmd|mermaid)$/i.test(file.name)) {
       const res = await applyCode(await file.text(), useStore.getState().style.roughness > 0, 'insert');
