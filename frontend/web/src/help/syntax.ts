@@ -304,6 +304,27 @@ Server --> Client: [animate: dots]`,
     ],
   },
   {
+    id: 'legend',
+    group: 'shared',
+    code: `direction right
+Web [color: blue]
+Queue [shape: cylinder, color: orange]
+Web --> Queue
+legend [title: Key] {
+  Service [shape: rectangle, color: blue]: Runs our code
+  Queue [shape: cylinder, color: orange]: Holds work for later
+  Async [line: dashed, arrow: yes]: Happens later
+}`,
+    rows: [
+      ['legend auto', 'auto'],
+      ['legend [title: Key] { … }', 'block'],
+      ['Name [shape: diamond, color: red]: meaning', 'item'],
+      ['Name [line: dashed, arrow: yes]', 'line'],
+      ['Name [icon: bell]   Name [color: red]', 'icon'],
+      ['[layout: horizontal, detail: compact, box: off]', 'layout'],
+    ],
+  },
+  {
     id: 'colors',
     group: 'shared',
     code: `direction right

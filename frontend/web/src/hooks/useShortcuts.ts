@@ -32,6 +32,8 @@ const TOOL_KEYS: Record<string, ToolType> = {
   t: 'text',
   '8': 'text',
   s: 'sticky',
+  b: 'table',
+  y: 'legend',
   f: 'frame',
   e: 'eraser',
   '0': 'eraser',
@@ -72,6 +74,12 @@ function modAction(key: string, shift: boolean, alt: boolean): string | undefine
       return alt || shift ? 'bringToFront' : 'bringForward';
     case '[':
       return alt || shift ? 'sendToBack' : 'sendBackward';
+    case '8':
+    case '*':
+      return shift ? 'text.bulletList' : undefined;
+    case '7':
+    case '&':
+      return shift ? 'text.numberedList' : undefined;
     case 'k':
       return 'panel.code';
     case 'j':

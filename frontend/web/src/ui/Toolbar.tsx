@@ -14,6 +14,8 @@ import {
   Pencil,
   Square,
   StickyNote,
+  Table as TableIcon,
+  BookKey,
   Type,
   Wand2,
   Shapes,
@@ -23,7 +25,8 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ToolType } from '../types';
 import { useStore } from '../store/store';
 import { edgeInsets, useFitInViewport } from './fitInViewport';
-import { toolbarAtBottom } from './layout';
+import { PHONE_QUERY, toolbarAtBottom } from './layout';
+import { useScrollFade } from './useScrollFade';
 import { pickFile } from '../lib/export';
 import { insertImageFile } from '../lib/insert';
 import { useLanguage, useT, type TKey } from '../i18n';
@@ -44,6 +47,8 @@ const TOOLS: { tool: ToolType; icon: React.ElementType; label: TKey; key: string
   { tool: 'freedraw', icon: Pencil, label: 'toolbar.draw', key: 'P', group: 3 },
   { tool: 'text', icon: Type, label: 'toolbar.text', key: 'T', group: 3 },
   { tool: 'sticky', icon: StickyNote, label: 'toolbar.sticky', key: 'S', group: 3 },
+  { tool: 'table', icon: TableIcon, label: 'toolbar.table', key: 'B', group: 3 },
+  { tool: 'legend', icon: BookKey, label: 'toolbar.legend', key: 'Y', group: 4 },
   { tool: 'eraser', icon: Eraser, label: 'toolbar.eraser', key: 'E', group: 3 },
   { tool: 'frame', icon: Frame, label: 'toolbar.frame', key: 'F', group: 4 },
   { tool: 'laser', icon: Wand2, label: 'toolbar.laser', key: 'K', group: 4 },
@@ -61,6 +66,8 @@ const TOOL_TIPS: Partial<Record<ToolType, TKey>> = {
   freedraw: 'toolbar.tipDraw',
   text: 'toolbar.tipText',
   sticky: 'toolbar.tipSticky',
+  table: 'toolbar.tipTable',
+  legend: 'toolbar.tipLegend',
   frame: 'toolbar.tipFrame',
   eraser: 'toolbar.tipEraser',
   laser: 'toolbar.tipLaser',
@@ -68,7 +75,7 @@ const TOOL_TIPS: Partial<Record<ToolType, TKey>> = {
 
 /** Tools moved into the "More tools" menu first when the bar runs out of room. */
 // the last few only go on the smallest phones, where touch-sized buttons leave room for little else
-const OVERFLOW_ORDER: ToolType[] = ['laser', 'eraser', 'frame', 'cylinder', 'line', 'hand', 'sticky', 'diamond', 'ellipse', 'text', 'arrow', 'freedraw', 'rectangle'];
+const OVERFLOW_ORDER: ToolType[] = ['legend', 'table', 'laser', 'eraser', 'frame', 'cylinder', 'line', 'hand', 'sticky', 'diamond', 'ellipse', 'text', 'arrow', 'freedraw', 'rectangle'];
 const GAP = 10; // breathing room to the side groups
 const DIVIDER = 9; // 1px line + 2px margins + the 2px gaps around it
 
@@ -93,6 +100,8 @@ interface Layout {
 function computeLayout(): Layout {
   const W = window.innerWidth;
   const mobile = toolbarAtBottom();
+  // phones: every tool stays in the bar, which swipes sideways, and CSS centres it
+  if (mobile && matchMedia(PHONE_QUERY).matches) return { left: null, hidden: new Set(), compactExtras: false };
   // kept clear of the screen edges and the safe areas (notch, rounded corners)
   const edges = edgeInsets();
   // the board's own width, which is less than the window's while Copilot is docked beside it
@@ -143,6 +152,21 @@ export function Toolbar() {
   const moreRef = useRef<HTMLDivElement>(null);
   const moreMenu = useRef<HTMLDivElement>(null);
   useFitInViewport(moreMenu, moreOpen);
+  const strip = useRef<HTMLDivElement>(null);
+  useScrollFade(strip);
+
+  // on a phone the bar swipes sideways: bring the picked tool into view (a shortcut, a menu, a tour)
+  // (only the strip scrolls: scrollIntoView could also shift the board's own containers)
+  useEffect(() => {
+    const el = strip.current;
+    const btn = el?.querySelector<HTMLElement>('.tool-btn[aria-pressed="true"]');
+    if (!el || !btn || el.scrollWidth <= el.clientWidth) return;
+    const s = el.getBoundingClientRect();
+    const b = btn.getBoundingClientRect();
+    const pad = 24; // clear of the faded edge
+    if (b.left < s.left + pad) el.scrollBy({ left: b.left - s.left - pad, behavior: 'smooth' });
+    else if (b.right > s.right - pad) el.scrollBy({ left: b.right - s.right + pad, behavior: 'smooth' });
+  }, [tool]);
 
   // re-measure on resize, whenever the side groups or the board change size, and when they swap sides
   useLayoutEffect(() => {
@@ -185,6 +209,8 @@ export function Toolbar() {
 
   return (
     <div className="toolbar island" data-tour="toolbar" style={!layout ? { visibility: 'hidden' } : layout.left === null ? undefined : { left: layout.left, transform: 'none' }}>
+      {/* a plain wrapper on wide screens; on phones the strip that swipes sideways */}
+      <div className="bar-strip" ref={strip}>
       <button
         className={`tool-btn ${locked ? 'active' : ''}`}
         title={t('toolbar.keepActive', { key: 'Q' })}
@@ -299,6 +325,7 @@ export function Toolbar() {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -10,6 +10,9 @@ import { DEFAULT_CANVAS, findTheme } from '../themes/themes';
 import { decodeShareHash } from '../lib/share';
 import { embedRequest, fitView, openUrl, type EmbedRequest } from '../lib/embed';
 import { getCommonBounds } from '../lib/geometry';
+import { elementsOf } from '../lib/codeBoard';
+import { exportSvg } from '../lib/export';
+import { BRIDGE_SOURCE } from '../lib/bridge';
 import { linkContent, linkInAddress, openLink } from '../platform/sharing';
 import { loadClientConfig } from '../platform/clientConfig';
 import { useT } from '../i18n';
@@ -21,7 +24,11 @@ type Loaded = Pick<XDrawFile, 'name' | 'elements' | 'code' | 'themeId' | 'canvas
 
 /** The board an embed shows: from the address (a snapshot) or from the server (a view link). */
 async function loadBoard(req: EmbedRequest): Promise<Loaded | null> {
-  if (req.source === 'snapshot') return decodeShareHash(location.hash);
+  if (req.source === 'snapshot') {
+    const file = await decodeShareHash(location.hash);
+    // a snapshot may hold only diagram code (a note app's code block): drawn here
+    return file && { ...file, elements: await elementsOf(file) };
+  }
   if (req.source === 'live') {
     const link = linkInAddress();
     if (!link) return null;
@@ -50,6 +57,17 @@ function show(board: Loaded) {
     grid: false,
     minimap: false,
   });
+}
+
+/**
+ * A snapshot embed asked for `&notify=1` hands the page around it a picture of the board, which
+ * the page already has in the address anyway: a note app's plugin keeps it to show the board
+ * offline (plugins/obsidian). Never for a live embed, whose board the page doesn't hold.
+ */
+async function notifyPicture(board: Loaded) {
+  if (window.parent === window || new URLSearchParams(location.search).get('notify') !== '1' || !board.elements.length) return;
+  const { svg } = await exportSvg(board.elements, { background: true, dark: false });
+  window.parent.postMessage({ source: BRIDGE_SOURCE, type: 'rendered', svg }, '*');
 }
 
 /** Set while the viewer itself fits the board, so that isn't taken for someone panning. */
@@ -101,6 +119,7 @@ export function EmbedApp() {
           show(board);
           if (!moved.current) fit();
           setState('ready');
+          if (req.source === 'snapshot') void notifyPicture(board);
         });
     void load();
     // a live embed shows the board as it is now: look again when the page comes back into view

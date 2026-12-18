@@ -1,7 +1,9 @@
 import { useId, useState } from 'react';
 import { GeometryFields } from './GeometryFields';
 import { AnimationFields } from './AnimationFields';
-import { FontSizeSelect, FormatToggles } from './TextFormatControls';
+import { FontSizeSelect, FormatToggles, ListControls, TableControls } from './TextFormatControls';
+import { canHoldRich } from '../lib/richText';
+import { LegendEditor } from './LegendEditor';
 import {
   AlignCenterHorizontal,
   AlignCenterVertical,
@@ -40,6 +42,7 @@ import { saveLibrary } from '../store/boards';
 import { useT, type TKey } from '../i18n';
 import { textColorOf } from '../lib/textFormat';
 import { setTextColor } from '../lib/textActions';
+import { formatSelected } from '../canvas/richFormat';
 
 /** A setting the selected elements don't share: no option is shown as chosen. */
 const MIXED: unique symbol = Symbol('mixed');
@@ -184,7 +187,7 @@ export function StylePanel() {
   const s = useStore.getState();
   const selected = elements.filter((e) => selectedIds.includes(e.id));
 
-  const drawingTool = !['selection', 'hand', 'eraser', 'laser'].includes(tool);
+  const drawingTool = !['selection', 'hand', 'eraser', 'laser', 'legend'].includes(tool);
   // phones and tablets: the panel would cover the drawing, so it opens on demand as a sheet
   const compact = useMediaQuery(COMPACT_QUERY);
   const sheetOpen = useStore((st) => st.styleSheet);
@@ -197,7 +200,7 @@ export function StylePanel() {
   const has = (...kinds: string[]) => kinds.some((x) => types.has(x as XElement['type']));
   const anyShape = selected.some(isShape) || has('rectangle', 'ellipse', 'diamond', 'cylinder', 'triangle');
   const anyLinear = selected.some(isLinear) || has('arrow', 'line');
-  const anyText = has('text', 'sticky') || selected.some((e) => !!e.text) || anyShape || anyLinear;
+  const anyText = has('text', 'sticky') || selected.some((e) => !!e.text && e.type !== 'legend') || anyShape || anyLinear;
   const onlyImage = selected.length > 0 && selected.every((e) => e.type === 'image');
   const onlyText = selected.length > 0 && selected.every((e) => e.type === 'text');
   const onlyPen = selected.length ? selected.every((e) => e.type === 'freedraw') : tool === 'freedraw';
@@ -207,8 +210,9 @@ export function StylePanel() {
   // selected (a drawing tool), the defaults for the next element. Different values show as mixed.
   const pick = <T,>(applies: (e: XElement) => boolean, get: (e: XElement) => T, fallback: T): T | Mixed => (selected.length ? common(selected.filter(applies), get, fallback) : fallback);
   const all = () => true;
-  const stroked = (e: XElement) => isShape(e) || isLinear(e) || e.type === 'freedraw' || e.type === 'frame';
-  const texty = (e: XElement) => e.type === 'text' || e.type === 'sticky' || isShape(e) || isLinear(e) || !!e.text;
+  const stroked = (e: XElement) => isShape(e) || isLinear(e) || e.type === 'freedraw' || e.type === 'frame' || e.type === 'table';
+  // a legend's text is its items', set in the legend editor
+  const texty = (e: XElement) => e.type !== 'legend' && (e.type === 'text' || e.type === 'sticky' || isShape(e) || isLinear(e) || !!e.text);
   const v = {
     stroke: pick(
       (e) => e.type !== 'image',
@@ -216,7 +220,7 @@ export function StylePanel() {
       style.strokeColor,
     ),
     background: pick(
-      (e) => isShape(e) || e.type === 'sticky' || e.type === 'frame',
+      (e) => isShape(e) || e.type === 'sticky' || e.type === 'frame' || e.type === 'table' || e.type === 'legend',
       (e) => e.backgroundColor,
       style.backgroundColor,
     ),
@@ -255,10 +259,11 @@ export function StylePanel() {
   const showStroke = !onlyImage && !onlyText;
   const showFill = anyShape;
   const showEdges = has('rectangle');
-  const showStrokeWidth = anyShape || anyLinear || has('freedraw', 'frame');
-  const showStrokeStyle = showStrokeWidth && !has('freedraw');
+  const showStrokeWidth = anyShape || anyLinear || has('freedraw', 'frame', 'table');
+  const showStrokeStyle = showStrokeWidth && !has('freedraw', 'table');
   const showSloppy = anyShape || anyLinear || has('freedraw');
   const animatable = selected.some((e) => e.type !== 'frame');
+  const legendEl = selected.length === 1 && selected[0].type === 'legend' && !selected[0].locked ? selected[0] : null;
 
   return (
     <div className={`style-panel island ${compact ? 'sheet' : ''}`} role="region" aria-label={t('style.title')}>
@@ -270,13 +275,14 @@ export function StylePanel() {
           </button>
         </div>
       )}
+      {legendEl && <LegendEditor el={legendEl} />}
       <Group id="style">
         {showStroke && (
           <Field label={t('style.stroke')} mixed={v.stroke === MIXED} wide>
             {(id) => <Swatches labelledBy={id} colors={theme.stroke} value={v.stroke} onChange={(c) => set({ strokeColor: c })} />}
           </Field>
         )}
-        {(anyShape || has('sticky', 'frame')) && (
+        {(anyShape || has('sticky', 'frame', 'table', 'legend')) && (
           <Field label={t('style.background')} mixed={v.background === MIXED} wide>
             {(id) => <Swatches labelledBy={id} colors={has('sticky') ? theme.sticky : theme.fill} value={v.background} onChange={(c) => set({ backgroundColor: c })} />}
           </Field>
@@ -525,9 +531,27 @@ export function StylePanel() {
               </Field>
             )}
           </div>
+          {textEls.some(canHoldRich) && (
+            <Field label={t('rich.lists')}>
+              {(id) => (
+                <div className="seg" role="group" aria-labelledby={id}>
+                  <ListControls els={textEls} size={14} />
+                </div>
+              )}
+            </Field>
+          )}
+          {selected.length === 1 && selected[0].type === 'table' && !selected[0].locked && (
+            <Field label={t('canvas.menuTable')} wide>
+              {(id) => (
+                <div className="seg" role="group" aria-labelledby={id}>
+                  <TableControls el={selected[0]} />
+                </div>
+              )}
+            </Field>
+          )}
           {(textEls.length > 0 || onlyText) && (
             <Field label={t('style.textColor')} mixed={v.textColor === MIXED} wide>
-              {(id) => <Swatches labelledBy={id} colors={theme.stroke} value={v.textColor} onChange={(c) => (textEls.length ? setTextColor(c, textEls) : set({ strokeColor: c }))} />}
+              {(id) => <Swatches labelledBy={id} colors={theme.stroke} value={v.textColor} onChange={(c) => (formatSelected({ key: 'color', value: c }) ? undefined : textEls.length ? setTextColor(c, textEls) : set({ strokeColor: c }))} />}
             </Field>
           )}
         </Group>

@@ -10,6 +10,7 @@ import { canRedo, canUndo, useStore } from '../store/store';
 import { zoomToFit } from '../lib/viewport';
 import { StyleToggle } from './TopRight';
 import { useFitInViewport } from './fitInViewport';
+import { useScrollFade } from './useScrollFade';
 import { useT } from '../i18n';
 
 /** "?" button with quick links to the tour, shortcuts, syntax and tips. */
@@ -79,6 +80,8 @@ export function ZoomControls() {
   // the bars above this one (the tool bar on phones, the style sheet) sit on top of it: tell them
   // how tall it is, which is two rows when a narrow screen wraps it
   const bar = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  useScrollFade(strip);
   useLayoutEffect(() => {
     const el = bar.current;
     if (!el) return;
@@ -92,6 +95,8 @@ export function ZoomControls() {
   }, []);
   return (
     <div className="bottom-left" data-tour="bottom-bar" ref={bar}>
+      {/* a plain wrapper on wide screens; on phones the strip that swipes sideways */}
+      <div className="bar-strip" ref={strip}>
       <div className="island group">
         <button className="icon-btn ghost zoom-step" onClick={() => s.zoomAt(1 / 1.2)} title={t('app.zoomOut', { key: '⌘-' })}>
           <Minus size={16} />
@@ -172,6 +177,7 @@ export function ZoomControls() {
         </button>
       </div>
       <HelpMenu />
+      </div>
     </div>
   );
 }

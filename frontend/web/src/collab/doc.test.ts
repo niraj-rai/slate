@@ -3,6 +3,8 @@ import * as Y from 'yjs';
 import { LOCAL, REMOTE, elementsOf, readElements, readMeta, writeElements, writeMeta } from './doc';
 import { createElement, mutate } from '../lib/element';
 import type { XElement } from '../types';
+import { para, richPatch, table, tableToPlain } from '../lib/richText';
+import { legendItem, legendPatch, moveItem, newLegendData, updateItem } from '../lib/legend';
 
 /** One simulated participant: a Y.Doc plus the store array it shows. */
 class Peer {
@@ -29,6 +31,40 @@ const rect = (id: string, x = 0) => createElement('rectangle', { id, x, y: 0, wi
 const shared = (p: Peer) => p.els.map(({ version: _v, ...rest }) => rest);
 
 describe('board document', () => {
+  it('syncs lists in notes and table shapes, both ways', () => {
+    const a = new Peer();
+    const note = createElement('sticky', { id: 'n1', ...richPatch([para('todo'), para('ship', 'bullet'), table(2, 2)]) });
+    const grid = createElement('table', { id: 't1', width: 300, height: 120 });
+    a.edit([note, grid]);
+    const b = new Peer();
+    sync(a, b);
+    expect(b.els[0].rich).toEqual(note.rich);
+    expect(b.els[0].text).toBe(note.text);
+    expect(b.els[1].table).toEqual(grid.table);
+    // someone else types in a cell
+    const rows = [['Name', '', ''], ...grid.table!.rows.slice(1)];
+    b.edit([b.els[0], mutate(b.els[1], { table: { ...grid.table!, rows }, text: tableToPlain(rows) })]);
+    sync(a, b);
+    expect(a.els[1].table!.rows[0][0]).toBe('Name');
+  });
+
+  it('syncs legends, their items and layout, both ways', () => {
+    const a = new Peer();
+    const data = newLegendData([legendItem('rectangle', 'Service', { fill: '#a5d8ff', stroke: '#1971c2' }), legendItem('line', 'Async', { dash: 'dashed', head: true })], { layout: 'horizontal' });
+    const key = createElement('legend', { id: 'L1', legend: data });
+    a.edit([key]);
+    const b = new Peer();
+    sync(a, b);
+    expect(b.els[0].legend).toEqual(key.legend);
+    expect(b.els[0].text).toBe(key.text);
+    // someone else renames an item and reorders them
+    const next = moveItem(updateItem(data, data.items[1].id, { name: 'Later', desc: 'Happens later' }), data.items[1].id, -1);
+    b.edit([mutate(b.els[0], legendPatch(next))]);
+    sync(a, b);
+    expect(a.els[0].legend!.items.map((i) => i.name)).toEqual(['Later', 'Service']);
+    expect(a.els[0].legend!.items[0]).toMatchObject({ desc: 'Happens later', dash: 'dashed', head: true });
+  });
+
   it('round-trips elements and keeps order', () => {
     const a = new Peer();
     const els = [rect('a1'), rect('b2'), createElement('arrow', { id: 'c3', points: [[0, 0], [5, 5]], startBinding: { elementId: 'a1', anchor: [1, 0.5] } })];
