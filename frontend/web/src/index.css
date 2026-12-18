@@ -4716,6 +4716,7 @@ main:focus {
 /* the on-canvas text editor shows its caret where the text goes; the code editor rings its frame */
 .text-editor:focus-visible,
 .re-field:focus-visible,
+.rich-editor:focus-visible,
 .code-editor .cm-content:focus-visible {
   outline: none !important;
 }
@@ -5522,8 +5523,20 @@ textarea,
   line-height: inherit;
   text-decoration: inherit;
 }
-.rich-editor .re-marker {
-  user-select: none;
+/* a list item's bullet or number, in the room its indent leaves: drawn, not text, so it can't be selected or typed in */
+.rich-editor .re-para[data-marker]::before {
+  content: attr(data-marker);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--re-marker);
+  text-align: right;
+  white-space: nowrap;
+}
+/* a table that is part of a selection across the note's text */
+.rich-editor .re-table[data-selected] table {
+  background: color-mix(in srgb, Highlight 30%, transparent);
+  outline: 2px solid color-mix(in srgb, Highlight 70%, transparent);
 }
 .rich-editor table .re-field {
   min-height: 1em;
@@ -5603,6 +5616,30 @@ textarea,
     width: 36px;
     height: 36px;
   }
+}
+/* the edit bar's header rows and vertical alignment menus */
+.eb-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  padding: 6px 8px;
+  display: grid;
+  gap: 6px;
+  z-index: 9;
+}
+.eb-menu-title {
+  display: block;
+  font-size: 12px;
+  color: var(--muted, inherit);
+  margin-bottom: 2px;
+}
+.eb-menu-row {
+  display: flex;
+  gap: 2px;
+}
+.edit-bar .eb-menu-row button {
+  min-width: 30px;
+  font-variant-numeric: tabular-nums;
 }
 .mark-link {
   position: absolute;

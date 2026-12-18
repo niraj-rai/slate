@@ -4,9 +4,9 @@
  * skipped, numbers must be finite and in range, strings and arrays are capped, and fields that
  * fail fall back to defaults. Markup and links are still cleaned where they are used (lib/safe.ts).
  */
-import type { CanvasStyle, CellMarks, ElementType, LegendData, LegendItem, LegendMarker, Mark, Point, RichBlock, TableData, XElement } from '../types';
+import type { CanvasStyle, CellMarks, CellVAligns, ElementType, LegendData, LegendItem, LegendMarker, Mark, Point, RichBlock, TableData, TableLook, VAlign, XElement } from '../types';
 import { createElement } from '../lib/element';
-import { MAX_LEVEL, MAX_TABLE_COLS, MAX_TABLE_ROWS, tidyMarks } from '../lib/richText';
+import { MAX_HEADER_ROWS, MAX_LEVEL, MAX_TABLE_COLS, MAX_TABLE_ROWS, tidyMarks } from '../lib/richText';
 import { isMarkHref, MARK_COLOR, normalize } from '../lib/marks';
 import { LEGEND_LIMITS, legendToPlain, MARKERS } from '../lib/legend';
 
@@ -40,6 +40,7 @@ const VALIGN = new Set(['top', 'middle', 'bottom']);
 const HEADS = new Set(['none', 'arrow', 'triangle', 'triangle-outline', 'dot', 'bar', 'crowfoot', 'diamond', 'diamond-outline']);
 const ROUTING = new Set(['straight', 'elbow', 'curved']);
 const LISTS = new Set(['bullet', 'ordered']);
+const VALIGNS = new Set(['top', 'middle', 'bottom']);
 const PATTERNS = new Set(['none', 'dots', 'grid', 'graph', 'ruled', 'paper']);
 export const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -148,6 +149,25 @@ function cellMarks(v: unknown, rows: string[][]): CellMarks | undefined {
   })));
 }
 
+/** A table's header rows and vertical alignment, from known values only. */
+function tableLook(d: Raw, rows: string[][]): TableLook {
+  if (d.header !== true) return { ...valigns(d, rows) };
+  const n = num(d.headerRows, 2, MAX_HEADER_ROWS);
+  return { header: true, ...(n !== undefined && Number.isInteger(n) ? { headerRows: n } : {}), ...valigns(d, rows) };
+}
+
+function valigns(d: Raw, rows: string[][]): Pick<TableLook, 'valign' | 'cellValign'> {
+  const v = oneOf<VAlign>(d.valign, VALIGNS);
+  const grid: CellVAligns | undefined = Array.isArray(d.cellValign)
+    ? rows.map((r, ri) => r.map((_, ci) => {
+        const row = (d.cellValign as unknown[])[ri];
+        return (Array.isArray(row) ? oneOf<VAlign>(row[ci], VALIGNS) : undefined) ?? null;
+      }))
+    : undefined;
+  const any = grid?.some((r) => r.some((c) => c));
+  return { ...(v && v !== 'top' ? { valign: v } : {}), ...(any ? { cellValign: grid } : {}) };
+}
+
 /** A note's or text box's lists and tables. Anything malformed drops them all: the element still has its plain `text`. */
 export function richBlocks(v: unknown): RichBlock[] | undefined {
   if (!Array.isArray(v) || !v.length || v.length > LIMITS.blocks) return undefined;
@@ -166,7 +186,7 @@ export function richBlocks(v: unknown): RichBlock[] | undefined {
       const rows = cells(b.rows);
       if (!rows) return undefined;
       const m = cellMarks(b.marks, rows);
-      out.push({ t: 'table', rows, ...(b.header === true ? { header: true } : {}), ...(m ? { marks: m } : {}) });
+      out.push({ t: 'table', rows, ...tableLook(b, rows), ...(m ? { marks: m } : {}) });
     } else return undefined;
   }
   return out;
@@ -182,7 +202,7 @@ export function tableData(v: unknown): TableData | undefined {
   const cols = weights(d.cols, rows[0].length) ?? rows[0].map(() => 1);
   const heights = weights(d.heights, rows.length) ?? rows.map(() => 1);
   const m = cellMarks(d.marks, rows);
-  return { rows, cols, heights, ...(d.header === true ? { header: true } : {}), ...(m ? { marks: m } : {}) };
+  return { rows, cols, heights, ...tableLook(d, rows), ...(m ? { marks: m } : {}) };
 }
 
 /** A legend's items and layout, each item rebuilt from known fields; items that can't be shown are left out. */

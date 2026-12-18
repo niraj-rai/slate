@@ -1,5 +1,5 @@
 import type { ListKind, XElement } from "../types";
-import { blocksOf, canHoldRich, listOf, para, richPatch, table, tableBlockOp, tableShapeOp, type TableOp } from "./richText";
+import { blocksOf, canHoldRich, headerCount, listOf, para, richPatch, table, tableBlockOp, tableShapeOp, withHeaderRows, type TableOp } from "./richText";
 import { editInsertTable, editTableOp, editToggleHeader, editToggleList, useEditCaret } from "../canvas/richEditing";
 import { announce } from "../a11y/announce";
 import { t } from "../i18n";
@@ -168,10 +168,10 @@ export function toggleTableHeader(): boolean {
   if (!tt) return false;
   s.record();
   if (tt.block === -1 && tt.el.table) {
-    s.updateElements([tt.el.id], { table: { ...tt.el.table, header: !tt.el.table.header || undefined } });
+    s.updateElements([tt.el.id], { table: withHeaderRows(tt.el.table, headerCount(tt.el.table) ? 0 : 1) });
     return true;
   }
-  const blocks = blocksOf(tt.el).map((b, i) => (i === tt.block && b.t === 'table' ? ({ ...b, header: !b.header || undefined }) : b));
+  const blocks = blocksOf(tt.el).map((b, i) => (i === tt.block && b.t === 'table' ? withHeaderRows(b, headerCount(b) ? 0 : 1) : b));
   s.updateElements([tt.el.id], richPatch(blocks));
   return true;
 }

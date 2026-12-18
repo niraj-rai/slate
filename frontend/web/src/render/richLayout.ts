@@ -1,8 +1,8 @@
-import type { CellMarks, Mark, RichBlock, TableData, TextAlign, XElement } from '../types';
+import type { CellMarks, Mark, RichBlock, TableData, TextAlign, VAlign, XElement } from '../types';
 import { expand, sliceMarks } from '../lib/marks';
 import { LINE_HEIGHT } from '../lib/constants';
 import { measureLine, wrapText } from '../lib/text';
-import { listMarkers, scaleWeights } from '../lib/richText';
+import { headerCount, listMarkers, scaleWeights, vAligns } from '../lib/richText';
 
 /**
  * Where the lines of a note's or text box's lists and tables go, in the content box's own
@@ -57,7 +57,10 @@ export interface LaidTable {
   cells: string[][][];
   /** Each cell's lines' formatting, when any cell has some. */
   cellMarks?: (LineMarks | undefined)[][];
-  header: boolean;
+  /** How many rows at the top are headers. */
+  headers: number;
+  /** Where each cell's text sits in its row. */
+  valigns: VAlign[][];
   height: number;
 }
 
@@ -142,8 +145,8 @@ export function wrapMarked(text: string, marks: Mark[] | undefined, el: TextEl, 
 const widestMarked = (w: { lines: string[]; lineMarks?: LineMarks }, el: TextEl, bold?: boolean) => Math.max(0, ...w.lines.map((l, i) => measureMarked(l, w.lineMarks?.[i], el, bold)));
 
 /** Wrapped lines of every cell, and their marks when any cell has some. */
-function wrapCells(rows: string[][], marks: CellMarks | undefined, el: TextEl, width: (col: number) => number | null, header: boolean) {
-  const wrapped = rows.map((r, ri) => r.map((c, ci) => wrapMarked(c, marks?.[ri]?.[ci] ?? undefined, el, width(ci), header && ri === 0)));
+function wrapCells(rows: string[][], marks: CellMarks | undefined, el: TextEl, width: (col: number) => number | null, headers: number) {
+  const wrapped = rows.map((r, ri) => r.map((c, ci) => wrapMarked(c, marks?.[ri]?.[ci] ?? undefined, el, width(ci), ri < headers)));
   return {
     cells: wrapped.map((r) => r.map((c) => c.lines)),
     cellMarks: wrapped.some((r) => r.some((c) => c.lineMarks)) ? wrapped.map((r) => r.map((c) => c.lineMarks)) : undefined,
@@ -172,14 +175,15 @@ export function layoutRich(blocks: RichBlock[], el: TextEl, maxWidth: number | n
       return;
     }
     const cols = b.rows[0]?.length ?? 0;
+    const headers = headerCount(b);
     let colWidths: number[];
     if (maxWidth === null) {
-      colWidths = Array.from({ length: cols }, (_, c) => Math.max(m.minCol, ...b.rows.map((r, ri) => widestMarked(wrapMarked(r[c] ?? '', b.marks?.[ri]?.[c] ?? undefined, el, null, b.header && ri === 0), el, b.header && ri === 0) + m.pad * 2)));
+      colWidths = Array.from({ length: cols }, (_, c) => Math.max(m.minCol, ...b.rows.map((r, ri) => widestMarked(wrapMarked(r[c] ?? '', b.marks?.[ri]?.[c] ?? undefined, el, null, ri < headers), el, ri < headers) + m.pad * 2)));
     } else colWidths = Array.from({ length: cols }, () => maxWidth / Math.max(1, cols));
-    const { cells, cellMarks } = wrapCells(b.rows, b.marks, el, (ci) => (maxWidth === null ? null : colWidths[ci] - m.pad * 2), !!b.header);
+    const { cells, cellMarks } = wrapCells(b.rows, b.marks, el, (ci) => (maxWidth === null ? null : colWidths[ci] - m.pad * 2), headers);
     const rowHeights = cells.map((r) => Math.max(1, ...r.map((c) => c.length)) * m.lh + m.pad * 2);
     const height = rowHeights.reduce((a, h) => a + h, 0) + m.gap * 2;
-    out.push({ kind: 'table', index, x: 0, y: y + m.gap, colWidths, rowHeights, cells, ...(cellMarks ? { cellMarks } : {}), header: !!b.header, height });
+    out.push({ kind: 'table', index, x: 0, y: y + m.gap, colWidths, rowHeights, cells, ...(cellMarks ? { cellMarks } : {}), headers, valigns: vAligns(b), height });
     natural = Math.max(natural, colWidths.reduce((a, w) => a + w, 0));
     y += height;
   });
@@ -196,7 +200,8 @@ export interface TableShapeLayout {
   rowHeights: number[];
   cells: string[][][];
   cellMarks?: (LineMarks | undefined)[][];
-  header: boolean;
+  headers: number;
+  valigns: VAlign[][];
   pad: number;
 }
 
@@ -216,9 +221,9 @@ export function tableShapeLayout(el: XElement): TableShapeLayout {
   const m = richMetrics(el.fontSize);
   const colWidths = scaleWeights(data.cols, el.width);
   const rowHeights = scaleWeights(data.heights, el.height);
-  const header = !!data.header;
-  const { cells, cellMarks } = wrapCells(data.rows, data.marks, el, (ci) => Math.max(1, (colWidths[ci] ?? 0) - m.pad * 2), header);
-  return { colWidths, rowHeights, cells, ...(cellMarks ? { cellMarks } : {}), header, pad: m.pad };
+  const headers = headerCount(data);
+  const { cells, cellMarks } = wrapCells(data.rows, data.marks, el, (ci) => Math.max(1, (colWidths[ci] ?? 0) - m.pad * 2), headers);
+  return { colWidths, rowHeights, cells, ...(cellMarks ? { cellMarks } : {}), headers, valigns: vAligns(data), pad: m.pad };
 }
 
 /** Grows the rows of a table shape whose text no longer fits; other rows keep their height. */

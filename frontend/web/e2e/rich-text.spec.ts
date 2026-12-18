@@ -10,7 +10,7 @@ import { test, expect, savedBoards } from './fixtures';
 const STORE = '/src/store/store.ts';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Store = { useStore: { getState(): any } };
-type El = { id: string; type: string; text: string; width: number; height: number; bold?: boolean; rich?: unknown[]; table?: { rows: string[][]; cols: number[]; heights: number[]; header?: boolean } };
+type El = { id: string; type: string; text: string; width: number; height: number; bold?: boolean; rich?: unknown[]; table?: { rows: string[][]; cols: number[]; heights: number[]; header?: boolean; headerRows?: number; valign?: string } };
 
 const elements = (app: Page) =>
   app.evaluate(async (path) => ((await import(/* @vite-ignore */ path)) as Store).useStore.getState().elements as El[], STORE);
@@ -19,6 +19,15 @@ const state = (app: Page) =>
     const s = ((await import(/* @vite-ignore */ path)) as Store).useStore.getState();
     return { editingId: s.editingId as string | null, selectedIds: s.selectedIds as string[] };
   }, STORE);
+
+/** The bullets and numbers of the list being edited (drawn by CSS, from data-marker). */
+const markers = (app: Page) => app.locator('.rich-editor .re-para[data-marker]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.marker));
+/** Where the caret is in the note being edited. */
+const caret = (app: Page) =>
+  app.evaluate(
+    async (path) => ((await import(/* @vite-ignore */ path)) as { useEditCaret: { getState(): { caret: { block: number; offset: number; end?: number; endBlock?: number } | null } } }).useEditCaret.getState().caret,
+    '/src/canvas/richEditing.ts',
+  );
 
 async function shot(app: Page, name: string) {
   const dir = process.env.RICH_TEXT_SHOTS;
@@ -60,19 +69,20 @@ test.describe('lists in notes and text', () => {
     // "- " at the start of a line starts a bulleted list
     await app.keyboard.type('- ');
     await expect(app.locator('.rich-editor')).toBeVisible();
-    await expect(app.locator('.rich-editor .re-field[data-block="1"]')).toBeFocused();
+    await expect(app.locator('.rich-editor')).toBeFocused();
+    expect((await caret(app))?.block).toBe(1);
     await app.keyboard.type('first');
     await app.keyboard.press('Enter');
     await app.keyboard.type('second');
     await app.keyboard.press('Enter');
     await app.keyboard.press('Tab');
     await app.keyboard.type('nested');
-    await expect(app.locator('.rich-editor .re-marker')).toHaveText(['•', '•', '◦']);
+    await expect.poll(() => markers(app)).toEqual(['•', '•', '◦']);
     await app.keyboard.press('Enter');
     // Enter on an empty nested item goes back out a level, on an empty top-level item ends the list
     await app.keyboard.press('Enter');
     await app.keyboard.press('Enter');
-    await expect(app.locator('.rich-editor .re-marker')).toHaveCount(3);
+    await expect.poll(async () => (await markers(app)).length).toBe(3);
     await app.keyboard.type('1. ');
     await app.keyboard.type('step one');
     await app.keyboard.press('Enter');
@@ -80,7 +90,7 @@ test.describe('lists in notes and text', () => {
     // Shift+Tab outdents, Tab indents back in
     await app.keyboard.press('Tab');
     await app.keyboard.press('Shift+Tab');
-    await expect(app.locator('.rich-editor .re-marker')).toHaveText(['•', '•', '◦', '1.', '2.']);
+    await expect.poll(() => markers(app)).toEqual(['•', '•', '◦', '1.', '2.']);
     await shot(app, 'list-editing');
     await app.keyboard.press('Escape');
     await expect(app.locator('.rich-editor')).toHaveCount(0);
@@ -120,8 +130,9 @@ test.describe('lists in notes and text', () => {
     await app.keyboard.type('beta');
     // the edit bar's numbered list button keeps the caret in the text
     await app.locator('[data-testid="edit-bar"] [data-edit="numbered"]').click();
-    await expect(app.locator('.rich-editor .re-field[data-block="1"]')).toBeFocused();
-    await expect(app.locator('.rich-editor .re-marker')).toHaveText(['1.']);
+    await expect(app.locator('.rich-editor')).toBeFocused();
+    expect((await caret(app))?.block).toBe(1);
+    await expect.poll(() => markers(app)).toEqual(['1.']);
     await app.locator('[data-testid="edit-bar"] [data-edit="numbered"]').click();
     // no list left: plain text again
     await expect(app.locator('.text-editor')).toBeFocused();
@@ -140,6 +151,77 @@ test.describe('lists in notes and text', () => {
     note = (await elements(app)).find((e) => e.type === 'sticky')!;
     expect(note.text).toBe('alpha\nbeta');
     expect(note.rich).toBeUndefined();
+  });
+
+  test('selected lines become a list together, and the whole list (its table too) can be selected, formatted and deleted', async ({ app }) => {
+    await newNote(app);
+    await app.keyboard.type('alpha');
+    await app.keyboard.press('Enter');
+    await app.keyboard.type('beta');
+    await app.keyboard.press('Enter');
+    await app.keyboard.type('gamma');
+    // the last two lines selected: both become list items, and stay selected
+    await app.keyboard.press('Shift+ArrowUp');
+    await app.keyboard.press('ControlOrMeta+Shift+8');
+    await expect(app.locator('.rich-editor')).toBeFocused();
+    let note = (await elements(app)).find((e) => e.type === 'sticky')!;
+    expect(note.rich).toEqual([{ t: 'p', text: 'alpha' }, { t: 'p', text: 'beta', list: 'bullet' }, { t: 'p', text: 'gamma', list: 'bullet' }]);
+    await expect.poll(() => markers(app)).toEqual(['•', '•']);
+    expect(await caret(app)).toMatchObject({ block: 1, endBlock: 2, end: 5 });
+    // the selection over two items, numbered in one go
+    await app.locator('[data-testid="edit-bar"] [data-edit="numbered"]').click();
+    await expect.poll(() => markers(app)).toEqual(['1.', '2.']);
+
+    // a table after the list
+    await app.keyboard.press('ArrowRight');
+    await app.locator('[data-testid="edit-bar"] [data-edit="table"]').click();
+    await app.getByTestId('table-rows').fill('1');
+    await app.getByTestId('table-cols').fill('2');
+    await app.getByTestId('table-insert').click();
+    await expect(app.locator('.rich-editor [data-cell="3:0:0"]')).toBeFocused();
+    await app.keyboard.type('x');
+    // back up into the list, then select everything: every paragraph and the table
+    await app.keyboard.press('ArrowLeft');
+    await app.keyboard.press('ArrowUp');
+    await expect(app.locator('.rich-editor')).toBeFocused();
+    await app.keyboard.press('ControlOrMeta+a');
+    expect(await caret(app)).toMatchObject({ block: 0, offset: 0, endBlock: 3, end: 1 });
+    // the table is shown as part of the selection
+    await expect(app.locator('.rich-editor [data-table="3"]')).toHaveAttribute('data-selected', '');
+    // bold on all of it, the table's cells too
+    await app.keyboard.press('ControlOrMeta+b');
+    note = (await elements(app)).find((e) => e.type === 'sticky')!;
+    expect(note.rich).toEqual([
+      { t: 'p', text: 'alpha', marks: [{ from: 0, to: 5, b: true }] },
+      { t: 'p', text: 'beta', list: 'ordered', marks: [{ from: 0, to: 4, b: true }] },
+      { t: 'p', text: 'gamma', list: 'ordered', marks: [{ from: 0, to: 5, b: true }] },
+      { t: 'table', rows: [['x', '']], header: true, marks: [[[{ from: 0, to: 1, b: true }], null]] },
+    ]);
+    await shot(app, 'select-all-list');
+    // undone in the editor
+    await app.keyboard.press('ControlOrMeta+z');
+    note = (await elements(app)).find((e) => e.type === 'sticky')!;
+    expect(JSON.stringify(note.rich)).not.toContain('"b":true');
+    // part of one item to part of another: typed over, the two ends join
+    // (by its place on the page: on small screens the edit bar covers part of the note)
+    const first = (await app.locator('.rich-editor .re-para[data-block="0"]').boundingBox())!;
+    await app.mouse.click(first.x + first.width - 2, first.y + first.height / 2);
+    await expect(app.locator('.rich-editor')).toBeFocused();
+    await app.keyboard.press('ControlOrMeta+a');
+    await app.keyboard.press('ArrowLeft');
+    for (let i = 0; i < 2; i++) await app.keyboard.press('ArrowRight');
+    await app.keyboard.press('Shift+ArrowDown');
+    await app.keyboard.type('Z');
+    note = (await elements(app)).find((e) => e.type === 'sticky')!;
+    expect((note.rich as { text?: string }[])[0].text).toMatch(/^alZ/);
+    expect(note.rich!.length).toBe(3);
+    // everything selected and deleted: an empty note, plain text again
+    await app.keyboard.press('ControlOrMeta+a');
+    await app.keyboard.press('Backspace');
+    await expect(app.locator('.text-editor')).toBeFocused();
+    note = (await elements(app)).find((e) => e.type === 'sticky')!;
+    expect(note.rich).toBeUndefined();
+    expect(note.text).toBe('');
   });
 
   test('a text box takes a list and grows to fit it', async ({ app }) => {
@@ -193,6 +275,89 @@ test.describe('a table in a note', () => {
     await expect(table).toHaveCount(1);
     await expect(table.locator('text')).toHaveText(['a', 'b', 'c', 'd']);
     await shot(app, 'note-table');
+  });
+});
+
+test.describe('header rows and vertical alignment', () => {
+  /** The top of a line of cell text on the canvas. */
+  const textTop = async (app: Page, id: string, text: string) =>
+    (await app.locator(`svg.scene [data-id="${id}"] tspan`).filter({ hasText: new RegExp(`^${text}$`) }).first().boundingBox())!.y;
+
+  test('a note’s table: two header rows, the table in the middle, one cell at the bottom', async ({ app }) => {
+    await newNote(app);
+    await app.keyboard.type('Team');
+    const bar = app.getByTestId('edit-bar');
+    await bar.locator('[data-edit="table"]').click();
+    await app.getByTestId('table-rows').fill('3');
+    await app.getByTestId('table-cols').fill('2');
+    await app.getByTestId('table-insert').click();
+    await expect(app.locator('.rich-editor [data-cell="1:0:0"]')).toBeFocused();
+    await app.keyboard.type('Name');
+    await app.keyboard.press('Tab');
+    // a tall cell: the others in its row have room to move in
+    for (const line of ['x', 'y', 'z']) {
+      await app.keyboard.type(line);
+      if (line !== 'z') await app.keyboard.press('Enter');
+    }
+    await app.keyboard.press('Tab');
+    await app.keyboard.type('Ada');
+    await app.keyboard.press('Shift+Tab');
+    await app.keyboard.press('Shift+Tab');
+
+    // two header rows
+    await bar.locator('[data-edit="header"]').click();
+    await bar.locator('[data-header-rows="2"]').click();
+    await expect(app.locator('.rich-editor [data-cell="1:0:0"]')).toBeFocused();
+    await expect(app.locator('.rich-editor tr').nth(1)).toHaveAttribute('style', /background/);
+    // the whole table in the middle, then this cell at the bottom
+    await bar.locator('[data-edit="valign"]').click();
+    await bar.locator('[data-valign="table-middle"]').click();
+    await app.locator('.rich-editor [data-cell="1:0:0"]').click();
+    await bar.locator('[data-edit="valign"]').click();
+    await expect(bar.locator('[data-valign="cell-middle"]')).toHaveAttribute('aria-pressed', 'true');
+    await bar.locator('[data-valign="cell-bottom"]').click();
+    await shot(app, 'table-valign-editing');
+    await app.keyboard.press('Escape');
+
+    const note = (await elements(app)).find((e) => e.type === 'sticky')!;
+    expect(note.rich![1]).toEqual({
+      t: 'table',
+      rows: [['Name', 'x\ny\nz'], ['Ada', ''], ['', '']],
+      header: true,
+      headerRows: 2,
+      valign: 'middle',
+      cellValign: [['bottom', null], [null, null], [null, null]],
+    });
+    // drawn: both header rows tinted and bold, "Name" level with the tall cell's last line
+    const table = app.locator(`svg.scene [data-id="${note.id}"] [data-rich-table]`);
+    const tint = (await table.locator('[data-table-header]').boundingBox())!;
+    const rows = await table.locator('text', { hasText: 'Ada' }).boundingBox();
+    expect(tint.y + tint.height).toBeGreaterThan(rows!.y + rows!.height - 2);
+    await expect(table.locator('text', { hasText: 'Ada' })).toHaveAttribute('font-weight', '700');
+    expect(Math.abs((await textTop(app, note.id, 'Name')) - (await textTop(app, note.id, 'z')))).toBeLessThan(2);
+    await shot(app, 'table-valign');
+  });
+
+  test('a table shape: header rows and its text at the bottom of each cell', async ({ app }) => {
+    await placeTableShape(app);
+    const editor = app.locator('.table-editor [data-cell="s:0:0"]');
+    await expect(editor).toBeFocused();
+    await app.keyboard.type('Top');
+    const bar = app.getByTestId('edit-bar');
+    await bar.locator('[data-edit="header"]').click();
+    await bar.locator('[data-header-rows="2"]').click();
+    await bar.locator('[data-edit="valign"]').click();
+    await bar.locator('[data-valign="table-bottom"]').click();
+    await expect(editor).toBeFocused();
+    await app.keyboard.press('Escape');
+
+    const shape = (await elements(app)).find((e) => e.type === 'table')!;
+    expect(shape.table).toMatchObject({ header: true, headerRows: 2, valign: 'bottom' });
+    // the text sits low in its row
+    const box = (await app.locator(`svg.scene [data-id="${shape.id}"]`).boundingBox())!;
+    const rowH = box.height / shape.table!.rows.length;
+    const top = await textTop(app, shape.id, 'Top');
+    expect(top - box.y).toBeGreaterThan(rowH * 0.3);
   });
 });
 
@@ -306,6 +471,19 @@ test.describe('the table shape', () => {
 type Marked = { t: string; text?: string; marks?: unknown; rows?: string[][] }[];
 
 /** Selects `n` characters to the left of the caret. */
+/** A table shape from the toolbar (on small screens, its "More tools" menu), in the middle of the view. */
+async function placeTableShape(app: Page) {
+  await app.locator('.canvas-container').focus();
+  const tool = app.getByRole('button', { name: 'Table (B)' });
+  if (await tool.isVisible()) await tool.click();
+  else {
+    await app.getByRole('button', { name: 'More tools' }).click();
+    await app.locator('.toolbar-more-menu .menu-item', { hasText: 'Table' }).click();
+  }
+  const [x, y] = middle(app);
+  await app.mouse.click(x, y);
+}
+
 async function selectLeft(app: Page, n: number) {
   for (let i = 0; i < n; i++) await app.keyboard.press('Shift+ArrowLeft');
 }
@@ -320,7 +498,7 @@ test.describe('formatting part of the text', () => {
     await selectLeft(app, 4);
     await app.keyboard.press('ControlOrMeta+b');
     const field = app.locator('.rich-editor .re-field[data-block="0"]');
-    await expect(field).toBeFocused();
+    await expect(app.locator('.rich-editor')).toBeFocused();
     await expect(field.locator('[data-b]')).toHaveText('bold');
 
     // "this", from the edit bar: italic, a colour and a highlight
@@ -334,7 +512,7 @@ test.describe('formatting part of the text', () => {
     await bar.locator('[data-mark-color="#e03131"]').click();
     await bar.locator('[data-edit="highlight"]').click();
     await bar.locator('[data-mark-color="#ffec99"]').click();
-    await expect(field).toBeFocused();
+    await expect(app.locator('.rich-editor')).toBeFocused();
     await expect(field.locator('[data-i]')).toHaveText('this');
     // underline, with the shortcut, on the selection that is still there
     await app.keyboard.press('ControlOrMeta+u');
@@ -464,7 +642,7 @@ test.describe('formatting part of the text', () => {
     await expect(input).toBeFocused();
     await app.keyboard.type('example.com/docs');
     await app.keyboard.press('Enter');
-    await expect(field).toBeFocused();
+    await expect(app.locator('.rich-editor')).toBeFocused();
     await expect(field.locator('[data-href="https://example.com/docs"]')).toHaveText('docs');
 
     // the caret inside the link: the edit bar shows it, refuses a bad address, and removes it

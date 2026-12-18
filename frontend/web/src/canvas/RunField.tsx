@@ -3,9 +3,7 @@ import type { Mark, MarkStyle } from '../types';
 import { normalize, spliceMarks } from '../lib/marks';
 import { draw, fieldSel, readField, setFieldSel, type FieldSel } from './runFieldDom';
 import { safeLink } from '../lib/safe';
-import { t } from '../i18n';
-import { IS_MAC } from '../lib/keys';
-const linkTip = (url: string) => `${url}\n${t('marks.linkTip', { key: IS_MAC ? '⌘' : 'Ctrl' })}`;
+import { linkTip } from './richHost';
 
 export interface RunFieldProps {
   value: string;

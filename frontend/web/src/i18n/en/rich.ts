@@ -39,6 +39,16 @@ export default {
   'rich.deleteCol': 'Delete column',
   'rich.deleteTable': 'Delete table',
   'rich.lists': 'Lists',
+  'rich.headerRows': 'Header rows',
+  'rich.noHeader': 'No header rows',
+  'rich.oneHeaderRow': '1 header row',
+  'rich.headerRowsN': '{n} header rows',
+  'rich.vAlign': 'Vertical alignment',
+  'rich.thisCell': 'This cell',
+  'rich.wholeTable': 'Whole table',
+  'rich.alignTop': 'Top',
+  'rich.alignMiddle': 'Middle',
+  'rich.alignBottom': 'Bottom',
 
   // names screen readers read for the fields of the editor
   'rich.noteText': 'Note text',
@@ -62,6 +72,8 @@ export default {
   'rich.rowDeleted': 'Row deleted',
   'rich.colDeleted': 'Column deleted',
   'rich.tableDeleted': 'Table deleted',
+  'rich.vAlignCell': 'Cell text: {where}',
+  'rich.vAlignTable': 'Table text: {where}',
 
   // formatting on selected text
   'marks.b': 'Bold',

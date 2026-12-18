@@ -59,7 +59,8 @@ export function TooltipLayer() {
       if (!text) return hide();
       current.current = el;
       window.clearTimeout(timer.current);
-      const { label, keys } = el.dataset.tipKeys ? { label: text, keys: el.dataset.tipKeys } : parseTitle(text);
+      // data-tip-plain: the text is shown as it is (a board name, say), never read as a shortcut
+      const { label, keys } = el.dataset.tipKeys ? { label: text, keys: el.dataset.tipKeys } : el.hasAttribute('data-tip-plain') ? { label: text } : parseTitle(text);
       const show = () => {
         if (current.current !== el || !el.isConnected) return;
         setTip({ label, keys, desc: el.dataset.tipDesc, rect: el.getBoundingClientRect() });
