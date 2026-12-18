@@ -28,6 +28,12 @@ import { GRID_SIZE, HANDLE_SIZE, MAX_ZOOM, MIN_ZOOM } from '../lib/constants';
 import { SelectionOverlay } from './SelectionOverlay';
 import { getTransformHandles, type HandleType } from './handles';
 import { TextEditor } from './TextEditor';
+import { setPendingFocus } from './richEditing';
+import { TableHandles } from './TableHandles';
+import { tableCellAt } from './tableCells';
+import { placeLegend } from '../lib/legendActions';
+import { legendItemAt } from '../render/legendLayout';
+import { openLegendEditor } from '../ui/legendEditorControl';
 import { CanvasBackground } from './CanvasBackground';
 import { QuickConnect, QuickToolbar } from './QuickConnect';
 import { useAppPalette } from '../themes/useAppPalette';
@@ -280,6 +286,16 @@ export function Canvas() {
     const { elements, viewport } = useStore.getState();
     const ord = orderForRender(elements);
     for (let i = ord.length - 1; i >= 0; i--) if (hitTest(ord[i], p, 6 / viewport.zoom)) return ord[i];
+    return null;
+  };
+
+  /** The link on text under the pointer, if any (the scene draws each linked run's box). */
+  const textLinkAt = (x: number, y: number): string | null => {
+    for (const n of document.elementsFromPoint(x, y)) {
+      if (!n.closest('svg.scene')) continue;
+      const a = n.closest('[data-href]');
+      if (a) return safeLink(a.getAttribute('data-href'));
+    }
     return null;
   };
 
@@ -695,9 +711,11 @@ export function Canvas() {
           }
         }
         const hit = hitAt(p);
+        // links on text: Cmd/Ctrl+click them (just click, on a board only to look at)
+        const textLink = e.metaKey || e.ctrlKey || s.viewOnly ? textLinkAt(e.clientX, e.clientY) : null;
         // element links: click the link badge, or Cmd/Ctrl+click the element
         const linked = linkBadgeAt(p, s.viewport.zoom) ?? (hit?.link && (e.metaKey || e.ctrlKey) ? hit : null);
-        const href = safeLink(linked?.link);
+        const href = textLink ?? safeLink(linked?.link);
         if (href) {
           window.open(href, '_blank', 'noopener,noreferrer');
           action.current = { kind: 'none' };
@@ -755,6 +773,7 @@ export function Canvas() {
       case 'diamond':
       case 'cylinder':
       case 'sticky':
+      case 'table':
       case 'frame': {
         const holder: { targets?: GuideTarget[] } = {};
         const o = placeStart(p, e, holder);
@@ -762,6 +781,13 @@ export function Canvas() {
         s.addElements([el], false);
         // the new shape itself isn't a target
         action.current = { kind: 'create', id: el.id, origin: o, targets: holder.targets };
+        return;
+      }
+      case 'legend': {
+        // a click places a legend, made from the diagram, at the pointer
+        e.preventDefault();
+        placeLegend(p);
+        action.current = { kind: 'none' };
         return;
       }
       case 'text': {
@@ -1097,12 +1123,12 @@ export function Canvas() {
         const el = s.elements.find((x) => x.id === a.id);
         if (!el) return;
         if (el.width < 5 && el.height < 5) {
-          const size: Record<string, [number, number]> = { sticky: [200, 200], frame: [480, 320], rectangle: [140, 80], diamond: [140, 100], ellipse: [120, 80], cylinder: [100, 120] };
+          const size: Record<string, [number, number]> = { sticky: [200, 200], table: [360, 120], frame: [480, 320], rectangle: [140, 80], diamond: [140, 100], ellipse: [120, 80], cylinder: [100, 120] };
           const [w, h] = size[el.type] ?? [120, 80];
           replace(new Map([[el.id, { x: el.x - w / 2, y: el.y - h / 2, width: w, height: h }]]));
         }
         finishTool(el.id);
-        if (el.type === 'sticky') s.set({ editingId: el.id, selectedIds: [el.id] });
+        if (el.type === 'sticky' || el.type === 'table') s.set({ editingId: el.id, selectedIds: [el.id] });
         return;
       }
       case 'linear': {
@@ -1170,6 +1196,17 @@ export function Canvas() {
     const hit = hitAt(p);
     if (hit && !hit.locked) {
       if (hit.type === 'freedraw' || hit.type === 'image') return;
+      // a legend opens its editor at the item that was double-clicked
+      if (hit.type === 'legend') {
+        s.set({ selectedIds: [hit.id] });
+        openLegendEditor(legendItemAt(hit, p) ?? undefined);
+        return;
+      }
+      // a table shape opens at the cell that was double-clicked
+      if (hit.type === 'table') {
+        const cell = tableCellAt(hit, p);
+        if (cell) setPendingFocus({ kind: 'shape', row: cell[0], col: cell[1], select: true });
+      }
       s.record();
       s.set({ selectedIds: [hit.id], editingId: hit.id });
       return;
@@ -1261,6 +1298,10 @@ export function Canvas() {
         onPointerDown(e);
       }}
       onPointerDown={onPointerDown}
+      onClickCapture={(e) => {
+        // links drawn on the canvas open from the pointer press above, never by the browser
+        if ((e.target as Element).closest?.('svg.scene a[data-href]')) e.preventDefault();
+      }}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
@@ -1365,6 +1406,7 @@ export function Canvas() {
       )}
       {menu && <ContextMenu menu={menu} onClose={closeMenu} />}
       <TextEditor />
+      {!presenting && !viewOnly && tool === 'selection' && !editingId && selected.length === 1 && selected[0].type === 'table' && !selected[0].locked && <TableHandles el={selected[0]} />}
       {!presenting && !viewOnly && <QuickToolbar />}
       {!presenting && <QuickConnect />}
     </div>

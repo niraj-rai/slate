@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bold, Italic, Strikethrough, Underline } from "lucide-react";
+import { BetweenHorizontalEnd, BetweenVerticalEnd, Bold, Columns3, Italic, List, ListOrdered, PanelTop, Rows3, Strikethrough, Table as TableIcon, Underline } from "lucide-react";
+import { canHoldRich } from "../lib/richText";
 import type { XElement } from "../types";
 import {
   FONT_SIZES,
@@ -9,9 +10,11 @@ import {
   textColorOf,
   type TextFlag,
 } from "../lib/textFormat";
-import { setFontSize, setTextColor, toggleTextFlag } from "../lib/textActions";
+import { insertTableIn, listKindOf, setFontSize, setTextColor, tableAction, toggleListOn, toggleTableHeader, toggleTextFlag } from "../lib/textActions";
 import { useT, type TKey } from "../i18n";
 import { useFitInViewport } from "./fitInViewport";
+import { formatSelected, selectionHas } from "../canvas/richFormat";
+import { useEditCaret } from "../canvas/richEditing";
 
 const FLAG_ICON: Record<TextFlag, React.ElementType> = {
   bold: Bold,
@@ -47,11 +50,13 @@ export function FormatToggles({
   size?: number;
 }) {
   const t = useT();
+  // while text is being edited, the toggles show and change the selected part of it
+  useEditCaret((s) => s.caret);
   return (
     <>
       {TEXT_FLAGS.map((flag) => {
         const Icon = FLAG_ICON[flag];
-        const on = flagOn(els, flag);
+        const on = selectionHas(flag) ?? flagOn(els, flag);
         return (
           <button
             key={flag}
@@ -62,7 +67,11 @@ export function FormatToggles({
             title={`${t(FLAG_LABEL[flag])} (${FLAG_KEYS[flag]})`}
             aria-keyshortcuts={ARIA_KEYS[flag]}
             data-format={flag}
-            onClick={() => toggleTextFlag(flag, els)}
+            // pressing doesn't take the focus from text being edited, so its selection stays
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => {
+              if (!formatSelected({ flag })) toggleTextFlag(flag, els);
+            }}
           >
             <Icon size={size} strokeWidth={flag === "bold" ? 2.75 : 2} />
           </button>
@@ -228,6 +237,50 @@ export function TextColorButton({
           </div>,
           document.body,
         )}
+    </>
+  );
+}
+
+/** Bulleted and numbered list toggles, and a table for a single note or text box. */
+export function ListControls({ els, size = 15 }: { els: XElement[]; size?: number }) {
+  const t = useT();
+  const rich = els.filter(canHoldRich);
+  if (!rich.length) return null;
+  const kind = listKindOf(rich);
+  return (
+    <>
+      <button type="button" className={kind === "bullet" ? "active" : ""} aria-pressed={kind === "bullet"} aria-label={t("rich.bulletList")} title={`${t("rich.bulletList")} (⌘⇧8)`} data-format="bullet" onClick={() => toggleListOn("bullet", rich)}>
+        <List size={size} />
+      </button>
+      <button type="button" className={kind === "ordered" ? "active" : ""} aria-pressed={kind === "ordered"} aria-label={t("rich.numberedList")} title={`${t("rich.numberedList")} (⌘⇧7)`} data-format="numbered" onClick={() => toggleListOn("ordered", rich)}>
+        <ListOrdered size={size} />
+      </button>
+      {rich.length === 1 && (
+        <button type="button" aria-label={t("rich.insertTable")} title={t("rich.insertTable")} data-format="table" onClick={() => insertTableIn(3, 3, rich[0])}>
+          <TableIcon size={size} />
+        </button>
+      )}
+    </>
+  );
+}
+
+/** Header row, and rows and columns added or removed at the end, for a selected table. */
+export function TableControls({ el, size = 14 }: { el: XElement; size?: number }) {
+  const t = useT();
+  const items: { id: string; label: TKey; icon: React.ElementType; run: () => void; pressed?: boolean }[] = [
+    { id: "header", label: "rich.headerRow", icon: PanelTop, run: () => toggleTableHeader(), pressed: !!el.table?.header },
+    { id: "rowBelow", label: "rich.rowBelow", icon: BetweenHorizontalEnd, run: () => tableAction("rowBelow") },
+    { id: "colRight", label: "rich.colRight", icon: BetweenVerticalEnd, run: () => tableAction("colRight") },
+    { id: "deleteRow", label: "rich.deleteRow", icon: Rows3, run: () => tableAction("deleteRow") },
+    { id: "deleteCol", label: "rich.deleteCol", icon: Columns3, run: () => tableAction("deleteCol") },
+  ];
+  return (
+    <>
+      {items.map(({ id, label, icon: Icon, run, pressed }) => (
+        <button key={id} type="button" className={pressed ? "active" : ""} aria-pressed={pressed} aria-label={t(label)} title={t(label)} data-table={id} onClick={run}>
+          <Icon size={size} />
+        </button>
+      ))}
     </>
   );
 }

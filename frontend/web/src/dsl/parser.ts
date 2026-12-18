@@ -81,6 +81,26 @@ export type SeqStep =
   | { type: 'divider'; label: string }
   | { type: 'end' };
 
+/** One row of a `legend { }` block: `Name [shape: diamond, color: orange]: what it means`. */
+export interface LegendItemDef {
+  name: string;
+  attrs: Attrs;
+  desc?: string;
+  line: number;
+}
+
+/** A legend for the diagram: `legend [title: Key, layout: horizontal] { … }`, or `legend auto` to make it from the diagram. */
+export interface LegendDef {
+  attrs: Attrs;
+  /** Items made from the diagram's colours, shapes and lines (before any listed ones). */
+  auto: boolean;
+  items: LegendItemDef[];
+  line: number;
+}
+
+/** `legend`, `legend auto`, either with [properties], and with `{` when items follow. */
+export const LEGEND_LINE = /^legend(?:\s+(auto))?\s*(?:\[(.*)\])?\s*(\{)?$/i;
+
 export interface Diagram {
   kind: DiagramKind;
   title?: string;
@@ -97,6 +117,7 @@ export interface Diagram {
   phases?: string[];
   /** Sequence diagrams: messages, notes and blocks in order. Omitted, the edges are the messages in order. */
   steps?: SeqStep[];
+  legend?: LegendDef;
   errors: ParseError[];
 }
 
@@ -147,7 +168,7 @@ function splitDecl(s: string): { name: string; attrs: Attrs } {
 
 export function parseDiagram(code: string): Diagram {
   const d: Diagram = { kind: 'flowchart', direction: 'right', nodes: new Map(), groups: new Map(), edges: [], tables: new Map(), errors: [] };
-  const stack: { type: 'group' | 'table'; name: string }[] = [];
+  const stack: { type: 'group' | 'table' | 'legend'; name: string }[] = [];
   let sawContent = false;
 
   const ensureNode = (name: string, line: number) => {
@@ -213,6 +234,20 @@ export function parseDiagram(code: string): Diagram {
     }
     if (line === '}') {
       if (!stack.pop()) d.errors.push({ line: lineNo, message: t('lint.parseUnexpectedBrace'), code: 'unexpectedBrace' });
+      return;
+    }
+
+    // a legend, and the items of its block
+    if (stack[stack.length - 1]?.type === 'legend') {
+      const colon = labelColon(line);
+      const { name, attrs } = splitDecl(colon > 0 ? line.slice(0, colon) : line);
+      const desc = colon > 0 ? line.slice(colon + 1).trim().replace(/^"(.*)"$/, '$1') : '';
+      if (name) d.legend!.items.push({ name, attrs, ...(desc ? { desc } : {}), line: lineNo });
+      return;
+    }
+    if ((m = line.match(LEGEND_LINE))) {
+      d.legend = { attrs: parseAttrs(m[2]), auto: !!m[1] || !m[3], items: [], line: lineNo };
+      if (m[3]) stack.push({ type: 'legend', name: 'legend' });
       return;
     }
 

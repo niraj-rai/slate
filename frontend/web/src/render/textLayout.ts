@@ -3,6 +3,8 @@ import { LINE_HEIGHT } from '../lib/constants';
 import { wrapText } from '../lib/text';
 import { effectiveVAlign } from '../lib/element';
 import { arrowLabelSize, polylineLength, polylineMidpoint, renderedPoints } from '../lib/geometry';
+import { activeRich } from '../lib/richText';
+import { layoutRich, type RichLayout } from './richLayout';
 
 /**
  * Where text sits on the canvas, in the element's own coordinates. The SVG renderer and the
@@ -24,21 +26,24 @@ export interface TextBox {
 }
 
 /** Label inside a shape, sticky note or cylinder, with the icon above it when the shape has one. */
-export function containerLabelLayout(el: XElement): TextBox & { iconSize: number; iconY: number } {
+export function containerLabelLayout(el: XElement): TextBox & { iconSize: number; iconY: number; rich: RichLayout | null } {
   const pad = el.type === 'sticky' ? 16 : 10;
   const icon = el.icon && el.type !== 'icon' ? el.icon : null;
   const iconSize = icon ? Math.min(36, Math.max(16, el.height * 0.4)) : 0;
   const inset = el.type === 'diamond' ? el.width * 0.18 : el.type === 'ellipse' ? el.width * 0.12 : el.type === 'triangle' ? el.width * 0.2 : 0;
   const width = el.width - pad * 2 - inset * 2;
-  const lines = el.text ? wrapText(el.text, el.fontSize, el.fontFamily, width, el) : [];
-  const textH = lines.length * el.fontSize * LINE_HEIGHT;
-  const gap = icon && lines.length ? 6 : 0;
+  // a note with lists or tables lays those out instead of plain lines
+  const blocks = activeRich(el);
+  const rich = blocks ? layoutRich(blocks, el, width) : null;
+  const lines = !rich && el.text ? wrapText(el.text, el.fontSize, el.fontFamily, width, el) : [];
+  const textH = rich ? rich.height : lines.length * el.fontSize * LINE_HEIGHT;
+  const gap = icon && (lines.length || rich) ? 6 : 0;
   const contentH = iconSize + gap + textH;
   // a cylinder's lid takes room at the top; a triangle is wide enough for a label only below its middle
   const cylOffset = el.type === 'cylinder' ? Math.min(el.height * 0.15, 18) / 2 : el.type === 'triangle' ? el.height * 0.12 : 0;
   const va = effectiveVAlign(el);
   const top = va === 'top' ? pad + (el.type === 'triangle' ? el.height * 0.4 : cylOffset * 2) : va === 'bottom' ? el.height - pad - contentH : (el.height - contentH) / 2 + cylOffset;
-  return { x: pad + inset, y: top + iconSize + gap, width, lines, iconSize, iconY: top };
+  return { x: pad + inset, y: top + iconSize + gap, width, lines, iconSize, iconY: top, rich };
 }
 
 /** Label under an icon element. */

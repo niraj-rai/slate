@@ -12,7 +12,7 @@ test.describe('templates gallery', () => {
     test.skip(app.viewportSize()!.width < 600, 'phones show the gallery without the category list');
     await openGallery(app);
     const cats = app.locator('.tpl-cats button');
-    await expect(cats).toContainText(['All', 'AI & agents', 'Machine learning', 'AGI & AI safety', 'Software architecture', 'Flowcharts', 'UML & data', 'Process & business', 'Planning & strategy', 'Brainstorming', 'Agile', 'Wireframes & mockups', 'Presentations']);
+    await expect(cats).toContainText(['All', 'AI & agents', 'Machine learning', 'AGI & AI safety', 'Data engineering', 'AI data engineering', 'Data science & ML', 'Software architecture', 'Flowcharts', 'UML & data', 'Process & business', 'Planning & strategy', 'Brainstorming', 'Agile', 'Wireframes & mockups', 'Presentations']);
 
     await cats.filter({ hasText: 'Flowcharts' }).click();
     const names = app.locator('.tpl-card .tpl-info strong');
@@ -275,4 +275,81 @@ test.describe('business, planning and process templates', () => {
       await expect.poll(() => app.locator('.canvas-container').innerText(), { timeout: 45_000, message: name }).toContain(text);
     }
   });
+});
+
+test.describe('data engineering, AI data and data science templates', () => {
+  // the name each card shows, and a text the board shows once it's drawn
+  const GROUPS: [string, [string, string][]][] = [
+    [
+      'Data engineering',
+      [
+        ['Batch ETL / ELT pipeline', 'Raw landing zone'],
+        ['Streaming pipeline', 'Dead-letter queue'],
+        ['Lambda architecture', 'Speed layer'],
+        ['Kappa architecture', 'Immutable log'],
+        ['Medallion lakehouse', 'Silver tables'],
+        ['Modern data stack', 'Semantic layer'],
+        ['Change data capture (CDC)', 'Write-ahead log'],
+        ['Data mesh', 'Federated governance'],
+        ['Orchestration DAG', 'Quality gate'],
+        ['Data quality and observability', 'Circuit breaker'],
+        ['Reverse ETL', 'Sync engine'],
+        ['Data catalog and lineage', 'fct_revenue'],
+        ['Snowflake schema', 'dim_subcategory'],
+      ],
+    ],
+    [
+      'AI data engineering',
+      [
+        ['RAG ingestion and indexing', 'Keyword index'],
+        ['Embedding pipeline and vector database', 'Live alias'],
+        ['Feature store (offline and online)', 'Point-in-time join'],
+        ['LLM fine-tuning data pipeline', 'Decontaminate vs evals'],
+        ['Labeling and annotation loop', 'Uncertainty sampling'],
+        ['Synthetic data generation', 'Tabular synthesiser'],
+        ['LLM evaluation pipeline', 'Red-team prompts'],
+        ['Agent memory and data flow', 'Episodic memory'],
+        ['Guardrails and PII redaction', 'Token vault'],
+      ],
+    ],
+    [
+      'Data science & ML',
+      [
+        ['CRISP-DM', 'Business understanding'],
+        ['Machine learning lifecycle', 'Clean and label'],
+        ['Feature engineering pipeline', 'Fitted pipeline'],
+        ['Training, validation and test split', 'Mean score'],
+        ['Experiment tracking', 'Tracking server'],
+        ['Model registry, deployment and monitoring', 'Canary 5%'],
+        ['A/B testing', 'Random assignment'],
+        ['Drift detection and retraining', 'Champion vs challenger'],
+        ['Batch vs real-time inference', 'Predictions table'],
+        ['From notebook to production', 'Notebook prototype'],
+      ],
+    ],
+  ];
+
+  test('the new categories list their templates', async ({ app }) => {
+    test.skip(app.viewportSize()!.width < 600, 'phones show the gallery without the category list');
+    await openGallery(app);
+    const cats = app.locator('.tpl-cats button');
+    const names = app.locator('.tpl-card .tpl-info strong');
+    for (const [cat, items] of GROUPS) {
+      await cats.filter({ hasText: new RegExp(`^${cat}\\s*\\d*$`) }).click();
+      for (const [name] of items) await expect(names.filter({ hasText: name }).first(), name).toBeAttached();
+    }
+  });
+
+  for (const [cat, items] of GROUPS) {
+    test(`each ${cat} template inserts and draws`, async ({ app }) => {
+      test.setTimeout(60_000 * items.length);
+      for (const [name, text] of items) {
+        await openGallery(app);
+        await app.locator('.tpl-search input').fill(name);
+        await app.locator('.tpl-card').filter({ has: app.locator('.tpl-info strong', { hasText: name }) }).first().locator('.tpl-actions .primary').click();
+        await expect(app.locator('.modal.templates')).toHaveCount(0);
+        await expect.poll(() => app.locator('.canvas-container').innerText(), { timeout: 45_000, message: name }).toContain(text);
+      }
+    });
+  }
 });

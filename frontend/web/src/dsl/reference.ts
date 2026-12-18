@@ -33,6 +33,15 @@ Node [enter: fade | draw | slide]  appears
 erd: table [color: blue] { id uuid pk }
      users.id < orders.user_id  (1 to many)
 
+legend: what colours, shapes and lines mean
+legend auto      made from the diagram
+legend [title: Key, layout: horizontal] {
+  Service [shape: rectangle, color: blue]: what it is
+  Async [line: dashed, arrow: yes]
+  Alert [icon: bell, color: red]
+  Critical [color: red]      colour swatch
+}  (detail: compact, box: off, position: bottom)
+
 swimlane: lane Sales [color: green] { Quote }
           phases Plan, Build, Ship   (optional)
           Quote [phase: Plan]  direction right | down

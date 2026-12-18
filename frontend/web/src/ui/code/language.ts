@@ -82,7 +82,7 @@ export const xdrawParser: StreamParser<XState> = {
       return 'squareBracket';
     }
     if (stream.eat('{')) {
-      s.blocks.push(s.erd ? 'table' : 'group');
+      s.blocks.push(s.erd && !/^\s*legend\b/i.test(stream.string) ? 'table' : 'group');
       return 'brace';
     }
     if (stream.eat('}')) {
@@ -107,7 +107,7 @@ export const xdrawParser: StreamParser<XState> = {
         stream.eat(':');
         return 'keyword';
       }
-      if (stream.match(/^(group|participant)\b/i) || stream.match(/^(lane|phases|animate)(?= )/)) return 'keyword';
+      if (stream.match(/^(group|participant)\b/i) || stream.match(/^(lane|phases|animate)(?= )/) || stream.match(/^legend(\s+auto)?\b/i)) return 'keyword';
       if (s.blocks[s.blocks.length - 1] === 'table') s.field = 1;
     }
     if (s.rest === 'title') {

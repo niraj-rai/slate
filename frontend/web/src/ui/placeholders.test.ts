@@ -5,13 +5,13 @@ import { describe, expect, it } from 'vitest';
  * and every form in the editor. Checked in the source, so a new field without one fails here.
  *
  * Not counted: choices (checkboxes, radios, colours, ranges, files, buttons), read-only fields
- * (a link to copy), number fields (they always hold a value), and the canvas's own text editor,
- * which edits text in place on the board.
+ * (a link to copy), number fields (they always hold a value), and the canvas's own text editors
+ * (plain text, and a note's lists and tables), which edit text in place on the board.
  */
 const sources = import.meta.glob(['/src/**/*.tsx', '!/src/**/*.test.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 const NOT_TYPED = /type=(?:"|\{')(checkbox|radio|color|range|file|hidden|submit|button|number)/;
-const EXEMPT_FILES = ['/src/canvas/TextEditor.tsx'];
+const EXEMPT_FILES = ['/src/canvas/TextEditor.tsx', '/src/canvas/RichEditors.tsx'];
 
 /** The opening tag at `start`, up to its closing `>` (skipping any inside braces or strings). */
 function tagAt(s: string, start: number): string {

@@ -1,4 +1,4 @@
-import { SWIMLANE_KINDS, parseDiagram } from './parser';
+import { LEGEND_LINE, SWIMLANE_KINDS, parseDiagram } from './parser';
 import { balanced, splitComment } from './format';
 import { NAMED_COLORS } from '../lib/constants';
 import { t, type TKey } from '../i18n';
@@ -61,7 +61,10 @@ export const COLORS = Object.keys(NAMED_COLORS);
 export const DIRECTIONS = ['right', 'down', 'left', 'up'];
 const DIRECTION_VALUES = [...DIRECTIONS, 'lr', 'rl', 'tb', 'td', 'bt'];
 const SETTINGS: Record<string, string[]> = { style: ['sketch', 'clean'], look: ['sketch', 'clean'], edges: ['straight', 'elbow', 'curved'], routing: ['straight', 'elbow', 'curved'], animate: ['auto', 'off'] };
-const KEYWORDS = ['title', 'direction', 'group', 'participant', 'style', 'edges', 'animate', 'lane', 'pool', 'phases', 'phase'];
+const KEYWORDS = ['title', 'direction', 'group', 'participant', 'style', 'edges', 'animate', 'lane', 'pool', 'phases', 'phase', 'legend'];
+/** Properties of a `legend` line, and of each item in its block. */
+export const LEGEND_PROPERTIES = ['title', 'layout', 'detail', 'box', 'position'];
+export const LEGEND_ITEM_PROPERTIES = ['shape', 'color', 'line', 'arrow', 'icon'];
 const KINDS = ['flowchart', 'sequence', 'erd', 'swimlane'];
 const ARROW = /\s+(<-->|<--|-->|<>|--|>|<|-)\s+/;
 
@@ -147,6 +150,7 @@ export function lintCode(code: string, opts: LintOptions = {}): Problem[] {
   let sawContent = false;
   let inTable = 0;
 
+  let inLegend = false;
   lines.forEach((raw, i) => {
     const text = splitComment(raw)[0].replace(/\s+$/, '');
     const lead = text.length - text.trimStart().length;
@@ -163,6 +167,28 @@ export function lintCode(code: string, opts: LintOptions = {}): Problem[] {
       if (near.length) add(i, lead, end, 'warning', t('lint.kindAsBox', { line, kind: near[0] }), near.map((k) => replace(i, lead, end, k)));
     }
     if (first && (KINDS.includes(lower) || SWIMLANE_KINDS.includes(lower))) return;
+
+    // a legend and its items take properties of their own
+    if (inLegend || LEGEND_LINE.test(line)) {
+      if (inLegend && line === '}') inLegend = false;
+      else {
+        const keys = inLegend ? LEGEND_ITEM_PROPERTIES : LEGEND_PROPERTIES;
+        if (!inLegend && line.endsWith('{')) inLegend = true;
+        for (const seg of bracketSegments(text)) {
+          let offset = seg.from + 1;
+          for (const part of seg.body.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)) {
+            const pLead = offset + part.length - part.trimStart().length;
+            offset += part.length + 1;
+            const key = part.trim().match(/^([\w-]+)\s*:/)?.[1];
+            if (key && !keys.includes(key.toLowerCase())) {
+              const near = closest(key, keys);
+              add(i, pLead, pLead + key.length, 'warning', t('lint.unknownLegendProperty', { key, keys: keys.join(', ') }), near.map((k) => replace(i, pLead, pLead + key.length, k)));
+            }
+          }
+        }
+      }
+      return;
+    }
     if (d.kind === 'swimlane' && /^phases?\b/i.test(line)) return;
 
     // brackets and quotes
