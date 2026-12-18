@@ -4,7 +4,17 @@ import { createElement, fitTextElement } from './element';
 import {
   activeRich,
   blocksOf,
+  cellVAlign,
+  deleteRange,
   dragBorder,
+  headerCount,
+  insertText,
+  rangeText,
+  splitAt,
+  tableBlockOp,
+  vOffset,
+  withHeaderRows,
+  withVAlign,
   indent,
   listMarkers,
   listOf,
@@ -192,5 +202,113 @@ describe('collaboration', () => {
     expect(sizes.table).toEqual({ rows: [['a', 'b']], cols: [1, 1], heights: [1] });
     const huge = sanitizeElement('t4', { type: 'sticky', text: 'x', rich: [{ t: 'table', rows: Array.from({ length: 51 }, () => ['a']) }] })!;
     expect(huge.rich).toBeUndefined();
+  });
+});
+
+describe('editing across paragraphs', () => {
+  const NOTE: RichBlock[] = [para('alpha', 'bullet'), para('beta', 'bullet', 1, [{ from: 0, to: 4, b: true }]), table(2, 2), para('gamma')];
+
+  it('deletes a selection over several paragraphs, joining its ends in the first one’s list', () => {
+    const { blocks, at } = deleteRange(NOTE, { block: 0, offset: 2 }, { block: 1, offset: 2 });
+    expect(blocks[0]).toEqual(para('alta', 'bullet', 0, [{ from: 2, to: 4, b: true }]));
+    expect(blocks).toHaveLength(3);
+    expect(at).toEqual({ block: 0, offset: 2 });
+  });
+
+  it('takes out the tables a selection covers, and everything when it covers all', () => {
+    const { blocks } = deleteRange(NOTE, { block: 1, offset: 4 }, { block: 3, offset: 0 });
+    expect(blocks.map((b) => b.t)).toEqual(['p', 'p']);
+    expect((blocks[1] as { text: string }).text).toBe('betagamma');
+    const all = deleteRange(NOTE, { block: 0, offset: 0 }, { block: 3, offset: 5 });
+    expect(all.blocks).toEqual([para('', 'bullet')]);
+    // ending after a table at the end of the note: it goes too, and the caret has a paragraph to stand in
+    const tail = deleteRange([para('a'), table(1, 1)], { block: 0, offset: 0 }, { block: 1, offset: 1 });
+    expect(tail.blocks).toEqual([para('')]);
+  });
+
+  it('keeps a table a selection only starts after or ends before', () => {
+    const { blocks } = deleteRange(NOTE, { block: 2, offset: 1 }, { block: 3, offset: 2 });
+    expect(blocks.map((b) => b.t)).toEqual(['p', 'p', 'table', 'p']);
+    expect((blocks[3] as { text: string }).text).toBe('mma');
+  });
+
+  it('types text in place, each pasted line a paragraph in the same list, or line breaks kept in one', () => {
+    const one = insertText([para('ac', 'bullet')], { block: 0, offset: 1 }, 'b');
+    expect(one.blocks).toEqual([para('abc', 'bullet')]);
+    expect(one.at).toEqual({ block: 0, offset: 2 });
+    const lines = insertText([para('ad', 'ordered', 1)], { block: 0, offset: 1 }, 'b\nc');
+    expect(lines.blocks).toEqual([para('ab', 'ordered', 1), para('cd', 'ordered', 1)]);
+    expect(lines.at).toEqual({ block: 1, offset: 1 });
+    expect(insertText([para('ad')], { block: 0, offset: 1 }, 'b\nc', undefined, false).blocks).toEqual([para('ab\ncd')]);
+    // typing beside a table starts a paragraph there
+    expect(insertText([table(1, 1)], { block: 0, offset: 1 }, 'x').blocks.map((b) => b.t)).toEqual(['table', 'p']);
+  });
+
+  it('carries the formatting of the character before onto typed text', () => {
+    const { blocks } = insertText([para('ab', undefined, 0, [{ from: 0, to: 2, b: true }])], { block: 0, offset: 2 }, 'c');
+    expect(blocks[0]).toEqual(para('abc', undefined, 0, [{ from: 0, to: 3, b: true }]));
+  });
+
+  it('splits a paragraph at the caret, both halves in its list', () => {
+    expect(splitAt([para('abcd', 'bullet', 2)], { block: 0, offset: 2 }).blocks).toEqual([para('ab', 'bullet', 2), para('cd', 'bullet', 2)]);
+  });
+
+  it('copies a selection as plain text, a line a paragraph', () => {
+    expect(rangeText(NOTE, { block: 0, offset: 3 }, { block: 3, offset: 2 })).toBe('ha\nbeta\n | \n | \nga');
+  });
+});
+
+describe('header rows and vertical alignment', () => {
+  it('counts header rows, keeping the first marked for older versions', () => {
+    const t = table(4, 2);
+    expect(headerCount(t)).toBe(1);
+    const three = withHeaderRows(t, 3);
+    expect(three).toMatchObject({ header: true, headerRows: 3 });
+    expect(headerCount(three)).toBe(3);
+    expect(withHeaderRows(three, 1)).not.toHaveProperty('headerRows');
+    expect(withHeaderRows(three, 0)).not.toHaveProperty('header');
+    // never more than the table has rows
+    expect(headerCount(withHeaderRows(table(2, 2), 5))).toBe(2);
+  });
+
+  it('grows or shrinks the header with rows added or removed among its rows', () => {
+    const t = withHeaderRows(table(4, 2), 2);
+    expect(headerCount(tableBlockOp(t, 'rowBelow', 0, 0)!.block)).toBe(3);
+    expect(headerCount(tableBlockOp(t, 'rowBelow', 1, 0)!.block)).toBe(2);
+    expect(headerCount(tableBlockOp(t, 'deleteRow', 1, 0)!.block)).toBe(1);
+    expect(headerCount(tableBlockOp(t, 'deleteRow', 3, 0)!.block)).toBe(2);
+  });
+
+  it('aligns one cell or the whole table, a cell keeping its own through row and column changes', () => {
+    let t = withVAlign(table(2, 2), 'bottom', { row: 1, col: 1 });
+    expect(cellVAlign(t, 1, 1)).toBe('bottom');
+    expect(cellVAlign(t, 0, 0)).toBe('top');
+    t = tableBlockOp(t, 'colLeft', 0, 0)!.block;
+    expect(cellVAlign(t, 1, 2)).toBe('bottom');
+    t = withVAlign(t, 'middle');
+    expect(t.valign).toBe('middle');
+    expect(t.cellValign).toBeUndefined();
+    expect(cellVAlign(t, 1, 2)).toBe('middle');
+    // the same as the table's isn't a cell's own
+    expect(withVAlign(t, 'middle', { row: 0, col: 0 }).cellValign).toBeUndefined();
+    expect(vOffset('middle', 10)).toBe(5);
+    expect(vOffset('bottom', 10)).toBe(10);
+    expect(vOffset('bottom', -3)).toBe(0);
+  });
+
+  it('places cell text by its alignment and tints every header row', () => {
+    const t = withVAlign(withHeaderRows(table(3, 1), 2), 'middle');
+    const laid = layoutRich([t], { fontSize: 20, fontFamily: 'sans', textAlign: 'left' }, 200).blocks[0];
+    expect(laid).toMatchObject({ kind: 'table', headers: 2, valigns: [['middle'], ['middle'], ['middle']] });
+  });
+
+  it('keeps header rows and alignment arriving from others, and drops values it doesn’t know', () => {
+    const t = withVAlign(withVAlign(withHeaderRows(table(3, 2), 2), 'bottom'), 'middle', { row: 0, col: 1 });
+    const note = createElement('sticky', { id: 'n5', ...richPatch([t]) });
+    expect(sanitizeElement('n5', JSON.parse(JSON.stringify(note)))!.rich).toEqual(note.rich);
+    const odd = sanitizeElement('n6', { type: 'sticky', text: 'a', rich: [{ t: 'table', rows: [['a']], header: true, headerRows: 99, valign: 'sideways', cellValign: [['up']] }] })!;
+    expect(odd.rich).toEqual([{ t: 'table', rows: [['a']], header: true }]);
+    const shape = sanitizeElement('t5', { type: 'table', table: { ...newTableData(), headerRows: 2, valign: 'middle' } })!;
+    expect(shape.table).toMatchObject({ header: true, headerRows: 2, valign: 'middle' });
   });
 });

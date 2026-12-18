@@ -81,11 +81,19 @@ function PlainEditor({ el }: { el: XElement }) {
 
   const rich = canHoldRich(el);
 
+  /** A place in the text as a line and how far into it. */
+  const lineAt = (value: string, at: number) => {
+    const before = value.slice(0, at);
+    return { block: before.split('\n').length - 1, offset: at - (before.lastIndexOf('\n') + 1) };
+  };
   /** The line the caret is on and how far into it. */
-  const caretAt = (t: HTMLTextAreaElement) => {
-    const before = t.value.slice(0, t.selectionStart);
-    const line = before.split('\n').length - 1;
-    return { block: line, offset: t.selectionStart - (before.lastIndexOf('\n') + 1) };
+  const caretAt = (t: HTMLTextAreaElement) => lineAt(t.value, t.selectionStart);
+  /** The caret, and the selection's end when text is selected (on a later line, endBlock says which). */
+  const selAt = (t: HTMLTextAreaElement) => {
+    const a = caretAt(t);
+    if (t.selectionEnd <= t.selectionStart) return a;
+    const b = lineAt(t.value, t.selectionEnd);
+    return { ...a, end: b.offset, ...(b.block !== a.block ? { endBlock: b.block } : {}) };
   };
 
   const onChange = (t: HTMLTextAreaElement) => {
@@ -168,7 +176,7 @@ function PlainEditor({ el }: { el: XElement }) {
 
   const track = (t: HTMLTextAreaElement) => {
     if (!rich) return;
-    setCaret(caretAt(t));
+    setCaret(selAt(t));
     setPlainSel({ id: el.id, start: t.selectionStart, end: t.selectionEnd });
   };
 

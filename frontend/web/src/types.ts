@@ -118,12 +118,28 @@ export interface RichPara {
   marks?: Mark[];
 }
 
+/** Where text sits in a table cell taller than it. */
+export type VAlign = 'top' | 'middle' | 'bottom';
+
+/** Each cell's vertical alignment, row by row; null for a cell that follows its table's. */
+export type CellVAligns = (VAlign | null)[][];
+
+/** Header rows and vertical alignment: the same for a table in a note and a table shape. */
+export interface TableLook {
+  /** The table starts with header rows, drawn bold on a tint. */
+  header?: boolean;
+  /** How many rows are headers when more than one (`header` is set too, so an older version still shows the first). */
+  headerRows?: number;
+  /** Where text sits in its cells; top when omitted. */
+  valign?: VAlign;
+  /** Cells aligned other than the table, laid out like `rows`; omitted when there are none. */
+  cellValign?: CellVAligns;
+}
+
 /** A table inside a note or text box: rows of cell text. */
-export interface RichTable {
+export interface RichTable extends TableLook {
   t: 'table';
   rows: string[][];
-  /** The first row is a header, drawn bold. */
-  header?: boolean;
   /** Formatting on parts of cells' text, laid out like `rows`; omitted when there is none. */
   marks?: CellMarks;
 }
@@ -131,12 +147,11 @@ export interface RichTable {
 export type RichBlock = RichPara | RichTable;
 
 /** A table shape's cells and the share of its width and height each column and row takes. */
-export interface TableData {
+export interface TableData extends TableLook {
   rows: string[][];
   /** Column widths and row heights as weights, scaled to the element's size, so resizing the shape keeps their proportions. */
   cols: number[];
   heights: number[];
-  header?: boolean;
   /** Formatting on parts of cells' text, laid out like `rows`; omitted when there is none. */
   marks?: CellMarks;
 }

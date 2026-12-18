@@ -1,4 +1,5 @@
-import type { CellMarks, ListKind, Mark, RichBlock, RichPara, RichTable, TableData, XElement } from '../types';
+import type { CellMarks, CellVAligns, ListKind, Mark, RichBlock, RichPara, RichTable, TableData, TableLook, VAlign, XElement } from '../types';
+import { concatMarks, sliceMarks } from './marks';
 
 /**
  * Lists and tables in sticky notes and text boxes, and the table shape's cells.
@@ -198,15 +199,203 @@ export const fitMarks = (marks: CellMarks | undefined, rows: string[][]): CellMa
 /** Undefined when no cell has marks, so tables without formatting store none. */
 export const tidyMarks = (marks: CellMarks | undefined): CellMarks | undefined => (marks?.some((r) => r.some((c) => c?.length)) ? marks.map((r) => r.map((c) => (c?.length ? c : null))) : undefined);
 
-/** A table's cells and marks after a row or column op, and the cell to focus. */
-export function tableBlockOp<B extends { rows: string[][]; marks?: CellMarks }>(b: B, op: TableOp, row: number, col: number): { block: B; row: number; col: number } | null {
+/** A table's cells, marks, alignments and header rows after a row or column op, and the cell to focus. */
+export function tableBlockOp<B extends { rows: string[][]; marks?: CellMarks } & TableLook>(b: B, op: TableOp, row: number, col: number): { block: B; row: number; col: number } | null {
   const res = tableOp(b.rows, op, row, col);
   if (!res) return null;
-  const marks = res.rows === b.rows ? b.marks : marksOp(b.marks, b.rows, op, row, col);
-  const block = { ...b, rows: res.rows };
+  if (res.rows === b.rows) return { block: b, row: res.row, col: res.col };
+  const marks = marksOp(b.marks, b.rows, op, row, col);
+  let block = { ...b, rows: res.rows };
   if (marks) block.marks = marks;
   else delete block.marks;
+  const aligns = b.cellValign ? gridOp(fitGrid(b.cellValign, b.rows), op, row, col, null as VAlign | null) : null;
+  const tidy = aligns ? tidyAligns(aligns.grid) : undefined;
+  if (tidy) block.cellValign = tidy;
+  else delete block.cellValign;
+  // a row added or removed among the header rows makes them one more or one fewer
+  const heads = headerCount(b);
+  const at = op === 'rowAbove' ? row : op === 'rowBelow' ? row + 1 : -1;
+  if (heads && ((at >= 0 && at < heads) || (op === 'deleteRow' && row < heads))) block = withHeaderRows(block, heads + (op === 'deleteRow' ? -1 : 1));
   return { block, row: res.row, col: res.col };
+}
+
+// ---------- header rows and vertical alignment ----------
+
+/** The most header rows a table can have. */
+export const MAX_HEADER_ROWS = 5;
+
+/** How many rows at the top of a table are headers. */
+export function headerCount(t: TableLook & { rows: unknown[] }): number {
+  if (!t.header) return 0;
+  const n = Number.isInteger(t.headerRows) ? (t.headerRows as number) : 1;
+  return Math.max(1, Math.min(n, MAX_HEADER_ROWS, t.rows.length));
+}
+
+/** The table with `n` header rows (0: none). */
+export function withHeaderRows<T extends TableLook & { rows: unknown[] }>(t: T, n: number): T {
+  const count = Math.max(0, Math.min(Math.round(n) || 0, MAX_HEADER_ROWS, t.rows.length));
+  const next = { ...t };
+  if (count) next.header = true;
+  else delete next.header;
+  if (count > 1) next.headerRows = count;
+  else delete next.headerRows;
+  return next;
+}
+
+/** Where a cell's text sits: its own alignment, else the table's. */
+export const cellVAlign = (t: TableLook, r: number, c: number): VAlign => t.cellValign?.[r]?.[c] ?? t.valign ?? 'top';
+
+/** Every cell's vertical alignment, row by row. */
+export const vAligns = (t: TableLook & { rows: string[][] }): VAlign[][] => t.rows.map((row, r) => row.map((_, c) => cellVAlign(t, r, c)));
+
+/** A grid shaped like `rows` (rows or cells it lacks are null). */
+const fitGrid = <T>(grid: (T | null)[][] | undefined, rows: string[][]): (T | null)[][] => rows.map((r, ri) => r.map((_, ci) => grid?.[ri]?.[ci] ?? null));
+
+/** Undefined when no cell has an alignment of its own. */
+const tidyAligns = (grid: CellVAligns | undefined): CellVAligns | undefined => (grid?.some((r) => r.some((c) => c)) ? grid : undefined);
+
+/**
+ * The table with its text aligned `v`: in one cell, or (cell omitted) in all of them, which
+ * also drops the cells' own alignments.
+ */
+export function withVAlign<T extends TableLook & { rows: string[][] }>(t: T, v: VAlign, cell?: { row: number; col: number }): T {
+  const next = { ...t };
+  if (!cell) {
+    if (v === 'top') delete next.valign;
+    else next.valign = v;
+    delete next.cellValign;
+    return next;
+  }
+  const own = v === (t.valign ?? 'top') ? null : v;
+  const grid = fitGrid(t.cellValign, t.rows).map((row, r) => row.map((x, c) => (r === cell.row && c === cell.col ? own : x)));
+  const tidy = tidyAligns(grid);
+  if (tidy) next.cellValign = tidy;
+  else delete next.cellValign;
+  return next;
+}
+
+/** How far down a cell's text starts: the room it leaves, shared out by its alignment. */
+export const vOffset = (v: VAlign, room: number) => (room <= 0 ? 0 : v === 'middle' ? room / 2 : v === 'bottom' ? room : 0);
+
+// ---------- editing across paragraphs ----------
+
+/**
+ * A place in a note's blocks: a character in a paragraph, or before (0) or after (1) a table.
+ */
+export interface BlockPoint {
+  block: number;
+  offset: number;
+}
+
+const pointBefore = (a: BlockPoint, b: BlockPoint) => a.block < b.block || (a.block === b.block && a.offset <= b.offset);
+/** The two points in order. */
+export const ordered = (a: BlockPoint, b: BlockPoint): [BlockPoint, BlockPoint] => (pointBefore(a, b) ? [a, b] : [b, a]);
+
+/**
+ * The blocks with the text from `a` to `b` taken out, and where the caret goes. The paragraphs at
+ * either end join into one (the first one's list and level), tables wholly inside go, and a table
+ * at an end goes when the range covers it.
+ */
+export function deleteRange(blocks: RichBlock[], a: BlockPoint, b: BlockPoint): { blocks: RichBlock[]; at: BlockPoint } {
+  const [s, e] = ordered(a, b);
+  const head = blocks[s.block];
+  const tail = blocks[e.block];
+  if (!head || !tail) return { blocks, at: s };
+  const keep: RichBlock[] = [];
+  let at: BlockPoint;
+  if (s.block === e.block && head.t === 'p') {
+    const len = head.text.length;
+    keep.push(para(head.text.slice(0, s.offset) + head.text.slice(e.offset), head.list, head.level ?? 0, concatMarks(sliceMarks(head.marks, len, 0, s.offset), s.offset, sliceMarks(head.marks, len, e.offset, len), len - e.offset)));
+    at = { block: s.block, offset: s.offset };
+  } else {
+    // what's left of the first block, then of the last
+    const before = head.t === 'p' ? para(head.text.slice(0, s.offset), head.list, head.level ?? 0, sliceMarks(head.marks, head.text.length, 0, s.offset)) : s.offset > 0 ? head : null;
+    const after = tail.t === 'p' ? { text: tail.text.slice(e.offset), marks: sliceMarks(tail.marks, tail.text.length, e.offset, tail.text.length) } : null;
+    const tableAfter = tail.t === 'table' && e.offset < 1 ? tail : null;
+    if (before?.t === 'p') {
+      const text = before.text + (after?.text ?? '');
+      keep.push(para(text, before.list, before.level ?? 0, concatMarks(before.marks, before.text.length, after?.marks, after?.text.length ?? 0)));
+      at = { block: s.block, offset: before.text.length };
+    } else {
+      if (before) keep.push(before);
+      if (after) keep.push(para(after.text, tail.t === 'p' ? tail.list : undefined, tail.t === 'p' ? (tail.level ?? 0) : 0, after.marks));
+      at = { block: s.block + (before ? 1 : 0), offset: 0 };
+    }
+    if (tableAfter) keep.push(tableAfter);
+  }
+  const next = [...blocks.slice(0, s.block), ...keep, ...blocks.slice(e.block + 1)];
+  if (!next.length) return { blocks: [para()], at: { block: 0, offset: 0 } };
+  // the caret needs a paragraph to stand in
+  if (next[at.block]?.t !== 'p') {
+    next.splice(at.block, 0, para());
+    at = { block: at.block, offset: 0 };
+  }
+  return { blocks: next, at };
+}
+
+/**
+ * The blocks with `text` typed (or pasted) at a point in a paragraph: each line after the first
+ * starts a paragraph of its own, in the same list and level (`split` false keeps them as line
+ * breaks in the one paragraph). Next to a table, it goes in a new paragraph there. Returns where
+ * the caret goes.
+ */
+export function insertText(blocks: RichBlock[], at: BlockPoint, text: string, marks?: Mark[], split = true): { blocks: RichBlock[]; at: BlockPoint } {
+  if (blocks[at.block]?.t === 'table') {
+    const i = at.block + (at.offset > 0 ? 1 : 0);
+    blocks = [...blocks.slice(0, i), para(), ...blocks.slice(i)];
+    at = { block: i, offset: 0 };
+  }
+  const b = blocks[at.block];
+  if (!b || b.t !== 'p') return { blocks, at };
+  const len = b.text.length;
+  const lines = split ? text.split('\n') : [text];
+  const headMarks = sliceMarks(b.marks, len, 0, at.offset);
+  const tailMarks = sliceMarks(b.marks, len, at.offset, len);
+  const head = b.text.slice(0, at.offset);
+  const tail = b.text.slice(at.offset);
+  // the typed text carries the formatting where it lands (as typing does), unless it brings its own
+  const typed = (line: string, from: number) => marks ?? (from === 0 ? spread(b.marks, len, at.offset, line.length) : undefined);
+  if (lines.length === 1) {
+    const mid = typed(text, 0);
+    const m = concatMarks(concatMarks(headMarks, head.length, mid, text.length), head.length + text.length, tailMarks, tail.length);
+    return { blocks: blocks.map((x, i) => (i === at.block ? para(head + text + tail, b.list, b.level ?? 0, m) : x)), at: { block: at.block, offset: at.offset + text.length } };
+  }
+  const first = lines[0];
+  const last = lines[lines.length - 1];
+  const out: RichPara[] = [para(head + first, b.list, b.level ?? 0, concatMarks(headMarks, head.length, typed(first, 0), first.length))];
+  for (const line of lines.slice(1, -1)) out.push(para(line, b.list, b.level ?? 0));
+  out.push(para(last + tail, b.list, b.level ?? 0, concatMarks(undefined, last.length, tailMarks, tail.length)));
+  return { blocks: [...blocks.slice(0, at.block), ...out, ...blocks.slice(at.block + 1)], at: { block: at.block + out.length - 1, offset: last.length } };
+}
+
+/** The marks the character before `at` has, spread over `n` new characters typed there. */
+function spread(marks: Mark[] | undefined, len: number, at: number, n: number): Mark[] | undefined {
+  if (!marks?.length || at === 0 || !n) return undefined;
+  const one = sliceMarks(marks, len, at - 1, at);
+  return one?.map((m) => ({ ...m, from: 0, to: n }));
+}
+
+/** The paragraph with a line break: the part after `at` becomes a new paragraph in the same list. */
+export function splitAt(blocks: RichBlock[], at: BlockPoint): { blocks: RichBlock[]; at: BlockPoint } {
+  const b = blocks[at.block];
+  if (!b || b.t !== 'p') return { blocks, at };
+  const len = b.text.length;
+  const before = para(b.text.slice(0, at.offset), b.list, b.level ?? 0, sliceMarks(b.marks, len, 0, at.offset));
+  const after = para(b.text.slice(at.offset), b.list, b.level ?? 0, sliceMarks(b.marks, len, at.offset, len));
+  return { blocks: [...blocks.slice(0, at.block), before, after, ...blocks.slice(at.block + 1)], at: { block: at.block + 1, offset: 0 } };
+}
+
+/** The selected text as plain text: a line a paragraph, a table's cells as in `text`. */
+export function rangeText(blocks: RichBlock[], a: BlockPoint, b: BlockPoint): string {
+  const [s, e] = ordered(a, b);
+  const parts: string[] = [];
+  for (let i = s.block; i <= e.block; i++) {
+    const x = blocks[i];
+    if (!x) continue;
+    if (x.t === 'p') parts.push(x.text.slice(i === s.block ? s.offset : 0, i === e.block ? e.offset : x.text.length));
+    else if ((i !== s.block || s.offset === 0) && (i !== e.block || e.offset > 0)) parts.push(tableToPlain(x.rows));
+  }
+  return parts.join('\n');
 }
 
 /** Keeps a table shape's column widths and row heights in step after a row or column op: new ones get the average. */

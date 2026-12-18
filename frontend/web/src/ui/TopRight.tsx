@@ -167,12 +167,24 @@ export function BoardTitle() {
   const name = useStore((s) => s.boardName);
   const set = useStore((s) => s.set);
   const online = usePwa((s) => s.online);
+  // a name too long for the field shows in full in a tooltip
+  const field = useRef<HTMLInputElement>(null);
+  const [cut, setCut] = useState(false);
+  useEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    const check = () => setCut(el.scrollWidth > el.clientWidth + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [name]);
   return (
     <div className="board-title island">
       <button className="icon-btn ghost" title={t('app.myBoards')} onClick={() => set({ boardsOpen: true })}>
         <BrandMark size={20} />
       </button>
-      <input aria-label={t('a11y.boardName')} placeholder={t('boards.namePlaceholder')} value={name} onChange={(e) => set({ boardName: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} spellCheck={false} />
+      <input ref={field} data-tip={cut ? name : undefined} data-tip-plain aria-label={t('a11y.boardName')} placeholder={t('boards.namePlaceholder')} value={name} onChange={(e) => set({ boardName: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} spellCheck={false} />
       {!online && (
         <span className="offline-badge" title={t('app.offline')} data-tip-desc={t('app.offlineTip')}>
           <WifiOff size={13} /> {t('app.offline')}

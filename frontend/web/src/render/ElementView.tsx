@@ -1,6 +1,6 @@
 import { memo, type CSSProperties, type ReactNode } from 'react';
 import { getStroke } from 'perfect-freehand';
-import type { IconData, LegendItem, XElement } from '../types';
+import type { IconData, LegendItem, VAlign, XElement } from '../types';
 import { getPaths } from './rough';
 import { FONT_STACKS, LINE_HEIGHT } from '../lib/constants';
 import { isLinear, isShape } from '../lib/element';
@@ -9,7 +9,7 @@ import { cleanIconNodes, cleanIconSvg, safeImageHref } from '../lib/safe';
 import { loopStyle, type LoopStyle } from '../lib/animation';
 import { measureLine } from '../lib/text';
 import { textColorOf } from '../lib/textFormat';
-import { activeRich } from '../lib/richText';
+import { activeRich, vOffset } from '../lib/richText';
 import { layoutRich, measureMarked, richMetrics, tableShapeLayout, type LineMarks, type RichLayout } from './richLayout';
 import { isMarkHref, LINK_COLOR, runs } from '../lib/marks';
 import { legendLayout } from './legendLayout';
@@ -186,7 +186,7 @@ function TextBlock({ el, lines, x, y, width }: { el: XElement; lines: string[]; 
 }
 
 /** Grid lines of a table: its outer box, and lines between the rows and the columns. */
-function TableGrid({ x, y, colWidths, rowHeights, color, width, header, headerFill }: { x: number; y: number; colWidths: number[]; rowHeights: number[]; color: string; width: number; header: boolean; headerFill: string }) {
+function TableGrid({ x, y, colWidths, rowHeights, color, width, headers, headerFill }: { x: number; y: number; colWidths: number[]; rowHeights: number[]; color: string; width: number; headers: number; headerFill: string }) {
   const W = colWidths.reduce((a, w) => a + w, 0);
   const H = rowHeights.reduce((a, h) => a + h, 0);
   const inner: ReactNode[] = [];
@@ -202,26 +202,28 @@ function TableGrid({ x, y, colWidths, rowHeights, color, width, header, headerFi
   });
   return (
     <g data-table-grid="">
-      {header && rowHeights.length > 0 && <rect x={x} y={y} width={W} height={rowHeights[0]} fill={headerFill} />}
+      {headers > 0 && rowHeights.length > 0 && <rect x={x} y={y} width={W} height={rowHeights.slice(0, headers).reduce((a, h) => a + h, 0)} fill={headerFill} data-table-header="" />}
       <g stroke={color} strokeWidth={Math.max(0.5, width / 2)}>{inner}</g>
       <rect x={x} y={y} width={W} height={H} fill="none" stroke={color} strokeWidth={width} />
     </g>
   );
 }
 
-/** Cell text, a cell at a time, header cells bold. */
-function TableCells({ el, x, y, colWidths, rowHeights, cells, cellMarks, header, pad }: { el: XElement; x: number; y: number; colWidths: number[]; rowHeights: number[]; cells: string[][][]; cellMarks?: (LineMarks | undefined)[][]; header: boolean; pad: number }) {
+/** Cell text, a cell at a time, header cells bold, each placed in its row by its vertical alignment. */
+function TableCells({ el, x, y, colWidths, rowHeights, cells, cellMarks, headers, valigns, pad }: { el: XElement; x: number; y: number; colWidths: number[]; rowHeights: number[]; cells: string[][][]; cellMarks?: (LineMarks | undefined)[][]; headers: number; valigns: VAlign[][]; pad: number }) {
   const out: ReactNode[] = [];
+  const lh = el.fontSize * LINE_HEIGHT;
   let ry = y;
   cells.forEach((row, ri) => {
     let rx = x;
-    const cellEl = header && ri === 0 ? { ...el, bold: true } : el;
+    const cellEl = ri < headers ? { ...el, bold: true } : el;
     row.forEach((ls, ci) => {
       const w = colWidths[ci] ?? 0;
       if (ls.some((l) => l)) {
         const anchor = el.textAlign === 'center' ? 'middle' : el.textAlign === 'right' ? 'end' : 'start';
         const tx = anchor === 'start' ? rx + pad : anchor === 'end' ? rx + w - pad : rx + w / 2;
-        out.push(<TextLines key={`${ri}-${ci}`} el={cellEl} lines={ls} marks={cellMarks?.[ri]?.[ci]} x={tx} y={ry + pad} anchor={anchor} keepBlank />);
+        const dy = vOffset(valigns[ri]?.[ci] ?? 'top', (rowHeights[ri] ?? 0) - pad * 2 - ls.length * lh);
+        out.push(<TextLines key={`${ri}-${ci}`} el={cellEl} lines={ls} marks={cellMarks?.[ri]?.[ci]} x={tx} y={ry + pad + dy} anchor={anchor} keepBlank />);
       }
       rx += w;
     });
@@ -254,8 +256,8 @@ function RichContent({ el, layout, x, y }: { el: XElement; layout: RichLayout; x
         }
         return (
           <g key={b.index} data-rich-table="">
-            <TableGrid x={x + b.x} y={y + b.y} colWidths={b.colWidths} rowHeights={b.rowHeights} color={color} width={1} header={b.header} headerFill={headerFill(color)} />
-            <TableCells el={el} x={x + b.x} y={y + b.y} colWidths={b.colWidths} rowHeights={b.rowHeights} cells={b.cells} cellMarks={b.cellMarks} header={b.header} pad={m.pad} />
+            <TableGrid x={x + b.x} y={y + b.y} colWidths={b.colWidths} rowHeights={b.rowHeights} color={color} width={1} headers={b.headers} headerFill={headerFill(color)} />
+            <TableCells el={el} x={x + b.x} y={y + b.y} colWidths={b.colWidths} rowHeights={b.rowHeights} cells={b.cells} cellMarks={b.cellMarks} headers={b.headers} valigns={b.valigns} pad={m.pad} />
           </g>
         );
       })}
@@ -273,8 +275,8 @@ function TableShape({ el, editing }: { el: XElement; editing: boolean }) {
   return (
     <>
       <rect width={el.width} height={el.height} fill={el.backgroundColor === 'transparent' ? 'transparent' : el.backgroundColor} />
-      <TableGrid x={0} y={0} colWidths={l.colWidths} rowHeights={l.rowHeights} color={el.strokeColor} width={el.strokeWidth} header={l.header} headerFill={headerFill(el.strokeColor)} />
-      {!editing && <TableCells el={{ ...el, strokeColor: color, textColor: color }} x={0} y={0} colWidths={l.colWidths} rowHeights={l.rowHeights} cells={l.cells} cellMarks={l.cellMarks} header={l.header} pad={l.pad} />}
+      <TableGrid x={0} y={0} colWidths={l.colWidths} rowHeights={l.rowHeights} color={el.strokeColor} width={el.strokeWidth} headers={l.headers} headerFill={headerFill(el.strokeColor)} />
+      {!editing && <TableCells el={{ ...el, strokeColor: color, textColor: color }} x={0} y={0} colWidths={l.colWidths} rowHeights={l.rowHeights} cells={l.cells} cellMarks={l.cellMarks} headers={l.headers} valigns={l.valigns} pad={l.pad} />}
     </>
   );
 }

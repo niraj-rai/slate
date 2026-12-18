@@ -129,7 +129,7 @@ export function draw(root: HTMLElement, text: string, marks: Mark[] | undefined,
 }
 
 /** Characters before (node, offset) within root, counted as readField counts them. */
-function offsetOf(root: HTMLElement, node: Node, offset: number): number {
+export function offsetOf(root: HTMLElement, node: Node, offset: number): number {
   let count = 0;
   let done = false;
   const visit = (n: Node, idx: number, parent: Node): void => {
@@ -183,7 +183,7 @@ export function fieldSel(root: HTMLElement): FieldSel | null {
 }
 
 /** The node and offset at character `at` of a field drawn by draw(). */
-function pointAt(root: HTMLElement, at: number): [Node, number] {
+export function pointAt(root: HTMLElement, at: number): [Node, number] {
   let left = at;
   for (let k = 0; k < root.childNodes.length; k++) {
     const n = root.childNodes[k];

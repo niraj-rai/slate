@@ -1,6 +1,6 @@
 import type { Mark, RichBlock, XElement } from '../types';
 import { useStore } from '../store/store';
-import { blocksOf, canHoldRich, fitMarks, para, plainToBlocks, richPatch, tidyMarks } from '../lib/richText';
+import { blocksOf, canHoldRich, fitMarks, headerCount, para, plainToBlocks, richPatch, tidyMarks } from '../lib/richText';
 import { linkAt, rangeHas, rangeValue, setMark, type MarkFlag } from '../lib/marks';
 import type { TextFlag } from '../lib/textFormat';
 import { editingElement, setPendingFocus, useEditCaret, type Caret, type Focus } from './richEditing';
@@ -53,29 +53,60 @@ function unitOf(el: XElement, id: UnitId): { text: string; marks: Mark[] | undef
   if (el.type === 'table') {
     const d = el.table;
     const text = d?.rows[id.row ?? -1]?.[id.col ?? -1];
-    return text === undefined ? null : { text, marks: d?.marks?.[id.row!]?.[id.col!] ?? undefined, header: !!d?.header && id.row === 0 };
+    return text === undefined || !d ? null : { text, marks: d.marks?.[id.row!]?.[id.col!] ?? undefined, header: id.row! < headerCount(d) };
   }
   const b = blocksOf(el)[id.block];
   if (!b) return null;
   if (b.t === 'p') return id.row === undefined ? { text: b.text, marks: b.marks, header: false } : null;
   const text = b.rows[id.row ?? -1]?.[id.col ?? -1];
-  return text === undefined ? null : { text, marks: b.marks?.[id.row!]?.[id.col!] ?? undefined, header: !!b.header && id.row === 0 };
+  return text === undefined ? null : { text, marks: b.marks?.[id.row!]?.[id.col!] ?? undefined, header: id.row! < headerCount(b) };
 }
 
-/** The element being edited and the selected range, when there is one. */
-function selection(): { el: XElement; id: UnitId; start: number; end: number; caret: Caret } | null {
+/** A selected part of one paragraph or cell. */
+interface Span {
+  id: UnitId;
+  start: number;
+  end: number;
+}
+
+/**
+ * The element being edited and the selected text in it: a part of one paragraph or cell, or
+ * (a selection across paragraphs) a part of each, with whole tables in between.
+ */
+function selection(): { el: XElement; spans: Span[]; caret: Caret } | null {
   const el = editingElement();
   const caret = useEditCaret.getState().caret;
-  if (!el || !caret || caret.end === undefined || caret.end <= caret.offset) return null;
+  if (!el || !caret || caret.end === undefined) return null;
   if (el.type !== 'table' && !canHoldRich(el)) return null;
-  return { el, id: { block: caret.block, row: caret.row, col: caret.col }, start: caret.offset, end: caret.end, caret };
+  if (caret.endBlock === undefined || caret.endBlock === caret.block || caret.row !== undefined) {
+    if (caret.end <= caret.offset) return null;
+    return { el, spans: [{ id: { block: caret.block, row: caret.row, col: caret.col }, start: caret.offset, end: caret.end }], caret };
+  }
+  const spans: Span[] = [];
+  const blocks = blocksOf(el);
+  for (let i = caret.block; i <= caret.endBlock; i++) {
+    const b = blocks[i];
+    if (!b) continue;
+    if (b.t === 'p') {
+      const start = i === caret.block ? caret.offset : 0;
+      const end = i === caret.endBlock ? caret.end : b.text.length;
+      if (end > start) spans.push({ id: { block: i }, start, end });
+      continue;
+    }
+    // a table is selected whole, unless the selection only starts after it or ends before it
+    if ((i === caret.block && caret.offset > 0) || (i === caret.endBlock && caret.end === 0)) continue;
+    b.rows.forEach((row, r) => row.forEach((text, c) => text && spans.push({ id: { block: i, row: r, col: c }, start: 0, end: text.length })));
+  }
+  return spans.length ? { el, spans, caret } : null;
 }
+
+const spanOf = (spans: Span[], id: UnitId) => spans.find((sp) => sameUnit(sp.id, id));
 
 /** Where the selection goes back to once the change is drawn. */
 function refocusOn(el: XElement, c: Caret): Focus {
   if (el.type === 'table') return { kind: 'shape', row: c.row ?? 0, col: c.col ?? 0, offset: c.offset, end: c.end };
   if (c.row !== undefined) return { kind: 'cell', block: c.block, row: c.row, col: c.col ?? 0, offset: c.offset, end: c.end };
-  return { kind: 'para', block: c.block, offset: c.offset, end: c.end };
+  return { kind: 'para', block: c.block, offset: c.offset, end: c.end, ...(c.endBlock !== undefined ? { endBlock: c.endBlock } : {}) };
 }
 
 function store(el: XElement, patch: Partial<XElement> | null, c: Caret) {
@@ -91,31 +122,34 @@ function store(el: XElement, patch: Partial<XElement> | null, c: Caret) {
 export function selectionHas(flag: TextFlag): boolean | null {
   const sel = selection();
   if (!sel) return null;
-  const u = unitOf(sel.el, sel.id);
-  if (!u) return null;
-  const base = !!sel.el[flag] || (flag === 'bold' && u.header);
-  return rangeHas(u.marks, u.text.length, sel.start, sel.end, FLAG_MARK[flag], base);
+  return sel.spans.every((sp) => {
+    const u = unitOf(sel.el, sp.id);
+    return !u || rangeHas(u.marks, u.text.length, sp.start, sp.end, FLAG_MARK[flag], !!sel.el[flag] || (flag === 'bold' && u.header));
+  });
 }
 
 /** Toggles a flag on the selected text. False when nothing is selected. */
 export function formatSelection(flag: TextFlag): boolean {
   const sel = selection();
   if (!sel) return false;
-  const { el, id, start, end } = sel;
-  const u = unitOf(el, id);
-  if (!u) return false;
+  const { el, spans } = sel;
   const k = FLAG_MARK[flag];
   const base = !!el[flag];
-  const has = rangeHas(u.marks, u.text.length, start, end, k, base || (k === 'b' && u.header));
+  const has = selectionHas(flag) ?? false;
   let patch: Partial<XElement> | null;
   if (has && base) {
     // the whole element has it: every other character keeps it as its own, the selection loses it
     patch = mapUnits(el, (text, marks, uid) => {
       const all = setMark(marks, text.length, 0, text.length, k, true);
-      return sameUnit(uid, id) ? setMark(all, text.length, start, end, k, undefined) : all;
+      const sp = spanOf(spans, uid);
+      return sp ? setMark(all, text.length, sp.start, sp.end, k, undefined) : all;
     });
     if (patch) patch[flag] = undefined;
-  } else patch = mapUnits(el, (text, marks, uid) => (sameUnit(uid, id) ? setMark(marks, text.length, start, end, k, has ? undefined : true) : marks));
+  } else
+    patch = mapUnits(el, (text, marks, uid) => {
+      const sp = spanOf(spans, uid);
+      return sp ? setMark(marks, text.length, sp.start, sp.end, k, has ? undefined : true) : marks;
+    });
   const ok = store(el, patch, sel.caret);
   if (ok) announce(t(has ? 'marks.off' : 'marks.on', { format: t(`marks.${k}`) }));
   return ok;
@@ -125,16 +159,26 @@ export function formatSelection(flag: TextFlag): boolean {
 export function selectionValue(key: 'color' | 'hl' | 'href'): string | undefined | null {
   const sel = selection();
   if (!sel) return null;
-  const u = unitOf(sel.el, sel.id);
-  return u ? rangeValue(u.marks, u.text.length, sel.start, sel.end, key) : null;
+  const values = sel.spans.map((sp) => {
+    const u = unitOf(sel.el, sp.id);
+    return u ? rangeValue(u.marks, u.text.length, sp.start, sp.end, key) : undefined;
+  });
+  return values.every((v) => v === values[0]) ? values[0] : undefined;
 }
 
 /** Sets (or, with undefined, clears) the selected text's colour or highlight. False when nothing is selected. */
 export function setSelectionValue(key: 'color' | 'hl' | 'href', value: string | undefined): boolean {
   const sel = selection();
   if (!sel) return false;
-  const { el, id, start, end } = sel;
-  return store(el, mapUnits(el, (text, marks, uid) => (sameUnit(uid, id) ? setMark(marks, text.length, start, end, key, value) : marks)), sel.caret);
+  const { el, spans } = sel;
+  return store(
+    el,
+    mapUnits(el, (text, marks, uid) => {
+      const sp = spanOf(spans, uid);
+      return sp ? setMark(marks, text.length, sp.start, sp.end, key, value) : marks;
+    }),
+    sel.caret,
+  );
 }
 
 
