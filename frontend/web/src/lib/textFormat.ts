@@ -19,7 +19,7 @@ export const FONT_SIZES = [12, 14, 16, 20, 24, 28, 32, 40, 48, 64, 80];
 
 /** Elements whose text can be formatted: text boxes, and shapes, sticky notes, icons and connectors that have a label. */
 export function hasFormattableText(el: XElement): boolean {
-  if (el.type === "text") return true;
+  if (el.type === "text" || el.type === "table") return true;
   if (!el.text) return false;
   return (
     isShape(el) || isLinear(el) || el.type === "sticky" || el.type === "icon"
@@ -67,4 +67,12 @@ export function formatKey(
           ? "underline"
           : null;
   return k === "x" ? "strikethrough" : null;
+}
+
+/** ⌘/Ctrl+Shift+8 and ⌘/Ctrl+Shift+7: a bulleted or numbered list (by the key's place, whatever the layout prints on it). */
+export function listKey(
+  e: Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">,
+): "bullet" | "ordered" | null {
+  if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey) return null;
+  return e.code === "Digit8" ? "bullet" : e.code === "Digit7" ? "ordered" : null;
 }

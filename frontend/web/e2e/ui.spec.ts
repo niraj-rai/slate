@@ -160,7 +160,7 @@ test.describe('toolbar', () => {
     // touch screens have 44 px tool buttons: a portrait tablet has room for most, not all
     if (vp.width >= 768 && !(await isTouch(app))) {
       await expect(more).toHaveCount(0);
-      await expect(app.locator('.toolbar .tool-btn')).toHaveCount(17); // lock + 14 tools + image + library
+      await expect(app.locator('.toolbar .tool-btn')).toHaveCount(18); // lock + 15 tools + image + library
     } else {
       await more.click();
       await expect(app.locator('.toolbar-more-menu')).toBeVisible();

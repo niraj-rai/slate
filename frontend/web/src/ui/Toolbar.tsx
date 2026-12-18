@@ -14,6 +14,7 @@ import {
   Pencil,
   Square,
   StickyNote,
+  Table as TableIcon,
   Type,
   Wand2,
   Shapes,
@@ -44,6 +45,7 @@ const TOOLS: { tool: ToolType; icon: React.ElementType; label: TKey; key: string
   { tool: 'freedraw', icon: Pencil, label: 'toolbar.draw', key: 'P', group: 3 },
   { tool: 'text', icon: Type, label: 'toolbar.text', key: 'T', group: 3 },
   { tool: 'sticky', icon: StickyNote, label: 'toolbar.sticky', key: 'S', group: 3 },
+  { tool: 'table', icon: TableIcon, label: 'toolbar.table', key: 'B', group: 3 },
   { tool: 'eraser', icon: Eraser, label: 'toolbar.eraser', key: 'E', group: 3 },
   { tool: 'frame', icon: Frame, label: 'toolbar.frame', key: 'F', group: 4 },
   { tool: 'laser', icon: Wand2, label: 'toolbar.laser', key: 'K', group: 4 },
@@ -61,6 +63,7 @@ const TOOL_TIPS: Partial<Record<ToolType, TKey>> = {
   freedraw: 'toolbar.tipDraw',
   text: 'toolbar.tipText',
   sticky: 'toolbar.tipSticky',
+  table: 'toolbar.tipTable',
   frame: 'toolbar.tipFrame',
   eraser: 'toolbar.tipEraser',
   laser: 'toolbar.tipLaser',
@@ -68,7 +71,7 @@ const TOOL_TIPS: Partial<Record<ToolType, TKey>> = {
 
 /** Tools moved into the "More tools" menu first when the bar runs out of room. */
 // the last few only go on the smallest phones, where touch-sized buttons leave room for little else
-const OVERFLOW_ORDER: ToolType[] = ['laser', 'eraser', 'frame', 'cylinder', 'line', 'hand', 'sticky', 'diamond', 'ellipse', 'text', 'arrow', 'freedraw', 'rectangle'];
+const OVERFLOW_ORDER: ToolType[] = ['table', 'laser', 'eraser', 'frame', 'cylinder', 'line', 'hand', 'sticky', 'diamond', 'ellipse', 'text', 'arrow', 'freedraw', 'rectangle'];
 const GAP = 10; // breathing room to the side groups
 const DIVIDER = 9; // 1px line + 2px margins + the 2px gaps around it
 

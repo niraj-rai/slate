@@ -13,7 +13,8 @@ import { isShape } from '../lib/element';
 import { useActiveTheme } from '../themes/apply';
 import { useT, type TKey } from '../i18n';
 import { hasFormattableText } from '../lib/textFormat';
-import { FontSizeSelect, FormatToggles, TextColorButton } from '../ui/TextFormatControls';
+import { FontSizeSelect, FormatToggles, ListControls, TextColorButton } from '../ui/TextFormatControls';
+import { canHoldRich } from '../lib/richText';
 import { AutoLayoutButton } from '../ui/AutoLayoutMenu';
 
 const SHAPE_ICONS: Partial<Record<ElementType, React.ElementType>> = {
@@ -293,7 +294,7 @@ export function QuickToolbar() {
   // keep the toolbar inside the window: centred on the selection, nudged in from the edges
   const estWidth = Math.min(
     window.innerWidth - 16,
-    (allShapes ? 4 * 30 + 8 : 0) + (allShapes || allSticky ? colors.length * 26 + 8 : 0) + (textEls.length ? 5 * 30 + 58 + 8 : 0) + (compact ? 30 : 0) + (canLayout ? 46 : 0) + 3 * 30 + 8,
+    (allShapes ? 4 * 30 + 8 : 0) + (allShapes || allSticky ? colors.length * 26 + 8 : 0) + (textEls.length ? 5 * 30 + 58 + 8 : 0) + (textEls.some(canHoldRich) ? 3 * 30 : 0) + (compact ? 30 : 0) + (canLayout ? 46 : 0) + 3 * 30 + 8,
   );
   const centre = Math.min(Math.max((l + r) / 2, estWidth / 2 + 8), window.innerWidth - estWidth / 2 - 8);
 
@@ -331,6 +332,7 @@ export function QuickToolbar() {
           <span role="group" aria-label={t('canvas.textActions')} className="qt-group">
             <TextColorButton els={textEls} colors={theme.stroke} />
             <FormatToggles els={textEls} />
+            <ListControls els={textEls} />
             <FontSizeSelect els={textEls} className="qt-size" />
           </span>
           <span className="qt-divider" />

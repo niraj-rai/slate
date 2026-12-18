@@ -77,6 +77,12 @@ import {
   Ungroup,
   Wand2,
   Workflow,
+  List,
+  ListOrdered,
+  Table as TableIcon,
+  BetweenHorizontalEnd,
+  BetweenVerticalEnd,
+  PanelTop,
   ZoomIn,
   ZoomOut,
   type LucideIcon,
@@ -95,7 +101,7 @@ import { insertTemplate } from '../templates/insert';
 import { startTour } from '../ui/tourControl';
 import { t, type TKey } from '../i18n';
 import { setSingleKeyShortcuts, singleKeyShortcuts } from '../a11y/prefs';
-import { textTargets, toggleTextFlag } from '../lib/textActions';
+import { canEditTable, insertTableIn, placeTable, richTargets, tableAction, textTargets, toggleListOn, toggleTableHeader, toggleTextFlag } from '../lib/textActions';
 import { pasteFromClipboard } from '../lib/paste';
 import { toggleCopilot } from '../store/copilotDock';
 import { autoLayout } from '../lib/autoLayoutRun';
@@ -146,6 +152,7 @@ const TOOLS: { tool: ToolType; icon: LucideIcon; keys: string; keywords?: string
   { tool: 'freedraw', icon: Pencil, keys: 'P · 7', keywords: 'freehand draw pencil' },
   { tool: 'text', icon: Type, keys: 'T · 8', keywords: 'write label' },
   { tool: 'sticky', icon: StickyNote, keys: 'S', keywords: 'note post-it' },
+  { tool: 'table', icon: TableIcon, keys: 'B', keywords: 'grid rows columns cells spreadsheet' },
   { tool: 'frame', icon: Frame, keys: 'F', keywords: 'slide section' },
   { tool: 'eraser', icon: Eraser, keys: 'E · 0', keywords: 'remove' },
   { tool: 'laser', icon: Wand2, keys: 'K', keywords: 'pointer present' },
@@ -188,6 +195,7 @@ export const ACTIONS: Action[] = [
   }, { keywords: 'stylus apple pencil palm rejection touch finger draw' }),
   a('tool.lock', 'tools', Lock, () => set({ toolLocked: !st().toolLocked }), { keys: 'Q', keywords: 'sticky tool lock' }),
   a('insertImage', 'tools', ImageIcon, () => void insertImage(), { keywords: 'picture photo upload' }),
+  a('insertTableShape', 'tools', TableIcon, () => void placeTable(), { keywords: 'table grid rows columns cells spreadsheet', enabled: (s) => !s.viewOnly && s.presenting === null }),
 
   // edit
   a('undo', 'edit', Undo2, () => st().undo(), { keys: '⌘Z', enabled: canUndo }),
@@ -208,6 +216,15 @@ export const ACTIONS: Action[] = [
   a('text.italic', 'text', Italic, () => void toggleTextFlag('italic'), { keys: '⌘I', enabled: (s) => textTargets(s).length > 0, keywords: 'format emphasis slant' }),
   a('text.underline', 'text', Underline, () => void toggleTextFlag('underline'), { keys: '⌘U', enabled: (s) => textTargets(s).length > 0, keywords: 'format' }),
   a('text.strikethrough', 'text', Strikethrough, () => void toggleTextFlag('strikethrough'), { keys: '⌘⇧X', enabled: (s) => textTargets(s).length > 0, keywords: 'format strike cross out' }),
+  // lists and tables in notes and text boxes, and rows and columns of tables
+  a('text.bulletList', 'text', List, () => void toggleListOn('bullet'), { keys: '⌘⇧8', enabled: (s) => richTargets(s).length > 0, keywords: 'bullets unordered list points' }),
+  a('text.numberedList', 'text', ListOrdered, () => void toggleListOn('ordered'), { keys: '⌘⇧7', enabled: (s) => richTargets(s).length > 0, keywords: 'numbers ordered list steps' }),
+  a('text.insertTable', 'text', TableIcon, () => void insertTableIn(3, 3), { enabled: (s) => richTargets(s).length === 1, keywords: 'grid rows columns cells sticky note' }),
+  a('table.rowBelow', 'text', BetweenHorizontalEnd, () => void tableAction('rowBelow'), { enabled: canEditTable, keywords: 'insert add row' }),
+  a('table.colRight', 'text', BetweenVerticalEnd, () => void tableAction('colRight'), { enabled: canEditTable, keywords: 'insert add column' }),
+  a('table.deleteRow', 'text', Trash2, () => void tableAction('deleteRow'), { enabled: canEditTable, keywords: 'remove row' }),
+  a('table.deleteCol', 'text', Trash2, () => void tableAction('deleteCol'), { enabled: canEditTable, keywords: 'remove column' }),
+  a('table.header', 'text', PanelTop, () => void toggleTableHeader(), { enabled: canEditTable, keywords: 'heading first row bold' }),
 
   // arrange: layers, alignment and spacing
   a('bringForward', 'arrange', ArrowUp, () => st().bringForward(false), { keys: '⌘]', needsSelection: 1, keywords: 'layer order raise' }),

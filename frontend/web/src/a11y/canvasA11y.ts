@@ -35,6 +35,7 @@ const KIND: Record<ElementType, TKey> = {
   frame: 'a11y.kindFrame',
   icon: 'a11y.kindIcon',
   image: 'a11y.kindImage',
+  table: 'a11y.kindTable',
 };
 
 export const kindName = (el: XElement) => (KIND[el.type] ? t(KIND[el.type]) : el.type);
@@ -140,6 +141,7 @@ const PLACEABLE: Partial<Record<ToolType, [number, number]>> = {
   ellipse: [150, 90],
   cylinder: [110, 120],
   sticky: [180, 160],
+  table: [360, 120],
   text: [120, 30],
   frame: [480, 320],
 };

@@ -10,7 +10,8 @@ export type ElementType =
   | 'sticky'
   | 'frame'
   | 'icon'
-  | 'image';
+  | 'image'
+  | 'table';
 
 export type ToolType =
   | 'selection'
@@ -21,6 +22,7 @@ export type ToolType =
   | 'text'
   | 'sticky'
   | 'frame'
+  | 'table'
   | 'eraser'
   | 'laser';
 
@@ -80,6 +82,61 @@ export interface Binding {
   anchor?: Point;
 }
 
+export type ListKind = 'bullet' | 'ordered';
+
+/** Formatting on part of a text: bold, italic, underline, strikethrough, a colour and a highlight. */
+export interface MarkStyle {
+  b?: boolean;
+  i?: boolean;
+  u?: boolean;
+  s?: boolean;
+  color?: string;
+  hl?: string;
+}
+
+/** Formatting on the characters [from, to) of a paragraph or cell (lib/marks.ts). */
+export interface Mark extends MarkStyle {
+  from: number;
+  to: number;
+}
+
+/** Each cell's marks, row by row, alongside a table's cells; null for a cell without any. */
+export type CellMarks = (Mark[] | null)[][];
+
+/** A paragraph of a note or text box: plain, or an item of a bulleted or numbered list. */
+export interface RichPara {
+  t: 'p';
+  text: string;
+  list?: ListKind;
+  /** How far in it is indented, 0 (omitted) being the outermost level. */
+  level?: number;
+  /** Formatting on parts of the text; omitted when there is none. */
+  marks?: Mark[];
+}
+
+/** A table inside a note or text box: rows of cell text. */
+export interface RichTable {
+  t: 'table';
+  rows: string[][];
+  /** The first row is a header, drawn bold. */
+  header?: boolean;
+  /** Formatting on parts of cells' text, laid out like `rows`; omitted when there is none. */
+  marks?: CellMarks;
+}
+
+export type RichBlock = RichPara | RichTable;
+
+/** A table shape's cells and the share of its width and height each column and row takes. */
+export interface TableData {
+  rows: string[][];
+  /** Column widths and row heights as weights, scaled to the element's size, so resizing the shape keeps their proportions. */
+  cols: number[];
+  heights: number[];
+  header?: boolean;
+  /** Formatting on parts of cells' text, laid out like `rows`; omitted when there is none. */
+  marks?: CellMarks;
+}
+
 export interface XElement {
   id: string;
   type: ElementType;
@@ -113,6 +170,10 @@ export interface XElement {
   strikethrough?: boolean;
   /** Colour of a shape's, sticky note's or connector's label; omitted, the label uses the stroke colour. Text elements use strokeColor. */
   textColor?: string;
+  /** Sticky notes and text boxes with lists or tables: the content as blocks, `text` holding the same as plain text (lib/richText.ts). */
+  rich?: RichBlock[];
+  /** Table shapes: the cells and column and row sizes. */
+  table?: TableData;
   // linear & freedraw (points are relative to x/y)
   points?: Point[];
   pressures?: number[];

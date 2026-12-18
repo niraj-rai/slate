@@ -28,6 +28,9 @@ import { GRID_SIZE, HANDLE_SIZE, MAX_ZOOM, MIN_ZOOM } from '../lib/constants';
 import { SelectionOverlay } from './SelectionOverlay';
 import { getTransformHandles, type HandleType } from './handles';
 import { TextEditor } from './TextEditor';
+import { setPendingFocus } from './richEditing';
+import { TableHandles } from './TableHandles';
+import { tableCellAt } from './tableCells';
 import { CanvasBackground } from './CanvasBackground';
 import { QuickConnect, QuickToolbar } from './QuickConnect';
 import { useAppPalette } from '../themes/useAppPalette';
@@ -755,6 +758,7 @@ export function Canvas() {
       case 'diamond':
       case 'cylinder':
       case 'sticky':
+      case 'table':
       case 'frame': {
         const holder: { targets?: GuideTarget[] } = {};
         const o = placeStart(p, e, holder);
@@ -1097,12 +1101,12 @@ export function Canvas() {
         const el = s.elements.find((x) => x.id === a.id);
         if (!el) return;
         if (el.width < 5 && el.height < 5) {
-          const size: Record<string, [number, number]> = { sticky: [200, 200], frame: [480, 320], rectangle: [140, 80], diamond: [140, 100], ellipse: [120, 80], cylinder: [100, 120] };
+          const size: Record<string, [number, number]> = { sticky: [200, 200], table: [360, 120], frame: [480, 320], rectangle: [140, 80], diamond: [140, 100], ellipse: [120, 80], cylinder: [100, 120] };
           const [w, h] = size[el.type] ?? [120, 80];
           replace(new Map([[el.id, { x: el.x - w / 2, y: el.y - h / 2, width: w, height: h }]]));
         }
         finishTool(el.id);
-        if (el.type === 'sticky') s.set({ editingId: el.id, selectedIds: [el.id] });
+        if (el.type === 'sticky' || el.type === 'table') s.set({ editingId: el.id, selectedIds: [el.id] });
         return;
       }
       case 'linear': {
@@ -1170,6 +1174,11 @@ export function Canvas() {
     const hit = hitAt(p);
     if (hit && !hit.locked) {
       if (hit.type === 'freedraw' || hit.type === 'image') return;
+      // a table shape opens at the cell that was double-clicked
+      if (hit.type === 'table') {
+        const cell = tableCellAt(hit, p);
+        if (cell) setPendingFocus({ kind: 'shape', row: cell[0], col: cell[1], select: true });
+      }
       s.record();
       s.set({ selectedIds: [hit.id], editingId: hit.id });
       return;
@@ -1365,6 +1374,7 @@ export function Canvas() {
       )}
       {menu && <ContextMenu menu={menu} onClose={closeMenu} />}
       <TextEditor />
+      {!presenting && !viewOnly && tool === 'selection' && !editingId && selected.length === 1 && selected[0].type === 'table' && !selected[0].locked && <TableHandles el={selected[0]} />}
       {!presenting && !viewOnly && <QuickToolbar />}
       {!presenting && <QuickConnect />}
     </div>
