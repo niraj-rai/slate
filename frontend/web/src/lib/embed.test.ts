@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from './element';
-import { embedElements, embedRequest, embedUrl, fitView, htmlDocument, htmlSnippet, iframeSnippet, mermaidSnippet, openUrl, suggestedHeight } from './embed';
+import { embedElements, embedRequest, embedUrl, fitView, fenced, htmlDocument, htmlSnippet, iframeSnippet, mermaidSnippet, obsidianSnippet, openUrl, suggestedHeight } from './embed';
+import type { XDrawFile } from '../types';
 import type { XElement } from '../types';
 
 const TOKEN = 'abcdefghijklmnopqrstuv';
@@ -96,5 +97,22 @@ describe('what an embed shows', () => {
     expect(v.y + 250 * v.zoom).toBeCloseTo(150);
     expect(fitView({ minX: 0, minY: 0, maxX: 10, maxY: 10 }, 800, 600).zoom).toBe(1);
     expect(fitView(null, 800, 600)).toEqual({ x: 400, y: 300, zoom: 1 });
+  });
+});
+
+describe('code blocks for note apps', () => {
+  it('fences code with more backticks than it holds', () => {
+    expect(fenced('x', 'a')).toBe('```x\na\n```');
+    expect(fenced('x', 'see ```js``` and ````')).toBe('`````x\nsee ```js``` and ````\n`````');
+  });
+
+  it('writes a board as a canvas-board block, under the neutral type', () => {
+    const file = { type: 'slate', version: 1, name: 'Plan', elements: [part('d')], code: '' } as XDrawFile;
+    const block = obsidianSnippet(file);
+    expect(block.startsWith('```canvas-board\n')).toBe(true);
+    const json = JSON.parse(block.split('\n')[1]);
+    expect(json.type).toBe('canvas-board');
+    expect(json.name).toBe('Plan');
+    expect(json.elements).toHaveLength(1);
   });
 });

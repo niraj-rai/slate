@@ -37,4 +37,12 @@ export default {
   'embed.open': 'Open in {product}',
   'embed.nothing': 'Nothing to show: this embed has no board in it.',
   'embed.unavailable': 'This board isn’t available. The link may have been turned off.',
+  // a note app's board, edited here through the bridge (lib/bridge.ts), and copied for Obsidian
+  'embed.formatObsidian': 'Obsidian',
+  'embed.whereObsidian': 'A code block for an Obsidian note. With the {product} plugin, the note shows the board and you can edit it there.',
+  'embed.bridgeWaiting': 'Waiting for the board…',
+  'embed.bridgeEditing': 'Editing a board from {app}. Changes are saved there as you make them.',
+  'embed.bridgeSaved': 'Saved in {app}. You can close this, or keep editing.',
+  'embed.bridgeOtherApp': 'another app',
+  'embed.bridgeDone': 'Done',
 } satisfies Record<string, string>;

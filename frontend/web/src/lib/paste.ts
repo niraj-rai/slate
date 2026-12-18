@@ -9,6 +9,7 @@ import { importDrawioLink, pasteDrawioXml } from '../store/importDrawio';
 import { isMermaid } from '../dsl/mermaid-detect';
 import { applyCode } from '../dsl/apply';
 import { CLIP_MIME, LEGACY_CLIP_MIME, clipboard } from './boardActions';
+import { isBoardFile } from './boardFile';
 import { t } from '../i18n';
 
 /**
@@ -21,7 +22,7 @@ export function elementsFromText(text: string): XElement[] | null {
   let els: XElement[] | null = null;
   try {
     const data = JSON.parse(text);
-    if (data?.type === CLIP_MIME || data?.type === LEGACY_CLIP_MIME || data?.type === 'slate') els = data.elements;
+    if (data?.type === CLIP_MIME || data?.type === LEGACY_CLIP_MIME || isBoardFile(data)) els = data.elements;
   } catch {
     if (!text && clipboard.elements.length) els = clipboard.elements;
   }
