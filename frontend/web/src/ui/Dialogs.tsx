@@ -3,7 +3,8 @@ import { X } from 'lucide-react';
 import { useEscape } from './useEscape';
 import { useStore, type ImportSource } from '../store/store';
 import { hasLoopingAnimation } from '../lib/animation';
-import { download, exportPngBlob, exportSvg, safeName } from '../lib/export';
+import { buildXDrawFile, download, exportPngBlob, exportSvg, safeName } from '../lib/export';
+import { neutralFile } from '../lib/boardFile';
 import { SAMPLE_CODE } from '../dsl/samples';
 import { applyCode } from '../dsl/apply';
 import { isMermaid } from '../dsl/mermaid-detect';
@@ -64,6 +65,8 @@ export function ExportDialog() {
   const [dark, setDark] = useState(theme === 'dark');
   const [scale, setScale] = useState(2);
   const [animated, setAnimated] = useState(false);
+  // the board kept inside the PNG or SVG (lib/sourceImage.ts), to open and edit it again later
+  const [withBoard, setWithBoard] = useState(true);
   const [preview, setPreview] = useState('');
 
   const els = onlySelected && selectedIds.length ? elements.filter((e) => selectedIds.includes(e.id)) : elements;
@@ -94,6 +97,7 @@ export function ExportDialog() {
     set({ exportOpen: false });
   };
   const toast = useStore.getState().toast;
+  const source = () => (withBoard ? neutralFile(buildXDrawFile(name, els, useStore.getState().code)) : undefined);
 
   return (
     <Modal title={t('dialogs.exportTitle')} onClose={close} wide>
@@ -121,6 +125,9 @@ export function ExportDialog() {
                 <input type="checkbox" checked={animated} onChange={(e) => setAnimated(e.target.checked)} /> {t('anim.exportAnimated')}
               </label>
             )}
+            <label className="check" title={t('dialogs.includeBoardHint')}>
+              <input type="checkbox" checked={withBoard} onChange={(e) => setWithBoard(e.target.checked)} data-testid="export-with-board" /> {t('dialogs.includeBoard')}
+            </label>
             <label className="check">
               {t('dialogs.scale')}
               <select value={scale} onChange={(e) => setScale(Number(e.target.value))}>
@@ -131,13 +138,13 @@ export function ExportDialog() {
             </label>
           </div>
           <div className="row">
-            <button className="pill primary" onClick={async () => download(await exportPngBlob(els, { background, dark, scale }), `${safeName(name)}.png`)}>
+            <button className="pill primary" onClick={async () => download(await exportPngBlob(els, { background, dark, scale, source: source() }), `${safeName(name)}.png`)}>
               PNG
             </button>
             <button
               className="pill"
               onClick={async () => {
-                const { svg } = await exportSvg(els, { background, dark, animated: animated && hasLoopingAnimation(els) });
+                const { svg } = await exportSvg(els, { background, dark, animated: animated && hasLoopingAnimation(els), source: source() });
                 download(new Blob([svg], { type: 'image/svg+xml' }), `${safeName(name)}.svg`);
               }}
             >
