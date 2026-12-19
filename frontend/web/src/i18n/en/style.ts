@@ -45,6 +45,8 @@ export default {
   'style.fillCrossHatch': 'Cross-hatch',
   'style.fillSolid': 'Solid',
   'style.fillNone': 'None',
+  'style.strokeNone': 'No stroke',
+  'style.noStrokeHint': 'No stroke: pick a stroke colour to change this',
 
   // pen styles (freehand drawing)
   'style.penSmooth': 'Smooth',

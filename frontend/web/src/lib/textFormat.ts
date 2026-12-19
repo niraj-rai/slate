@@ -1,5 +1,5 @@
 import type { XElement } from "../types";
-import { isLinear, isShape } from "./element";
+import { FALLBACK_INK, NO_STROKE, isLinear, isShape } from "./element";
 
 /**
  * Text formatting for a whole label: bold, italic, underline, strikethrough, colour and size.
@@ -26,9 +26,15 @@ export function hasFormattableText(el: XElement): boolean {
   );
 }
 
-/** The colour the element's text is drawn in. */
+/** The colour the element's text is drawn in. Text never takes a "no stroke" colour: it falls back to ink. */
 export function textColorOf(el: XElement): string {
-  return el.type === "text" ? el.strokeColor : (el.textColor ?? el.strokeColor);
+  const c = el.type === "text" ? el.strokeColor : (el.textColor ?? el.strokeColor);
+  return c === NO_STROKE ? FALLBACK_INK : c;
+}
+
+/** The colour of an element's own marks (an icon, a frame's name, travelling dots): its stroke or, with no stroke, its text colour. */
+export function inkOf(el: XElement): string {
+  return el.strokeColor === NO_STROKE ? textColorOf(el) : el.strokeColor;
 }
 
 /** The patch that sets the text colour: a text box's text is its stroke; other elements keep a separate label colour. */

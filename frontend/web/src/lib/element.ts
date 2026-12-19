@@ -43,6 +43,12 @@ export function createElement(
     textAlign: type === 'text' ? 'left' : style.textAlign,
     verticalAlign: 'middle',
   };
+  // no stroke in the defaults: shapes are drawn without an outline and keep the ink for their label;
+  // lines, freehand, icons and text are drawn in that ink
+  if (style.strokeColor === NO_STROKE) {
+    if (!canHaveNoStroke(type)) base.strokeColor = styleInk(style);
+    else if (style.textColor) base.textColor = style.textColor;
+  }
   if (isLinear) {
     base.points = [[0, 0]];
     base.startBinding = null;
@@ -92,6 +98,24 @@ export function isLinear(el: XElement) {
 export function isShape(el: XElement) {
   return el.type === 'rectangle' || el.type === 'ellipse' || el.type === 'diamond' || el.type === 'cylinder' || el.type === 'triangle';
 }
+/** The stroke colour that draws no outline. */
+export const NO_STROKE = 'transparent';
+/** Ink used for text when there is no stroke or text colour to take it from. */
+export const FALLBACK_INK = '#1e1e1e';
+
+/**
+ * Elements whose stroke is an outline around something else (a fill, a note, cells, a label), so it can be
+ * taken away and the element still shows. Lines, freehand, icons and text are their stroke: they keep one.
+ */
+export function canHaveNoStroke(type: XElement['type']) {
+  return type === 'rectangle' || type === 'ellipse' || type === 'diamond' || type === 'cylinder' || type === 'triangle' || type === 'sticky' || type === 'frame' || type === 'table' || type === 'legend';
+}
+
+/** The ink to draw with in `style` when its stroke is none: the colour it had before, kept as its text colour. */
+export function styleInk(style: Pick<StyleDefaults, 'strokeColor' | 'textColor'>) {
+  return style.strokeColor === NO_STROKE ? (style.textColor ?? FALLBACK_INK) : style.strokeColor;
+}
+
 export function isBindable(el: XElement) {
   return isShape(el) || el.type === 'sticky' || el.type === 'text' || el.type === 'icon' || el.type === 'image' || el.type === 'frame' || el.type === 'table' || el.type === 'legend';
 }
