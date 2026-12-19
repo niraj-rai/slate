@@ -1,6 +1,6 @@
 import type { Binding, ElementType, Point, XElement } from '../types';
 import { useStore } from '../store/store';
-import { createElement, isShape, normalizeLinear } from './element';
+import { createElement, isShape, normalizeLinear, styleInk } from './element';
 import { boundsIntersect, getElementBounds, type Bounds } from './geometry';
 
 /**
@@ -92,7 +92,7 @@ function connector(from: XElement, to: XElement, dir?: Direction, endBinding?: B
       startBinding: dir ? { elementId: from.id, anchor: SIDE[dir] } : { elementId: from.id },
       endBinding: endBinding ?? (dir ? { elementId: to.id, anchor: SIDE[OPPOSITE[dir]] } : { elementId: to.id }),
       roughness: from.roughness,
-      strokeColor: s.strokeColor,
+      strokeColor: styleInk(s),
       startArrowhead: 'none',
       endArrowhead: 'arrow',
     },
