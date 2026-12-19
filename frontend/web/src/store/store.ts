@@ -4,7 +4,7 @@ import type { PartSetId } from '../parts/sets';
 import type { BoardMeta, BoardsView, CanvasStyle, LibraryItem, PresentationSettings, Profile, StyleDefaults, Theme, ThemeMode, ToolType, Viewport, XElement } from '../types';
 import { DEFAULT_CANVAS } from '../themes/themes';
 import { DEFAULT_STYLE, MAX_ZOOM, MIN_ZOOM } from '../lib/constants';
-import { duplicateElements, fitTextElement, isLinear, mutate, newId } from '../lib/element';
+import { NO_STROKE, canHaveNoStroke, duplicateElements, fitTextElement, isLinear, mutate, newId } from '../lib/element';
 import { getCommonBounds, updateBoundArrows } from '../lib/geometry';
 import { animationsPausedPref } from '../a11y/prefs';
 import { keepDiagramCode } from '../dsl/diagrams';
@@ -393,16 +393,26 @@ export const useStore = create<Store>()(withViewOnlyGuard((set, get) => ({
   select: (ids) => set({ selectedIds: expandGroups(get().elements, ids) }),
 
   setStyle: (patch) => {
-    const { selectedIds } = get();
-    set({ style: { ...get().style, ...patch } });
+    const { selectedIds, style } = get();
+    const next = { ...style, ...patch };
+    // "no stroke" remembers the ink it replaces, for new labels and lines; a colour clears it
+    if (patch.strokeColor === NO_STROKE) next.textColor = style.strokeColor === NO_STROKE ? style.textColor : style.strokeColor;
+    else if (patch.strokeColor) delete next.textColor;
+    set({ style: next });
     if (selectedIds.length) {
       get().record();
       get().updateElements(selectedIds, (el) => {
         const p: Partial<XElement> = { ...patch } as Partial<XElement>;
+        delete p.textColor;
         if (!isLinear(el)) {
           delete p.startArrowhead;
           delete p.endArrowhead;
           delete p.routing;
+        }
+        if (p.strokeColor === NO_STROKE) {
+          // lines, freehand, icons and text keep their stroke; the rest keep their label's ink
+          if (!canHaveNoStroke(el.type)) delete p.strokeColor;
+          else if (!el.textColor && el.strokeColor !== NO_STROKE) p.textColor = el.strokeColor;
         }
         return p;
       });

@@ -410,6 +410,8 @@ export default {
   'style.fillCrossHatch': 'تظليل متقاطع',
   'style.fillSolid': 'مصمت',
   'style.fillNone': 'بلا',
+  'style.strokeNone': 'بلا حدّ',
+  'style.noStrokeHint': 'بلا حدّ: اختر لون حدّ لتغيير هذا',
   'style.penSmooth': 'ناعم',
   'style.penSmoothHint': 'خط قلم تحديد متساوٍ وناعم',
   'style.penInk': 'حبر',

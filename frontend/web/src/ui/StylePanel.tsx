@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { GeometryFields } from './GeometryFields';
 import { AnimationFields } from './AnimationFields';
 import { FontSizeSelect, FormatToggles, ListControls, TableControls } from './TextFormatControls';
@@ -34,10 +34,11 @@ import {
 import { effectiveVAlign } from '../lib/element';
 import { useStore } from '../store/store';
 import { useMediaQuery } from './useMediaQuery';
+import { usePanelClearance } from './usePanelClearance';
 import { COMPACT_QUERY } from './layout';
 import { useActiveTheme } from '../themes/apply';
 import type { Arrowhead, StyleDefaults, XElement } from '../types';
-import { isLinear, isShape, newId } from '../lib/element';
+import { NO_STROKE, canHaveNoStroke, isLinear, isShape, newId, styleInk } from '../lib/element';
 import { saveLibrary } from '../store/boards';
 import { useT, type TKey } from '../i18n';
 import { textColorOf } from '../lib/textFormat';
@@ -55,9 +56,10 @@ function common<T>(els: XElement[], get: (e: XElement) => T, fallback: T): T | M
   return els.every((e) => get(e) === v) ? v : MIXED;
 }
 
-function Swatches({ colors, value, onChange, labelledBy }: { colors: string[]; value: string | Mixed; onChange: (c: string) => void; labelledBy?: string }) {
+function Swatches({ colors, value, onChange, labelledBy, noneLabel }: { colors: string[]; value: string | Mixed; onChange: (c: string) => void; labelledBy?: string; noneLabel?: string }) {
   const t = useT();
   const cur = value === MIXED ? '' : value;
+  const none = noneLabel ?? t('style.fillNone');
   return (
     <div className="swatches" role="group" aria-labelledby={labelledBy}>
       {colors.map((c) => (
@@ -65,8 +67,9 @@ function Swatches({ colors, value, onChange, labelledBy }: { colors: string[]; v
           key={c}
           className={`swatch ${cur === c ? 'active' : ''} ${c === 'transparent' ? 'transparent' : ''}`}
           style={{ background: c === 'transparent' ? undefined : c }}
-          title={c}
-          aria-label={c === 'transparent' ? t('style.fillNone') : c}
+          title={c === 'transparent' ? none : c}
+          aria-label={c === 'transparent' ? none : c}
+          data-color={c}
           aria-pressed={cur === c}
           onClick={() => onChange(c)}
         />
@@ -78,12 +81,13 @@ function Swatches({ colors, value, onChange, labelledBy }: { colors: string[]; v
   );
 }
 
-function Seg<T extends string | number | boolean>({ options, value, onChange, labelledBy }: { options: { v: T; label: React.ReactNode; title?: string }[]; value: T | Mixed; onChange: (v: T) => void; labelledBy?: string }) {
+function Seg<T extends string | number | boolean>({ options, value, onChange, labelledBy, disabled }: { options: { v: T; label: React.ReactNode; title?: string }[]; value: T | Mixed; onChange: (v: T) => void; labelledBy?: string; disabled?: string }) {
   return (
-    <div className="seg" role="group" aria-labelledby={labelledBy} data-mixed={value === MIXED || undefined}>
+    // `disabled` says why the setting does nothing now; the buttons are dimmed and the reason is their tooltip
+    <div className="seg" role="group" aria-labelledby={labelledBy} aria-disabled={!!disabled || undefined} data-mixed={value === MIXED || undefined}>
       {options.map((o) => (
         // icon-only options are named by their title; text options keep their visible text as the name
-        <button key={String(o.v)} className={value === o.v ? 'active' : ''} title={o.title} aria-label={typeof o.label === 'string' ? undefined : o.title} aria-pressed={value === o.v} onClick={() => onChange(o.v)}>
+        <button key={String(o.v)} className={value === o.v ? 'active' : ''} title={disabled ?? o.title} aria-label={typeof o.label === 'string' ? undefined : o.title} aria-pressed={value === o.v} disabled={!!disabled} onClick={() => onChange(o.v)}>
           {o.label}
         </button>
       ))}
@@ -193,6 +197,9 @@ export function StylePanel() {
   const sheetOpen = useStore((st) => st.styleSheet);
   const shapeRecognition = useStore((st) => st.shapeRecognition);
   const recognitionHint = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  // a selection that opens the panel (or the sheet) underneath it is nudged out beside it
+  usePanelClearance(panelRef, (selected.length > 0 || drawingTool) && (!compact || sheetOpen), selectedIds);
   if (!selected.length && !drawingTool) return null;
   if (compact && !sheetOpen) return null;
 
@@ -217,7 +224,8 @@ export function StylePanel() {
     stroke: pick(
       (e) => e.type !== 'image',
       (e) => e.strokeColor,
-      style.strokeColor,
+      // a tool that can't draw without a stroke draws in the ink "no stroke" kept
+      canHaveNoStroke(tool as XElement['type']) ? style.strokeColor : styleInk(style),
     ),
     background: pick(
       (e) => isShape(e) || e.type === 'sticky' || e.type === 'frame' || e.type === 'table' || e.type === 'legend',
@@ -257,6 +265,12 @@ export function StylePanel() {
   const first: Partial<XElement> & StyleDefaults = selected[0] ? { ...style, ...selected[0] } : style;
   const textEls = selected.filter((e) => texty(e) && !e.locked);
   const showStroke = !onlyImage && !onlyText;
+  // "no stroke" is offered where the stroke is an outline (shapes, notes, frames, tables, legends): never
+  // for lines, freehand, icons or text, which are their stroke and would vanish
+  const canGoStrokeless = selected.length ? selected.every((e) => canHaveNoStroke(e.type)) : canHaveNoStroke(tool as XElement['type']);
+  const strokeColors = canGoStrokeless ? [NO_STROKE, ...theme.stroke] : theme.stroke;
+  // with no stroke, its width and dash change nothing
+  const strokeless = v.stroke === NO_STROKE ? t('style.noStrokeHint') : undefined;
   const showFill = anyShape;
   const showEdges = has('rectangle');
   const showStrokeWidth = anyShape || anyLinear || has('freedraw', 'frame', 'table');
@@ -266,7 +280,7 @@ export function StylePanel() {
   const legendEl = selected.length === 1 && selected[0].type === 'legend' && !selected[0].locked ? selected[0] : null;
 
   return (
-    <div className={`style-panel island ${compact ? 'sheet' : ''}`} role="region" aria-label={t('style.title')}>
+    <div ref={panelRef} className={`style-panel island ${compact ? 'sheet' : ''}`} role="region" aria-label={t('style.title')}>
       {compact && (
         <div className="sheet-head">
           <strong>{t('style.title')}</strong>
@@ -279,7 +293,7 @@ export function StylePanel() {
       <Group id="style">
         {showStroke && (
           <Field label={t('style.stroke')} mixed={v.stroke === MIXED} wide>
-            {(id) => <Swatches labelledBy={id} colors={theme.stroke} value={v.stroke} onChange={(c) => set({ strokeColor: c })} />}
+            {(id) => <Swatches labelledBy={id} colors={strokeColors} value={v.stroke} onChange={(c) => set({ strokeColor: c })} noneLabel={t('style.strokeNone')} />}
           </Field>
         )}
         {(anyShape || has('sticky', 'frame', 'table', 'legend')) && (
@@ -330,6 +344,7 @@ export function StylePanel() {
                 <Seg
                   labelledBy={id}
                   value={v.strokeWidth}
+                  disabled={strokeless}
                   onChange={(x) => set({ strokeWidth: x })}
                   options={[1, 2, 4].map((w) => ({ v: w, label: line(w), title: t(w === 1 ? 'a11y.strokeThin' : w === 2 ? 'a11y.strokeBold' : 'a11y.strokeExtraBold') }))}
                 />
@@ -341,6 +356,7 @@ export function StylePanel() {
                   <Seg
                     labelledBy={id}
                     value={v.strokeStyle}
+                    disabled={strokeless}
                     onChange={(x) => set({ strokeStyle: x })}
                     options={[
                       { v: 'solid', label: line(2), title: t('a11y.strokeSolid') },

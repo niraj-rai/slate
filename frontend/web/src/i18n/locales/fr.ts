@@ -382,6 +382,8 @@ export default {
   'style.fillCrossHatch': 'Hachures croisées',
   'style.fillSolid': 'Plein',
   'style.fillNone': 'Aucun',
+  'style.strokeNone': 'Sans contour',
+  'style.noStrokeHint': 'Sans contour : choisissez une couleur de contour pour modifier ceci',
   'style.penSmooth': 'Lisse',
   'style.penSmoothHint': 'Trait de marqueur régulier et lisse',
   'style.penInk': 'Encre',

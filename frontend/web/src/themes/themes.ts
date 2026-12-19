@@ -302,7 +302,7 @@ export function recolorElements(elements: XElement[], from: Theme, to: Theme): X
     let stroke = strokeMap.get(s) ?? nodeMap.get(s) ?? e.strokeColor;
     const bg = e.type === 'sticky' ? stickyMap.get(b) ?? e.backgroundColor : fillMap.get(b) ?? nodeFill.get(b) ?? e.backgroundColor;
     // sticky notes stay light, so keep their text dark even on dark-canvas themes
-    if (e.type === 'sticky' && luminance(stroke) > 0.5) stroke = '#1e1e1e';
+    if (e.type === 'sticky' && stroke !== 'transparent' && luminance(stroke) > 0.5) stroke = '#1e1e1e';
     // keep code font only where the shape chose it (not where an earlier theme imposed it)
     const keepMono = e.fontFamily === 'mono' && from.font !== 'mono';
     const font = keepMono ? 'mono' : to.font === 'hand' && to.roughness === 0 ? 'sans' : to.font;
