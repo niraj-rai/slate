@@ -1,5 +1,6 @@
 import type { Store } from '../store/store';
 import type { TKey } from '../i18n';
+import { isLinear } from '../lib/element';
 
 /**
  * What the canvas context menu shows. Every entry is a command from the actions registry
@@ -34,6 +35,8 @@ export function buildContextMenu(target: MenuTarget, s: Pick<Store, 'elements' |
 
   const entries: MenuEntry[] = [act('cut'), act('copy'), act('paste'), act('duplicate'), act('delete'), sep];
   if (n === 1 && selected[0].type !== 'legend') entries.push(act('editText'), sep);
+  // arrows and lines only: point them the other way
+  if (!allLocked && selected.every(isLinear)) entries.push(act('flipDirection'), sep);
   // lists and tables for one note or text box, rows and columns for one table
   const one = n === 1 && !allLocked ? selected[0] : null;
   if (one && (one.type === 'sticky' || one.type === 'text')) entries.push(act('text.bulletList'), act('text.numberedList'), act('text.insertTable'), sep);

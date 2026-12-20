@@ -170,6 +170,8 @@ export function useShortcuts() {
         return s.set({ editingId: s.selectedIds[0] });
       }
       if (key === '?' || (e.shiftKey && key === '/')) return s.set({ helpOpen: !s.helpOpen, helpTab: 'shortcuts' });
+      // Shift+F points the selected arrows and lines the other way; with anything else selected, F is the frame tool
+      if (e.shiftKey && !e.altKey && e.code === 'KeyF' && runAction('flipDirection')) return void e.preventDefault();
       if (key === 'q') return void runAction('tool.lock');
       if (key === 'g' && !e.shiftKey) return void runAction('grid');
       if (key === 'm' && !e.shiftKey) return void runAction('minimap');

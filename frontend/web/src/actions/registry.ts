@@ -17,6 +17,7 @@ import {
   AlignVerticalDistributeCenter,
   ArrowDown,
   ArrowDownToLine,
+  ArrowLeftRight,
   ArrowRight,
   ArrowUp,
   ArrowUpToLine,
@@ -140,6 +141,13 @@ const selected = () => {
   return s.elements.filter((e) => s.selectedIds.includes(e.id));
 };
 
+/** Flip direction: a selection of arrows and lines only, with one that isn't locked, on an editable board. */
+export const canFlip = (s: Pick<Store, 'elements' | 'selectedIds' | 'viewOnly'>) => {
+  if (s.viewOnly) return false;
+  const sel = s.elements.filter((e) => s.selectedIds.includes(e.id));
+  return sel.length > 0 && sel.every(isLinear) && sel.some((e) => !e.locked);
+};
+
 /** Auto-layout needs something on an editable board. */
 const canLayout = (s: Store) => !s.viewOnly && s.presenting === null && s.elements.length > 0;
 
@@ -217,6 +225,7 @@ export const ACTIONS: Action[] = [
   a('group', 'edit', Group, () => st().group(), { keys: '⌘G', needsSelection: 2 }),
   a('ungroup', 'edit', Ungroup, () => st().ungroup(), { keys: '⌘⇧G', needsSelection: 1, enabled: () => selected().some((e) => e.groupIds.length > 0) }),
   a('lock', 'edit', Lock, () => st().toggleLock(), { keys: '⌘⇧L', needsSelection: 1, keywords: 'unlock pin' }),
+  a('flipDirection', 'edit', ArrowLeftRight, () => st().flipDirection(), { keys: '⇧F', enabled: canFlip, keywords: 'reverse swap arrow connector line direction arrowheads' }),
 
   // text formatting: the selected text boxes and labels, or the text being edited
   a('text.bold', 'text', Bold, () => void toggleTextFlag('bold'), { keys: '⌘B', enabled: (s) => textTargets(s).length > 0, keywords: 'format strong weight' }),

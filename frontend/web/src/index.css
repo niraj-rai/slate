@@ -693,6 +693,20 @@ hr {
   flex: 1;
   min-width: 0;
 }
+/* the ⇄ button between the start and end arrowheads */
+.style-panel .sp-flip {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: var(--code-bg);
+  border-radius: 6px;
+}
+.style-panel .sp-flip:hover:not(:disabled) {
+  background: var(--hover);
+}
 
 .swatches {
   display: flex;
@@ -5207,6 +5221,7 @@ textarea,
     width: 44px;
   }
   .icon-row button,
+  .style-panel .sp-flip,
   .quick-toolbar button {
     width: 44px;
     height: 44px;

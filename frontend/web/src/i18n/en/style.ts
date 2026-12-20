@@ -106,6 +106,7 @@ export default {
   'style.sendToBack': 'Send to back ({shortcut})',
   'style.sendBackward': 'Send backward ({shortcut})',
   'style.bringForward': 'Bring forward ({shortcut})',
+  'style.flipDirection': 'Flip direction ({shortcut})',
   'style.bringToFront': 'Bring to front ({shortcut})',
 
   'style.alignLeft': 'Align left',
