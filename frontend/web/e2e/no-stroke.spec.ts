@@ -89,3 +89,14 @@ test('lines keep their stroke: no "No stroke" swatch for an arrow', async ({ app
   await expect(stroke.locator('.swatch').first()).toBeVisible();
   await expect(stroke.getByRole('button', { name: 'No stroke' })).toHaveCount(0);
 });
+
+test('a shape\'s Stroke and Background rows hold 10 swatches each, in the same columns', async ({ app }) => {
+  await drawRectangle(app);
+  const panel = await openPanel(app);
+  const xs = async (name: RegExp) => {
+    const swatches = panel.getByRole('group', { name }).locator('.swatch');
+    await expect(swatches).toHaveCount(10);
+    return Promise.all((await swatches.all()).map(async (s) => Math.round((await s.boundingBox())!.x)));
+  };
+  expect(await xs(/^Background$/)).toEqual(await xs(/^Stroke$/));
+});
