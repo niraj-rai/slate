@@ -370,6 +370,8 @@ export default {
   'style.fillCrossHatch': 'क्रॉस-हैच',
   'style.fillSolid': 'ठोस',
   'style.fillNone': 'कोई नहीं',
+  'style.strokeNone': 'कोई स्ट्रोक नहीं',
+  'style.noStrokeHint': 'कोई स्ट्रोक नहीं: इसे बदलने के लिए स्ट्रोक का रंग चुनें',
   'style.penSmooth': 'स्मूद',
   'style.penSmoothHint': 'एक-समान, स्मूद मार्कर रेखा',
   'style.penInk': 'इंक',

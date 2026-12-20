@@ -261,13 +261,22 @@ function sketchPaths(el: XElement): PathInfo[] {
   return [...drawables.flatMap((d) => gen.toPaths(d)).map(toInfo(false)), ...headDrawables.flatMap((d) => gen.toPaths(d)).map(toInfo(true))];
 }
 
+/**
+ * A stroke of "transparent" draws no outline: its strokes are dropped and filled paths keep only their
+ * fill, so no hairline, sketch line or draw-in animation is left over (hachure lines are drawn in the fill colour).
+ */
+function noStroke(paths: PathInfo[]): PathInfo[] {
+  if (!paths.some((p) => p.stroke === 'transparent')) return paths;
+  return paths.flatMap((p) => (p.stroke !== 'transparent' ? [p] : p.fill && p.fill !== 'none' ? [{ ...p, stroke: 'none', strokeWidth: 0 }] : []));
+}
+
 /** `canvasBg` fills hollow arrowheads so the line doesn't show through them. */
 export function getPaths(el: XElement, canvasBg = '#ffffff'): PathInfo[] {
   CANVAS_BG = canvasBg;
   const key = `${el.version}:${el.width}:${el.height}:${el.seed}:${el.roughness}:${canvasBg}`;
   const hit = cache.get(el.id);
   if (hit && hit.key === key) return hit.paths;
-  const paths = el.roughness === 0 ? cleanPaths(el) : sketchPaths(el);
+  const paths = noStroke(el.roughness === 0 ? cleanPaths(el) : sketchPaths(el));
   cache.set(el.id, { key, paths });
   return paths;
 }

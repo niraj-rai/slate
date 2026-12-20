@@ -369,7 +369,8 @@ function convertPage(model: Element): XElement[] {
         el = createElement('rectangle', common);
       }
     }
-    if (fontColor && el.type !== 'text' && el.type !== 'icon' && common.strokeColor === 'transparent') el = { ...el, strokeColor: fontColor };
+    // a shape with strokeColor=none keeps no outline; its label keeps draw.io's font colour
+    if (fontColor && el.type !== 'text' && el.type !== 'icon' && common.strokeColor === 'transparent') el = { ...el, textColor: fontColor };
     out.push(el);
     shapeIds.add(c.id);
   }

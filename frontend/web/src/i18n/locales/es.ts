@@ -371,6 +371,8 @@ export default {
   'style.fillCrossHatch': 'Trama cruzada',
   'style.fillSolid': 'Sólido',
   'style.fillNone': 'Ninguno',
+  'style.strokeNone': 'Sin trazo',
+  'style.noStrokeHint': 'Sin trazo: elige un color de trazo para cambiar esto',
   'style.penSmooth': 'Suave',
   'style.penSmoothHint': 'Línea de rotulador uniforme y suave',
   'style.penInk': 'Tinta',

@@ -371,6 +371,8 @@ export default {
   'style.fillCrossHatch': 'Hachura cruzada',
   'style.fillSolid': 'Sólido',
   'style.fillNone': 'Nenhum',
+  'style.strokeNone': 'Sem contorno',
+  'style.noStrokeHint': 'Sem contorno: escolha uma cor de contorno para alterar isto',
   'style.penSmooth': 'Suave',
   'style.penSmoothHint': 'Traço de marcador uniforme e suave',
   'style.penInk': 'Tinta',

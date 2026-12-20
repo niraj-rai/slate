@@ -12,16 +12,21 @@ export function fitBounds(b: Bounds, w = window.innerWidth, h = window.innerHeig
 }
 
 let anim = 0;
+/** The animation that is running, 0 when none is. */
+let running = 0;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+/** Ease-out (cubic): starts quickly and settles, for small nudges that answer something the person did. */
+export const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /**
  * Smoothly moves the viewport to `target`. Zoom is interpolated in log space and the
  * world point at the screen centre is interpolated linearly, which avoids the swoop of
  * interpolating raw offsets.
  */
-export function animateViewport(target: Viewport, ms = 450): Promise<void> {
+export function animateViewport(target: Viewport, ms = 450, easing: (t: number) => number = ease): Promise<void> {
   const start = { ...useStore.getState().viewport };
   const id = ++anim;
+  running = 0;
   if (ms <= 0 || matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     useStore.getState().setViewport(target);
     return Promise.resolve();
@@ -31,17 +36,21 @@ export function animateViewport(target: Viewport, ms = 450): Promise<void> {
   const c0 = [(cw - start.x) / start.zoom, (ch - start.y) / start.zoom];
   const c1 = [(cw - target.x) / target.zoom, (ch - target.y) / target.zoom];
   const t0 = performance.now();
+  running = id;
   return new Promise((resolve) => {
     const step = (now: number) => {
       if (id !== anim) return resolve();
       const t = Math.min(1, (now - t0) / ms);
-      const k = ease(t);
+      const k = easing(t);
       const zoom = Math.exp(Math.log(start.zoom) + (Math.log(target.zoom) - Math.log(start.zoom)) * k);
       const wx = c0[0] + (c1[0] - c0[0]) * k;
       const wy = c0[1] + (c1[1] - c0[1]) * k;
       useStore.getState().setViewport(t === 1 ? target : { zoom, x: cw - wx * zoom, y: ch - wy * zoom });
       if (t < 1) requestAnimationFrame(step);
-      else resolve();
+      else {
+        if (running === id) running = 0;
+        resolve();
+      }
     };
     requestAnimationFrame(step);
   });
@@ -49,7 +58,11 @@ export function animateViewport(target: Viewport, ms = 450): Promise<void> {
 
 export function cancelViewportAnimation() {
   anim++;
+  running = 0;
 }
+
+/** Whether animateViewport is moving the board right now (someone is taking the person somewhere). */
+export const isViewportAnimating = () => running !== 0 && running === anim;
 
 /** Fits the given elements (default: the whole board) in the window, below the top bar. */
 export function zoomToFit(elements?: XElement[]) {

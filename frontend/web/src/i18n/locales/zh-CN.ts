@@ -355,6 +355,8 @@ export default {
   'style.fillCrossHatch': '交叉线',
   'style.fillSolid': '实心',
   'style.fillNone': '无',
+  'style.strokeNone': '无描边',
+  'style.noStrokeHint': '无描边：选择描边颜色后即可更改',
   'style.penSmooth': '平滑',
   'style.penSmoothHint': '均匀平滑的马克笔线条',
   'style.penInk': '墨水',

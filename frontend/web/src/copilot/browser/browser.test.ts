@@ -178,7 +178,8 @@ describe('the tools', () => {
     expect((await runTool('canvas_diagram_reference', {})).text).toMatch(/Icons you can use[\s\S]*postgresql/);
     expect((await runTool('canvas_diagram_check', { code: 'flowchart\nApi > Db' })).text).toMatch(/^It works: a flowchart of \d+ elements\.$/);
     expect((await runTool('canvas_diagram_check', { code: 'flowchart\ngroup Open {' })).text).toMatch(/^It has problems/);
-  });
+    // (the first call loads the whole icon catalogue: about a second alone, past 5s on a busy CI runner)
+  }, 20_000);
 });
 
 describe('the board tools', () => {
