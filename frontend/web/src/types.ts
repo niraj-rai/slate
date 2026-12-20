@@ -340,7 +340,7 @@ export interface Theme {
   builtIn?: boolean;
   /** 8 stroke swatches; [0] is the default ink. */
   stroke: string[];
-  /** 8 background swatches; [0] is usually 'transparent'. */
+  /** 9 background swatches: [0] is usually 'transparent', [1–7] tint stroke [1–7] and [8] tints the ink, so with the custom picker the row lines up under the stroke one. */
   fill: string[];
   /** Sticky note colours; [0] is the default. */
   sticky: string[];
