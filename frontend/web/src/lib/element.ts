@@ -6,6 +6,7 @@ import { separateCopies } from '../dsl/diagrams';
 import { activeRich, newTableData, tableToPlain } from './richText';
 import { fitTableShape, layoutRich } from '../render/richLayout';
 import { fitLegend, naturalLegendWidth } from '../render/legendLayout';
+import { fitNote } from '../render/labelSize';
 import { legendToPlain, newLegendData } from './legend';
 
 export const newId = () => nanoid(10);
@@ -43,6 +44,12 @@ export function createElement(
     textAlign: type === 'text' ? 'left' : style.textAlign,
     verticalAlign: 'middle',
   };
+  // no stroke in the defaults: shapes are drawn without an outline and keep the ink for their label;
+  // lines, freehand, icons and text are drawn in that ink
+  if (style.strokeColor === NO_STROKE) {
+    if (!canHaveNoStroke(type)) base.strokeColor = styleInk(style);
+    else if (style.textColor) base.textColor = style.textColor;
+  }
   if (isLinear) {
     base.points = [[0, 0]];
     base.startBinding = null;
@@ -92,6 +99,24 @@ export function isLinear(el: XElement) {
 export function isShape(el: XElement) {
   return el.type === 'rectangle' || el.type === 'ellipse' || el.type === 'diamond' || el.type === 'cylinder' || el.type === 'triangle';
 }
+/** The stroke colour that draws no outline. */
+export const NO_STROKE = 'transparent';
+/** Ink used for text when there is no stroke or text colour to take it from. */
+export const FALLBACK_INK = '#1e1e1e';
+
+/**
+ * Elements whose stroke is an outline around something else (a fill, a note, cells, a label), so it can be
+ * taken away and the element still shows. Lines, freehand, icons and text are their stroke: they keep one.
+ */
+export function canHaveNoStroke(type: XElement['type']) {
+  return type === 'rectangle' || type === 'ellipse' || type === 'diamond' || type === 'cylinder' || type === 'triangle' || type === 'sticky' || type === 'frame' || type === 'table' || type === 'legend';
+}
+
+/** The ink to draw with in `style` when its stroke is none: the colour it had before, kept as its text colour. */
+export function styleInk(style: Pick<StyleDefaults, 'strokeColor' | 'textColor'>) {
+  return style.strokeColor === NO_STROKE ? (style.textColor ?? FALLBACK_INK) : style.strokeColor;
+}
+
 export function isBindable(el: XElement) {
   return isShape(el) || el.type === 'sticky' || el.type === 'text' || el.type === 'icon' || el.type === 'image' || el.type === 'frame' || el.type === 'table' || el.type === 'legend';
 }
@@ -118,9 +143,10 @@ export function absolutePoints(el: XElement): Point[] {
   return (el.points ?? [[0, 0]]).map(([px, py]) => [el.x + px, el.y + py]);
 }
 
-/** Sizes a text box to its text, and grows a table shape's rows to fit theirs. Other elements come back as they are. */
+/** Sizes a text box to its text, grows a table shape's rows to fit theirs and a note to fit what it holds. Other elements come back as they are. */
 export function fitTextElement(el: XElement): XElement {
   if (el.type === 'table') return fitTableShape(el);
+  if (el.type === 'sticky') return fitNote(el);
   if (el.type === 'legend') return fitLegend(el);
   if (el.type !== 'text') return el;
   const rich = activeRich(el);

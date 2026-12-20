@@ -8,7 +8,7 @@ import { arrowLabelLayout, BASELINE, containerLabelLayout, FRAME_LABEL, iconLabe
 import { cleanIconNodes, cleanIconSvg, safeImageHref } from '../lib/safe';
 import { loopStyle, type LoopStyle } from '../lib/animation';
 import { measureLine } from '../lib/text';
-import { textColorOf } from '../lib/textFormat';
+import { inkOf, textColorOf } from '../lib/textFormat';
 import { activeRich, vOffset } from '../lib/richText';
 import { layoutRich, measureMarked, richMetrics, tableShapeLayout, type LineMarks, type RichLayout } from './richLayout';
 import { isMarkHref, LINK_COLOR, runs } from '../lib/marks';
@@ -265,6 +265,9 @@ function RichContent({ el, layout, x, y }: { el: XElement; layout: RichLayout; x
   );
 }
 
+/** A colour to paint with, or none for a transparent one. */
+const visible = (c: string | undefined) => (c && c !== 'transparent' ? c : 'none');
+
 /** A translucent tint of the text colour for header rows. */
 const headerFill = (color: string) => (/^#[0-9a-f]{6}$/i.test(color) ? `${color}1a` : 'rgba(127,127,127,0.12)');
 
@@ -275,14 +278,13 @@ function TableShape({ el, editing }: { el: XElement; editing: boolean }) {
   return (
     <>
       <rect width={el.width} height={el.height} fill={el.backgroundColor === 'transparent' ? 'transparent' : el.backgroundColor} />
-      <TableGrid x={0} y={0} colWidths={l.colWidths} rowHeights={l.rowHeights} color={el.strokeColor} width={el.strokeWidth} headers={l.headers} headerFill={headerFill(el.strokeColor)} />
+      <TableGrid x={0} y={0} colWidths={l.colWidths} rowHeights={l.rowHeights} color={visible(el.strokeColor)} width={el.strokeWidth} headers={l.headers} headerFill={headerFill(inkOf(el))} />
       {!editing && <TableCells el={{ ...el, strokeColor: color, textColor: color }} x={0} y={0} colWidths={l.colWidths} rowHeights={l.rowHeights} cells={l.cells} cellMarks={l.cellMarks} headers={l.headers} valigns={l.valigns} pad={l.pad} />}
     </>
   );
 }
 
 const DASHES = { solid: undefined, dashed: (w: number) => `${w * 3} ${w * 2.5}`, dotted: (w: number) => `${w * 0.1} ${w * 2.2}` } as const;
-const visible = (c: string | undefined) => (c && c !== 'transparent' ? c : 'none');
 
 /** A legend item's indicator in a w × h box at x, y: a swatch, dot, shape, line or icon in the item's colours. */
 export function LegendMarkerGlyph({ item, x, y, w, h, ink }: { item: LegendItem; x: number; y: number; w: number; h: number; ink: string }) {
@@ -349,7 +351,7 @@ function LegendShape({ el }: { el: XElement }) {
   return (
     <>
       {l.data.boxed ? (
-        <rect width={el.width} height={el.height} rx={Math.min(10, f * 0.5)} fill={el.backgroundColor === 'transparent' ? 'none' : el.backgroundColor} stroke={el.strokeColor} strokeWidth={el.strokeWidth} data-legend-box="" />
+        <rect width={el.width} height={el.height} rx={Math.min(10, f * 0.5)} fill={el.backgroundColor === 'transparent' ? 'none' : el.backgroundColor} stroke={visible(el.strokeColor)} strokeWidth={el.strokeWidth} data-legend-box="" />
       ) : (
         <rect width={el.width} height={el.height} fill="transparent" />
       )}
@@ -379,10 +381,10 @@ function ContainerLabel({ el, editing, iconLoop }: { el: XElement; editing: bool
       {icon &&
         (iconLoop ? (
           <g className={iconLoop.className} style={iconLoop.vars as CSSProperties}>
-            <IconGlyph icon={icon} x={(el.width - iconSize) / 2} y={iconY} size={iconSize} color={el.strokeColor} useBrand={el.useBrandColor} />
+            <IconGlyph icon={icon} x={(el.width - iconSize) / 2} y={iconY} size={iconSize} color={inkOf(el)} useBrand={el.useBrandColor} />
           </g>
         ) : (
-          <IconGlyph icon={icon} x={(el.width - iconSize) / 2} y={iconY} size={iconSize} color={el.strokeColor} useBrand={el.useBrandColor} />
+          <IconGlyph icon={icon} x={(el.width - iconSize) / 2} y={iconY} size={iconSize} color={inkOf(el)} useBrand={el.useBrandColor} />
         ))}
       {lines.length > 0 && !editing && <TextBlock el={el} lines={lines} x={x} y={y} width={width} />}
       {rich && !editing && <RichContent el={el} layout={rich} x={x} y={y} />}
@@ -472,7 +474,8 @@ export const ElementView = memo(function ElementView({ el, editing = false, canv
   } else if (el.type === 'sticky') {
     body = (
       <>
-        <rect x={2} y={4} width={el.width} height={el.height} fill="rgba(0,0,0,0.08)" rx={3} />
+        {/* the shadow is a note's edge: with no stroke the note lies flat */}
+        {el.strokeColor !== 'transparent' && <rect x={2} y={4} width={el.width} height={el.height} fill="rgba(0,0,0,0.08)" rx={3} data-sticky-shadow="" />}
         <rect width={el.width} height={el.height} fill={el.backgroundColor === 'transparent' ? '#fff3bf' : el.backgroundColor} rx={3} />
         <ContainerLabel el={{ ...el, strokeColor: el.strokeColor }} editing={editing} iconLoop={iconLoop} />
       </>
@@ -484,13 +487,13 @@ export const ElementView = memo(function ElementView({ el, editing = false, canv
           width={el.width}
           height={el.height}
           fill={el.backgroundColor === 'transparent' ? 'none' : el.backgroundColor}
-          stroke={el.strokeColor}
+          stroke={visible(el.strokeColor)}
           strokeWidth={el.strokeWidth}
           strokeDasharray={dash(el)}
           rx={8}
         />
         {!editing && (
-          <text x={FRAME_LABEL.x} y={FRAME_LABEL.baseline} fontSize={FRAME_LABEL.fontSize} fontFamily={FONT_STACKS.sans} fill={el.strokeColor} fontWeight={600}>
+          <text x={FRAME_LABEL.x} y={FRAME_LABEL.baseline} fontSize={FRAME_LABEL.fontSize} fontFamily={FONT_STACKS.sans} fill={inkOf(el)} fontWeight={600}>
             {el.name || 'Frame'}
           </text>
         )}
@@ -501,7 +504,7 @@ export const ElementView = memo(function ElementView({ el, editing = false, canv
     body = (
       <>
         <rect width={el.width} height={el.height} fill="transparent" />
-        {el.icon && <IconGlyph icon={el.icon} x={(el.width - size) / 2} y={(el.height - size) / 2} size={size} color={el.strokeColor} useBrand={el.useBrandColor} />}
+        {el.icon && <IconGlyph icon={el.icon} x={(el.width - size) / 2} y={(el.height - size) / 2} size={size} color={inkOf(el)} useBrand={el.useBrandColor} />}
         {el.text && !editing && (
           <TextBlock el={{ ...el, textAlign: 'center' }} {...iconLabelLayout(el)} />
         )}
@@ -520,7 +523,7 @@ export const ElementView = memo(function ElementView({ el, editing = false, canv
       ) : (
         body
       )}
-      {loop?.dots && !still && <Dots dots={loop.dots} color={el.strokeColor} />}
+      {loop?.dots && !still && <Dots dots={loop.dots} color={inkOf(el)} />}
     </g>
   );
 });

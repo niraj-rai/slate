@@ -257,6 +257,8 @@ export interface Viewport {
 
 export interface StyleDefaults {
   strokeColor: string;
+  /** While the stroke is none: the colour it was, which new labels and lines are drawn in. */
+  textColor?: string;
   backgroundColor: string;
   fillStyle: FillStyle;
   strokeWidth: number;

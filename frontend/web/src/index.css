@@ -747,6 +747,14 @@ hr {
 .seg button:hover {
   background: var(--hover);
 }
+/* a setting that does nothing for this selection, e.g. stroke width with no stroke */
+.seg[aria-disabled='true'] button {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.seg[aria-disabled='true'] button:hover {
+  background: transparent;
+}
 .seg button.active {
   background: var(--accent-soft);
   color: var(--accent-ink);

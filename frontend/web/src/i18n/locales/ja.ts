@@ -360,6 +360,8 @@ export default {
   'style.fillCrossHatch': 'クロスハッチ',
   'style.fillSolid': '塗りつぶし',
   'style.fillNone': 'なし',
+  'style.strokeNone': '線なし',
+  'style.noStrokeHint': '線なし: 変更するには線の色を選んでください',
   'style.penSmooth': 'スムーズ',
   'style.penSmoothHint': '均一でなめらかなマーカー線',
   'style.penInk': 'インク',
