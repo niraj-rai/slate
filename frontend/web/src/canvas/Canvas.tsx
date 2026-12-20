@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Point, XElement } from '../types';
+import type { Point, StyleDefaults, XElement } from '../types';
 import { useStore, screenToWorld, expandGroups } from '../store/store';
 import { interaction as interactionFlag, createBoard } from '../store/boards';
 import { ElementView } from '../render/ElementView';
 import { useCopilotDraft } from '../ai/draft';
 import { ANIMATION_CSS } from '../lib/animation';
 import { liveCamera } from '../lib/presentation';
-import { absolutePoints, createElement, duplicateElements, fitTextElement, isLinear, mutate, normalizeLinear } from '../lib/element';
+import { NO_STROKE, absolutePoints, createElement, duplicateElements, fitTextElement, isLinear, mutate, normalizeLinear, styleInk } from '../lib/element';
 import {
   ANCHORS,
   anchorTarget,
@@ -778,7 +778,7 @@ export function Canvas() {
       case 'frame': {
         const holder: { targets?: GuideTarget[] } = {};
         const o = placeStart(p, e, holder);
-        const el = createElement(s.tool, { x: o[0], y: o[1], width: 1, height: 1, ...(s.tool === 'sticky' ? { backgroundColor: activeTheme().sticky[0], strokeColor: luminance(s.style.strokeColor) > 0.5 ? '#1e1e1e' : s.style.strokeColor } : {}) }, s.style);
+        const el = createElement(s.tool, { x: o[0], y: o[1], width: 1, height: 1, ...(s.tool === 'sticky' ? { backgroundColor: activeTheme().sticky[0], ...stickyInk(s.style) } : {}) }, s.style);
         s.addElements([el], false);
         // the new shape itself isn't a target
         action.current = { kind: 'create', id: el.id, origin: o, targets: holder.targets };
@@ -1553,4 +1553,11 @@ function SnapFlash({ ink, shape, color, canvasBg, zoom }: { ink: XElement; shape
       </g>
     </g>
   );
+}
+
+/** A new sticky note's stroke and text colour: notes stay light, so their text stays dark even on dark-canvas themes. */
+function stickyInk(style: StyleDefaults): Partial<XElement> {
+  const ink = styleInk(style);
+  const dark = luminance(ink) > 0.5 ? '#1e1e1e' : ink;
+  return style.strokeColor === NO_STROKE ? { strokeColor: NO_STROKE, textColor: dark } : { strokeColor: dark };
 }
