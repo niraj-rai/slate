@@ -143,6 +143,21 @@ export function absolutePoints(el: XElement): Point[] {
   return (el.points ?? [[0, 0]]).map(([px, py]) => [el.x + px, el.y + py]);
 }
 
+/**
+ * The same arrow or line pointing the other way: its points in reverse order (so an elbow or curved
+ * route keeps its shape) and its ends' bindings swapped, so a connector bound A→B becomes B→A. The
+ * arrowheads stay with the start and end, so they move to the other ends of the line: the arrow that
+ * pointed at B now points at A. The label stays put: it sits at the middle of the line, which
+ * reversing doesn't move.
+ */
+export function flipLinear(el: XElement): Partial<XElement> {
+  return {
+    ...normalizeLinear(el, absolutePoints(el).reverse()),
+    startBinding: el.endBinding ?? null,
+    endBinding: el.startBinding ?? null,
+  };
+}
+
 /** Sizes a text box to its text, grows a table shape's rows to fit theirs and a note to fit what it holds. Other elements come back as they are. */
 export function fitTextElement(el: XElement): XElement {
   if (el.type === 'table') return fitTableShape(el);

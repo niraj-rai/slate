@@ -62,6 +62,7 @@ const SHORTCUT_GROUPS: { name: TKey; items: Shortcut[] }[] = [
       ['help.scBackward', '⌘[ · ⌘⇧['],
       ['help.scNudge', '← ↑ → ↓'],
       ['help.scAddConnected', '⌥← · ⌥↑ · ⌥→ · ⌥↓'],
+      ['action.flipDirection', '⇧F'],
       ['action.layout.auto', '⌥⇧L'],
       ['action.layout.vertical', '⌥⇧V'],
       ['action.layout.horizontal', '⌥⇧H'],

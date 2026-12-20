@@ -4,7 +4,7 @@ import type { PartSetId } from '../parts/sets';
 import type { BoardMeta, BoardsView, CanvasStyle, LibraryItem, PresentationSettings, Profile, StyleDefaults, Theme, ThemeMode, ToolType, Viewport, XElement } from '../types';
 import { DEFAULT_CANVAS } from '../themes/themes';
 import { DEFAULT_STYLE, MAX_ZOOM, MIN_ZOOM } from '../lib/constants';
-import { NO_STROKE, canHaveNoStroke, duplicateElements, fitTextElement, isLinear, mutate, newId } from '../lib/element';
+import { NO_STROKE, canHaveNoStroke, duplicateElements, fitTextElement, flipLinear, isLinear, mutate, newId } from '../lib/element';
 import { getCommonBounds, updateBoundArrows } from '../lib/geometry';
 import { animationsPausedPref } from '../a11y/prefs';
 import { keepDiagramCode } from '../dsl/diagrams';
@@ -143,6 +143,8 @@ interface Actions {
   align(mode: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom'): void;
   distribute(axis: 'h' | 'v'): void;
   toggleLock(): void;
+  /** Points the selected arrows and lines the other way, as one undo step. */
+  flipDirection(): void;
   toast(message: string, kind?: Toast['kind']): void;
   set(partial: Partial<State>): void;
 }
@@ -519,6 +521,16 @@ export const useStore = create<Store>()(withViewOnlyGuard((set, get) => ({
     get().record();
     const lock = !sel.every((e) => e.locked);
     get().updateElements(selectedIds, { locked: lock });
+  },
+
+  flipDirection: () => {
+    const { selectedIds, elements } = get();
+    const sel = new Set(selectedIds);
+    const ids = new Set(elements.filter((e) => sel.has(e.id) && isLinear(e) && !e.locked).map((e) => e.id));
+    if (!ids.size) return;
+    get().record();
+    // the reversed points are the route as drawn: not re-routed, so an elbow keeps its bends
+    set({ elements: elements.map((e) => (ids.has(e.id) ? mutate(e, flipLinear(e)) : e)) });
   },
 
   toast: (message, kind = 'info') => {

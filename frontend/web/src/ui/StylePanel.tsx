@@ -15,6 +15,7 @@ import {
   AlignVerticalDistributeCenter,
   ArrowDown,
   ArrowDownToLine,
+  ArrowLeftRight,
   ArrowUp,
   ArrowUpToLine,
   BookPlus,
@@ -40,6 +41,7 @@ import { useActiveTheme } from '../themes/apply';
 import type { Arrowhead, StyleDefaults, XElement } from '../types';
 import { NO_STROKE, canHaveNoStroke, isLinear, isShape, newId, styleInk } from '../lib/element';
 import { saveLibrary } from '../store/boards';
+import { canFlip } from '../actions/registry';
 import { useT, type TKey } from '../i18n';
 import { textColorOf } from '../lib/textFormat';
 import { setTextColor } from '../lib/textActions';
@@ -207,6 +209,8 @@ export function StylePanel() {
   const has = (...kinds: string[]) => kinds.some((x) => types.has(x as XElement['type']));
   const anyShape = selected.some(isShape) || has('rectangle', 'ellipse', 'diamond', 'cylinder', 'triangle');
   const anyLinear = selected.some(isLinear) || has('arrow', 'line');
+  // flipping is offered only when every selected element is an arrow or line
+  const onlyLinear = selected.length > 0 && selected.every(isLinear);
   const anyText = has('text', 'sticky') || selected.some((e) => !!e.text && e.type !== 'legend') || anyShape || anyLinear;
   const onlyImage = selected.length > 0 && selected.every((e) => e.type === 'image');
   const onlyText = selected.length > 0 && selected.every((e) => e.type === 'text');
@@ -417,6 +421,11 @@ export function StylePanel() {
                       </option>
                     ))}
                   </select>
+                  {onlyLinear && (
+                    <button type="button" className="sp-flip" title={t('style.flipDirection', { shortcut: 'Shift+F' })} aria-label={t('action.flipDirection')} disabled={!canFlip(s)} onClick={() => s.flipDirection()} data-testid="flip-direction">
+                      <ArrowLeftRight size={15} aria-hidden="true" />
+                    </button>
+                  )}
                   <select value={first.endArrowhead ?? 'none'} onChange={(e) => set({ endArrowhead: e.target.value as Arrowhead })} title={t('style.arrowheadEndTitle')} aria-label={t('a11y.endArrowhead')}>
                     {HEADS.map((h) => (
                       <option key={h.v} value={h.v}>
