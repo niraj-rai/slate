@@ -361,6 +361,42 @@ test.describe('header rows and vertical alignment', () => {
   });
 });
 
+test.describe('notes grow to fit what they hold', () => {
+  test('long text and a table that outgrows the note make it taller, not wider', async ({ app }) => {
+    await newNote(app);
+    const before = (await elements(app)).find((e) => e.type === 'sticky')!;
+    await app.keyboard.type(Array.from({ length: 30 }, (_, i) => `word${i}`).join(' '));
+    // it grows while typing, so the editor over it grows with it
+    await expect.poll(async () => (await elements(app)).find((e) => e.type === 'sticky')!.height).toBeGreaterThan(before.height);
+    await app.keyboard.press('Escape');
+    const grown = (await elements(app)).find((e) => e.type === 'sticky')!;
+    expect(grown.width).toBe(before.width);
+
+    // a second note with a table, whose cell gets tall enough to run past the bottom
+    await app.keyboard.press('Escape');
+    await newNote(app);
+    await app.keyboard.type('Plan');
+    await app.getByTestId('edit-bar').locator('[data-edit="table"]').click();
+    await app.getByTestId('table-insert').click();
+    await expect(app.locator('.rich-editor [data-cell="1:0:0"]')).toBeFocused();
+    const id = (await state(app)).editingId!;
+    const height = async () => (await elements(app)).find((e) => e.id === id)!.height;
+    const start = await height();
+    for (const line of ['a', 'b', 'c', 'd', 'e', 'f']) {
+      await app.keyboard.type(line);
+      await app.keyboard.press('Shift+Enter');
+    }
+    await expect.poll(height).toBeGreaterThan(start);
+    await app.keyboard.press('Escape');
+    // the note is drawn tall enough to hold its whole table
+    const note = app.locator(`svg.scene [data-id="${id}"]`);
+    const table = (await note.locator('[data-rich-table]').boundingBox())!;
+    const box = (await app.locator(`svg.scene [data-id="${id}"] > :first-child`).boundingBox())!;
+    expect(table.y + table.height).toBeLessThanOrEqual(box.y + box.height);
+    await shot(app, 'note-grows');
+  });
+});
+
 test.describe('the table shape', () => {
   test('placed from the toolbar, cells edited, header, column resize, undo, copy and paste, and saved', async ({ app }) => {
     await app.locator('.canvas-container').focus();

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Point, XElement } from '../types';
+import type { Point, StyleDefaults, XElement } from '../types';
 import { useStore, screenToWorld, expandGroups } from '../store/store';
 import { interaction as interactionFlag, createBoard } from '../store/boards';
 import { ElementView } from '../render/ElementView';
 import { useCopilotDraft } from '../ai/draft';
 import { ANIMATION_CSS } from '../lib/animation';
 import { liveCamera } from '../lib/presentation';
-import { absolutePoints, createElement, duplicateElements, fitTextElement, isLinear, mutate, normalizeLinear } from '../lib/element';
+import { NO_STROKE, absolutePoints, createElement, duplicateElements, fitTextElement, isLinear, mutate, normalizeLinear, styleInk } from '../lib/element';
 import {
   ANCHORS,
   anchorTarget,
@@ -350,9 +350,15 @@ export function Canvas() {
     return out;
   };
 
-  const replace = (updates: Map<string, Partial<XElement>>, changed?: Set<string>) => {
+  /** fromTop: a note's top edge is being dragged, so a note that grows to fit its text grows upwards, keeping its bottom edge put. */
+  const replace = (updates: Map<string, Partial<XElement>>, changed?: Set<string>, fromTop = false) => {
     const s = useStore.getState();
-    let next = s.elements.map((el) => (updates.has(el.id) ? fitTextElement(mutate(el, updates.get(el.id)!)) : el));
+    let next = s.elements.map((el) => {
+      if (!updates.has(el.id)) return el;
+      const moved = mutate(el, updates.get(el.id)!);
+      const fit = fitTextElement(moved);
+      return fromTop && fit.type === 'sticky' && fit.height > moved.height ? { ...fit, y: moved.y - (fit.height - moved.height) } : fit;
+    });
     next = updateBoundArrows(next, changed ?? new Set(updates.keys()));
     s.setElements(next);
   };
@@ -778,7 +784,7 @@ export function Canvas() {
       case 'frame': {
         const holder: { targets?: GuideTarget[] } = {};
         const o = placeStart(p, e, holder);
-        const el = createElement(s.tool, { x: o[0], y: o[1], width: 1, height: 1, ...(s.tool === 'sticky' ? { backgroundColor: activeTheme().sticky[0], strokeColor: luminance(s.style.strokeColor) > 0.5 ? '#1e1e1e' : s.style.strokeColor } : {}) }, s.style);
+        const el = createElement(s.tool, { x: o[0], y: o[1], width: 1, height: 1, ...(s.tool === 'sticky' ? { backgroundColor: activeTheme().sticky[0], ...stickyInk(s.style) } : {}) }, s.style);
         s.addElements([el], false);
         // the new shape itself isn't a target
         action.current = { kind: 'create', id: el.id, origin: o, targets: holder.targets };
@@ -998,7 +1004,7 @@ export function Canvas() {
           q = [p[0] + dx, p[1] + dy];
         }
         const updates = computeResize(a, q, e.shiftKey);
-        replace(updates);
+        replace(updates, undefined, a.handle.includes('n'));
         showGuides(g ? guidesFor(resizedBounds(originals, updates), g.targets, g.eps, { sizes: true }) : []);
         return;
       }
@@ -1553,4 +1559,11 @@ function SnapFlash({ ink, shape, color, canvasBg, zoom }: { ink: XElement; shape
       </g>
     </g>
   );
+}
+
+/** A new sticky note's stroke and text colour: notes stay light, so their text stays dark even on dark-canvas themes. */
+function stickyInk(style: StyleDefaults): Partial<XElement> {
+  const ink = styleInk(style);
+  const dark = luminance(ink) > 0.5 ? '#1e1e1e' : ink;
+  return style.strokeColor === NO_STROKE ? { strokeColor: NO_STROKE, textColor: dark } : { strokeColor: dark };
 }

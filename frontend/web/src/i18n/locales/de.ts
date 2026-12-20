@@ -366,6 +366,8 @@ export default {
   'style.fillCrossHatch': 'Kreuzschraffur',
   'style.fillSolid': 'Voll',
   'style.fillNone': 'Keine',
+  'style.strokeNone': 'Keine Kontur',
+  'style.noStrokeHint': 'Keine Kontur: Wähle eine Konturfarbe, um dies zu ändern',
   'style.penSmooth': 'Glatt',
   'style.penSmoothHint': 'Gleichmäßige, glatte Markerlinie',
   'style.penInk': 'Tinte',
