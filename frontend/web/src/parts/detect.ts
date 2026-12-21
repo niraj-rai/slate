@@ -1,6 +1,7 @@
 import type { XElement } from '../types';
 import { findPart, type PartSetId } from './sets';
 import { diagramCode, diagramIds, diagramOf, likeness } from '../dsl/diagrams';
+import { isC4 } from '../dsl/mermaid-detect';
 import { TEMPLATES } from '../templates/templates';
 import { GUIDE } from '../help/guide';
 
@@ -159,6 +160,7 @@ export const TEMPLATE_SETS: Record<string, PartSetId> = {
   roadmap: 'planning',
   timeline: 'planning',
   journey: 'planning',
+  'journey-scores': 'planning',
   swot: 'planning',
   eisenhower: 'planning',
   lean: 'planning',
@@ -248,7 +250,9 @@ export function kindOfCode(code: string): PartSetId | undefined {
   if (word.startsWith('statediagram')) return 'state';
   if (word === 'mindmap') return 'mindmap';
   if (word === 'kanban') return 'kanban';
-  if (word.startsWith('architecture') || word.startsWith('c4')) return 'architecture';
+  // C4: Mermaid's C4 diagrams, or C4-PlantUML
+  if (isC4(code)) return 'c4';
+  if (word.startsWith('architecture')) return 'architecture';
   if (['gantt', 'timeline', 'journey', 'quadrantchart'].includes(word)) return 'planning';
   // our language
   if (word === 'sequence' || word === 'sequence-diagram') return 'sequence';

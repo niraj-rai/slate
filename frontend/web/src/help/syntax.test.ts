@@ -23,7 +23,7 @@ describe('Help’s diagram code sections', () => {
 
   it('cover every kind the diagram language and Mermaid draw as shapes', () => {
     const ids = SYNTAX.map((s) => s.id);
-    for (const id of ['flowchart', 'sequence', 'erd', 'swimlane', 'architecture', 'class', 'state', 'mindmap', 'timeline', 'kanban', 'mermaid', 'animation', 'colors', 'icons']) expect(ids).toContain(id);
+    for (const id of ['flowchart', 'sequence', 'erd', 'swimlane', 'architecture', 'class', 'state', 'mindmap', 'timeline', 'kanban', 'gantt', 'journey', 'quadrant', 'requirement', 'block', 'archbeta', 'mermaid', 'animation', 'colors', 'icons']) expect(ids).toContain(id);
   });
 
   it('have English text for the name, description and every row', () => {

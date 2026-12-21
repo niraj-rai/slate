@@ -226,7 +226,7 @@ test.describe('software architecture and data templates', () => {
     ['Zero-trust architecture', 'Policy decision point'],
     ['Threat model (STRIDE)', 'STRIDE'],
     ['Data pipeline (lakehouse)', 'Lakehouse'],
-    ['Data flow diagram', 'Take payment'],
+    ['Data flow diagram', 'D1 Orders'],
     ['Star schema', 'fact_sales'],
     ['ER diagram (Chen notation)', 'Enrols in'],
   ];
@@ -247,7 +247,7 @@ test.describe('business, planning and process templates', () => {
   const ITEMS: [string, string][] = [
     ['Gantt chart', 'Wireframes'],
     ['PERT chart', 'Critical path'],
-    ['OKR tree', 'Key results'],
+    ['OKR tree', 'Objective'],
     ['Impact / effort matrix', 'Quick wins'],
     ['BCG growth-share matrix', 'Cash cows'],
     ['PESTLE analysis', 'Environmental'],

@@ -1,3 +1,5 @@
+import { C4_SAMPLES } from './c4-samples';
+
 export const SAMPLE_CODE = {
   architecture: `// Architecture diagram — edit me and press Apply (or enable Auto)
 title Online Store
@@ -225,6 +227,7 @@ Cloud Run --> Pub/Sub: events
 Pub/Sub > Dataflow > BigQuery
 Dataflow > Cloud Storage: archive
 `,
+  ...C4_SAMPLES,
   mermaidFlow: `flowchart LR
   %% Mermaid flowchart — converted into editable shapes
   user([User]) --> web[Web app]
@@ -274,6 +277,39 @@ Dataflow > Cloud Storage: archive
   Review --> Published : approve
   Published --> Archived : archive
   Archived --> [*]
+`,
+  mermaidGantt: `gantt
+  title Website relaunch
+  dateFormat YYYY-MM-DD
+  section Design
+    Research       :done, research, 2027-03-01, 1w
+    Wireframes     :active, wires, after research, 1w
+  section Build
+    Back end       :crit, back, after wires, 3w
+    Front end      :front, after wires, 2w
+  section Launch
+    Testing        :test, after back front, 1w
+    Go live        :milestone, after test, 0d
+`,
+  mermaidJourney: `journey
+  title Buying a coffee
+  section Order
+    Find a café: 3: Me
+    Queue: 2: Me
+    Order: 4: Me, Barista
+  section Enjoy
+    Find a seat: 3: Me
+    Drink: 5: Me
+`,
+  mermaidArchitecture: `architecture-beta
+  group api(cloud)[Shop API]
+  service web(internet)[Web] in api
+  service app(server)[App] in api
+  service db(database)[Orders] in api
+  service files(disk)[Files]
+  web:R --> L:app
+  app:R --> L:db
+  app:B --> T:files
 `,
 };
 

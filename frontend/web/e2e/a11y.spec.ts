@@ -72,6 +72,21 @@ const SCREENS: [string, (p: Page) => Promise<void>][] = [
     await p.keyboard.press('ControlOrMeta+k');
     await expect(p.locator('.side-panel, .code-panel').first()).toBeVisible();
   }],
+  ['code panel: convert to code', async (p) => {
+    // two shapes and an arrow drawn by hand, and a text box the code leaves out
+    await p.evaluate(async (paths) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const [{ useStore }, { createElement }] = (await Promise.all(paths.map((path) => import(/* @vite-ignore */ path)))) as any[];
+      const a = createElement('rectangle', { x: 100, y: 100, width: 120, height: 60, text: 'Web' });
+      const b = createElement('rectangle', { x: 400, y: 100, width: 120, height: 60, text: 'API' });
+      const arrow = createElement('arrow', { x: 220, y: 130, points: [[0, 0], [180, 0]], startBinding: { elementId: a.id }, endBinding: { elementId: b.id } });
+      const note = createElement('text', { x: 100, y: 300, width: 80, height: 20, text: 'draft' });
+      useStore.getState().set({ elements: [a, b, arrow, note] });
+    }, ['/src/store/store.ts', '/src/lib/element.ts']);
+    await p.keyboard.press('ControlOrMeta+k');
+    await p.getByTestId('convert-to-code').click();
+    await expect(p.getByTestId('convert-banner')).toBeVisible();
+  }],
   ['Copilot', async (p) => {
     // ⌘J opened the AI assistant, which Copilot replaced (phase 3 slice 7)
     await p.keyboard.press('ControlOrMeta+j');

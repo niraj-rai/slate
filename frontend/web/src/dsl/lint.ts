@@ -61,7 +61,7 @@ export const COLORS = Object.keys(NAMED_COLORS);
 export const DIRECTIONS = ['right', 'down', 'left', 'up'];
 const DIRECTION_VALUES = [...DIRECTIONS, 'lr', 'rl', 'tb', 'td', 'bt'];
 const SETTINGS: Record<string, string[]> = { style: ['sketch', 'clean'], look: ['sketch', 'clean'], edges: ['straight', 'elbow', 'curved'], routing: ['straight', 'elbow', 'curved'], animate: ['auto', 'off'] };
-const KEYWORDS = ['title', 'direction', 'group', 'participant', 'style', 'edges', 'animate', 'lane', 'pool', 'phases', 'phase', 'legend'];
+const KEYWORDS = ['title', 'subtitle', 'direction', 'group', 'participant', 'style', 'edges', 'animate', 'lane', 'pool', 'phases', 'phase', 'legend'];
 /** Properties of a `legend` line, and of each item in its block. */
 export const LEGEND_PROPERTIES = ['title', 'layout', 'detail', 'box', 'position'];
 export const LEGEND_ITEM_PROPERTIES = ['shape', 'color', 'line', 'arrow', 'icon'];
@@ -240,7 +240,7 @@ export function lintCode(code: string, opts: LintOptions = {}): Problem[] {
       }
       return;
     }
-    if (/^title\b/i.test(line)) return;
+    if (/^(?:sub)?title\b/i.test(line)) return;
     if (line === '}') {
       inTable = Math.max(0, inTable - 1);
       return;

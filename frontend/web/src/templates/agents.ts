@@ -1,6 +1,6 @@
 import type { StyleDefaults, XElement } from '../types';
 import { STICKY, TINT, mk, type Kit } from './kit';
-import { INK, MUTED, block, dashed, flow, neuron, title } from './ml';
+import { INK, MUTED, block, flow, neuron, title } from './ml';
 
 /*
  * Agentic AI patterns (agent loop, planner and executor, memory, routing, human approval, self-critique,
@@ -12,9 +12,6 @@ type Tint = readonly [string, string];
 
 const decision = (h: Kit, x: number, y: number, w: number, ht: number, text: string, color: Tint = TINT.yellow) =>
   h.shape('diamond', x, y, w, ht, text, { bg: color[1], stroke: color[0], fontSize: 14 });
-/** A box with an icon beside its text. */
-const iconBlock = (h: Kit, x: number, y: number, w: number, ht: number, text: string, color: Tint, icon: string, fontSize = 15) =>
-  h.shape('rectangle', x, y, w, ht, text, { bg: color[1], stroke: color[0], fontSize, roundness: true, icon });
 /** A labelled path through fixed points: for loops that go around other boxes. */
 const path = (h: Kit, pts: [number, number][], text: string, stroke = INK, style: XElement['strokeStyle'] = 'solid') => ({
   ...h.line(pts, stroke, 'arrow', 2, style),
@@ -29,145 +26,182 @@ const container = (h: Kit, x: number, y: number, w: number, ht: number, name: st
 
 /* ---------- agent loop ---------- */
 
-export function agentLoop(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'AI agent loop: think, act, observe', 'The model decides the next step, calls a tool, reads the result, and repeats until the goal is met.')];
-  const goal = iconBlock(h, 0, 140, 150, 70, 'Goal\nfrom the user', TINT.gray, 'lucide:target');
-  const think = block(h, 240, 120, 210, 110, 'Think\nthe model reasons and\npicks the next step', TINT.purple);
-  const done = decision(h, 540, 125, 150, 100, 'Done?');
-  const answer = block(h, 780, 140, 160, 70, 'Answer', TINT.green, 18);
-  const act = block(h, 520, 330, 190, 90, 'Act\ncall a tool', TINT.orange);
-  const observe = block(h, 240, 330, 210, 90, 'Observe\nread the tool result', TINT.teal);
-  const tools = iconBlock(h, 780, 330, 190, 90, 'Tools\nsearch · code · APIs', TINT.gray, 'lucide:wrench');
-  const memory = block(h, 0, 330, 150, 90, 'Memory\nnotes and history', TINT.yellow);
-  out.push(goal, think, done, answer, act, observe, tools, memory);
-  out.push(flow(h, goal, think), flow(h, think, done), flow(h, done, answer, 'yes'), flow(h, done, act, 'no'));
-  out.push(flow(h, act, tools, 'tool call'), flow(h, act, observe, 'result'), flow(h, observe, think, 'loop'));
-  out.push(dashed(h.link(memory, think, 'arrow', MUTED, 'recall')), dashed(h.link(observe, memory, 'arrow', MUTED)));
-  out.push(h.sticky(1020, 120, 'Also called ReAct. Set a step limit so a confused agent stops instead of looping forever.', STICKY.yellow, 240, 140));
-  return out;
-}
+export const AGENT_LOOP = `// AI agent loop (ReAct): think, act, observe
+title AI agent loop: think, act, observe
+subtitle The model decides the next step, calls a tool, reads the result, and repeats until the goal is met.
+direction right
+
+Goal [icon: target, label: "Goal\\nfrom the user"]
+Think [color: purple, label: "Think\\nthe model reasons and\\npicks the next step"]
+Done? [shape: diamond, color: yellow]
+Answer [color: green]
+Act [color: orange, label: "Act\\ncall a tool"]
+Observe [color: teal, label: "Observe\\nread the tool result"]
+Tools [icon: wrench, color: gray, label: "Tools\\nsearch · code · APIs"]
+Memory [color: yellow, label: "Memory\\nnotes and history"]
+Note [shape: sticky, label: "Also called ReAct. Set a step limit so a confused agent stops instead of looping forever."]
+
+Goal > Think > Done?
+Done? > Answer: yes
+Done? > Act: no
+Act > Tools: tool call
+Observe < Act: result
+Think < Observe: loop
+Memory --> Think: recall
+Memory <-- Observe
+`;
 
 /* ---------- planner and executor ---------- */
 
-export function plannerExecutor(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'Planner and executor agents', 'One model writes a plan; another carries it out step by step; the plan is revised when results surprise.')];
-  const goal = block(h, 0, 60, 150, 70, 'Goal', TINT.gray, 18);
-  const planner = block(h, 210, 50, 180, 90, 'Planner\nbreaks the goal\ninto steps', TINT.purple);
-  const plan = h.shape('rectangle', 450, 10, 230, 170, 'Plan\n✓ 1. Find sources\n✓ 2. Summarise each\n→ 3. Compare findings\n○ 4. Write the report', {
-    bg: STICKY.yellow,
-    stroke: TINT.yellow[0],
-    fontSize: 15,
-    textAlign: 'left',
-    roundness: false,
-  });
-  const executor = block(h, 740, 50, 180, 90, 'Executor\ndoes one step\nat a time', TINT.blue);
-  const tools = block(h, 740, 230, 180, 70, 'Tools', TINT.gray);
-  const check = decision(h, 980, 40, 160, 110, 'Goal met?');
-  const answer = block(h, 1200, 60, 150, 70, 'Result', TINT.green, 18);
-  out.push(goal, planner, plan, executor, tools, check, answer);
-  out.push(flow(h, goal, planner), flow(h, planner, plan, 'writes'), flow(h, plan, executor, 'next step'), h.link(executor, tools, 'arrow', '#495057', 'calls'));
-  out.push(flow(h, executor, check, 'step results'), flow(h, check, answer, 'yes'));
-  out.push(path(h, [[1060, 150], [1060, 360], [300, 360], [300, 140]], 'no: replan with what was learned', TINT.orange[0], 'dashed'));
-  out.push(h.sticky(1200, 200, 'Planning once keeps each step cheap; replanning keeps the agent honest when a step fails.', STICKY.yellow, 220, 140));
-  return out;
-}
+export const PLANNER_EXECUTOR = `// Planner and executor agents
+title Planner and executor agents
+subtitle One model writes a plan; another carries it out step by step; the plan is revised when results surprise.
+direction right
+
+Goal
+Planner [color: purple, icon: planner, label: "Planner\\nbreaks the goal into steps"]
+Plan [shape: sticky, label: "Plan\\n✓ 1. Find sources\\n✓ 2. Summarise each\\n→ 3. Compare findings\\n○ 4. Write the report"]
+Executor [color: blue, label: "Executor\\ndoes one step at a time"]
+Tools [icon: wrench, color: gray]
+Goal met? [shape: diamond, color: yellow]
+Result [color: green]
+Note [shape: sticky, label: "Planning once keeps each step cheap; replanning keeps the agent honest when a step fails."]
+
+Goal > Planner
+Planner > Plan: writes
+Plan > Executor: next step
+Executor > Tools: calls
+Executor > Goal met?: step results
+Goal met? > Result: yes
+Planner <-- Goal met?: no: replan with what was learned [color: orange]
+`;
 
 /* ---------- agent memory ---------- */
 
-export function agentMemory(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'Agent memory', 'Short-term memory lives in the prompt. Long-term memory is stored outside the model and brought back when it is relevant.')];
-  const agent = block(h, 380, 190, 220, 110, 'Agent\nmodel + loop', TINT.blue, 18);
-  const working = block(h, 380, 0, 220, 100, 'Working memory\nthe context window: task,\nrecent turns, scratchpad', TINT.yellow, 14);
-  const episodic = block(h, 0, 190, 260, 110, 'Episodic memory\npast conversations\nand what happened', TINT.orange, 14);
-  const semantic = block(h, 720, 190, 260, 110, 'Semantic memory\nfacts, documents,\nuser preferences', TINT.green, 14);
-  const procedural = block(h, 380, 400, 220, 100, 'Procedural memory\nskills, instructions, tools', TINT.purple, 14);
-  const store = h.shape('cylinder', 790, 380, 120, 110, 'Vector\nstore', { bg: TINT.green[1], stroke: TINT.green[0], fontSize: 14 });
-  const log = h.shape('cylinder', 70, 380, 120, 110, 'Event\nlog', { bg: TINT.orange[1], stroke: TINT.orange[0], fontSize: 14 });
-  out.push(agent, working, episodic, semantic, procedural, store, log);
-  out.push(h.link(agent, working, 'arrow', '#495057', 'read / write'), h.link(agent, episodic, 'arrow', '#495057', 'recall'), h.link(agent, semantic, 'arrow', '#495057', 'retrieve'), h.link(agent, procedural, 'arrow', '#495057', 'use'));
-  out.push(dashed(h.link(semantic, store, 'none', MUTED)), dashed(h.link(episodic, log, 'none', MUTED)));
-  out.push(h.textAt(490, 130, 'short-term', 13, MUTED), h.textAt(130, 160, 'long-term', 13, MUTED), h.textAt(850, 160, 'long-term', 13, MUTED));
-  out.push(h.sticky(1040, 180, 'After each session, summarise what mattered and write it to long-term memory. Retrieve only what fits the current task.', STICKY.yellow, 250, 160));
-  return out;
+export const AGENT_MEMORY = `// Agent memory: short-term and long-term
+title Agent memory
+subtitle Short-term memory lives in the prompt. Long-term memory is stored outside the model and brought back when it is relevant.
+direction down
+
+Agent [color: blue, icon: bot, label: "Agent\\nmodel + loop"]
+group Short-term [color: yellow] {
+  Working memory [color: yellow, label: "Working memory\\nthe context window: task,\\nrecent turns, scratchpad"]
 }
+group Long-term [color: gray] {
+  Episodic memory [color: orange, label: "Episodic memory\\npast conversations\\nand what happened"]
+  Semantic memory [color: green, label: "Semantic memory\\nfacts, documents,\\nuser preferences"]
+  Procedural memory [color: purple, label: "Procedural memory\\nskills, instructions, tools"]
+  Event log [shape: cylinder, color: orange]
+  Vector store [shape: cylinder, color: green]
+}
+Note [shape: sticky, label: "After each session, summarise what mattered and write it to long-term memory. Retrieve only what fits the current task."]
+
+Agent <> Working memory: read / write
+Agent > Episodic memory: recall
+Agent > Semantic memory: retrieve
+Agent > Procedural memory: use
+Episodic memory -- Event log
+Semantic memory -- Vector store
+`;
 
 /* ---------- router and handoff ---------- */
 
-export function routerHandoff(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'Router and handoff between agents', 'A triage agent sends each request to the right specialist; specialists can hand the conversation on.')];
-  const user = block(h, 0, 170, 140, 70, 'Customer\nrequest', TINT.gray);
-  const router = decision(h, 210, 145, 190, 120, 'Router\n(triage agent)', TINT.yellow);
-  const billing = block(h, 520, 0, 210, 80, 'Billing agent\ninvoices, refunds', TINT.blue, 14);
-  const support = block(h, 520, 165, 210, 80, 'Support agent\nbugs, how-to', TINT.teal, 14);
-  const sales = block(h, 520, 330, 210, 80, 'Sales agent\nplans, pricing', TINT.purple, 14);
-  const human = iconBlock(h, 880, 165, 170, 80, 'Human agent', TINT.orange, 'lucide:user', 16);
-  out.push(user, router, billing, support, sales, human);
-  out.push(flow(h, user, router), flow(h, router, billing, 'billing'), flow(h, router, support, 'problem'), flow(h, router, sales, 'buying'));
-  out.push(path(h, [[730, 185], [790, 185], [790, 40], [730, 40]], 'handoff + context', TINT.blue[0], 'dashed'));
-  out.push(dashed(h.link(support, human, 'arrow', TINT.orange[0], 'escalate')), dashed(h.link(sales, human, 'arrow', TINT.orange[0])));
-  out.push(h.sticky(880, 320, 'Pass the conversation so far with every handoff, so the customer never repeats themselves.', STICKY.yellow, 240, 130));
-  return out;
-}
+export const ROUTER_HANDOFF = `// Router and handoff between agents
+title Router and handoff between agents
+subtitle A triage agent sends each request to the right specialist; specialists can hand the conversation on.
+direction right
+
+Customer request [icon: user, color: gray]
+Router [shape: diamond, color: yellow, label: "Router\\n(triage agent)"]
+Billing agent [color: blue, label: "Billing agent\\ninvoices, refunds"]
+Support agent [color: teal, label: "Support agent\\nbugs, how-to"]
+Sales agent [color: purple, label: "Sales agent\\nplans, pricing"]
+Human agent [icon: user, color: orange]
+Note [shape: sticky, label: "Pass the conversation so far with every handoff, so the customer never repeats themselves."]
+
+Customer request > Router
+Router > Billing agent: billing
+Router > Support agent: problem
+Router > Sales agent: buying
+Support agent --> Billing agent: handoff + context [color: blue]
+Support agent --> Human agent: escalate [color: orange]
+Sales agent --> Human agent: [color: orange]
+`;
 
 /* ---------- human in the loop ---------- */
 
-export function humanInTheLoop(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'Human-in-the-loop approval', 'The agent proposes; a person approves anything risky before it happens.')];
-  const agent = block(h, 0, 80, 160, 80, 'Agent', TINT.blue, 18);
-  const proposal = block(h, 220, 80, 190, 80, 'Proposed action\ne.g. refund $120', TINT.gray, 14);
-  const risky = decision(h, 470, 60, 170, 120, 'Risky or\nirreversible?');
-  const review = iconBlock(h, 470, 290, 170, 90, 'Human review\napprove · edit · reject', TINT.orange, 'lucide:user-check', 14);
-  const approved = decision(h, 730, 275, 160, 120, 'Approved?');
-  const execute = block(h, 980, 80, 170, 80, 'Execute', TINT.green, 18);
-  const audit = h.shape('cylinder', 1000, 290, 130, 100, 'Audit log', { bg: TINT.gray[1], stroke: TINT.gray[0], fontSize: 14 });
-  out.push(agent, proposal, risky, review, approved, execute, audit);
-  out.push(flow(h, agent, proposal), flow(h, proposal, risky), flow(h, risky, execute, 'no'), flow(h, risky, review, 'yes'), flow(h, review, approved));
-  out.push(flow(h, approved, execute, 'yes'), dashed(h.link(execute, audit, 'arrow', MUTED, 'record')));
-  out.push(path(h, [[810, 395], [810, 460], [80, 460], [80, 160]], 'no: feedback to the agent', TINT.red[0], 'dashed'));
-  return out;
-}
+export const HUMAN_IN_THE_LOOP = `// Human-in-the-loop approval
+title Human-in-the-loop approval
+subtitle The agent proposes; a person approves anything risky before it happens.
+direction right
+
+Agent [color: blue, icon: bot]
+Proposed action [color: gray, label: "Proposed action\\ne.g. refund $120"]
+Risky? [shape: diamond, color: yellow, label: "Risky or\\nirreversible?"]
+Human review [color: orange, icon: user-check, label: "Human review\\napprove · edit · reject"]
+Approved? [shape: diamond, color: yellow]
+Execute [color: green]
+Audit log [shape: cylinder, color: gray]
+
+Agent > Proposed action > Risky?
+Risky? > Execute: no
+Risky? > Human review: yes
+Human review > Approved?
+Approved? > Execute: yes
+Agent <-- Approved?: no: feedback to the agent [color: red]
+Execute --> Audit log: record
+`;
 
 /* ---------- evaluator and optimiser (self-critique) ---------- */
 
-export function evalLoop(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'Self-critique loop (evaluator and optimiser)', 'One model drafts, another checks the draft against a rubric, and the draft is revised until it passes.')];
-  const task = block(h, 0, 100, 140, 70, 'Task', TINT.gray, 18);
-  const gen = block(h, 200, 90, 180, 90, 'Generator\nwrites a draft', TINT.purple);
-  const draft = h.shape('rectangle', 440, 100, 140, 70, 'Draft', { bg: '#ffffff', stroke: TINT.gray[0], fontSize: 16 });
-  const evaluator = block(h, 640, 85, 200, 100, 'Evaluator\nrubric, tests or a\njudge model', TINT.orange, 14);
-  const passes = decision(h, 900, 75, 150, 120, 'Passes?');
-  const output = block(h, 1110, 100, 150, 70, 'Output', TINT.green, 18);
-  out.push(task, gen, draft, evaluator, passes, output, ...h.icon(452, 117, 22, 'lucide:file-text', TINT.gray[0]));
-  out.push(flow(h, task, gen), flow(h, gen, draft), flow(h, draft, evaluator), flow(h, evaluator, passes, 'score'), flow(h, passes, output, 'yes'));
-  out.push(path(h, [[975, 195], [975, 300], [290, 300], [290, 180]], 'no: feedback on what to fix (at most 3 rounds)', TINT.red[0], 'dashed'));
-  out.push(h.sticky(640, 340, 'Rubric\n• answers the question\n• cites its sources\n• no made-up facts', STICKY.yellow, 220, 150));
-  return out;
-}
+export const EVAL_LOOP = `// Self-critique loop (evaluator and optimiser)
+title Self-critique loop (evaluator and optimiser)
+subtitle One model drafts, another checks the draft against a rubric, and the draft is revised until it passes.
+direction right
+
+Task [color: gray]
+Generator [color: purple, label: "Generator\\nwrites a draft"]
+Draft [icon: file-text]
+Evaluator [color: orange, icon: evaluator, label: "Evaluator\\nrubric, tests or a\\njudge model"]
+Passes? [shape: diamond, color: yellow]
+Output [color: green]
+Rubric [shape: sticky, label: "Rubric\\n• answers the question\\n• cites its sources\\n• no made-up facts"]
+
+Task > Generator > Draft > Evaluator
+Evaluator > Passes?: score
+Passes? > Output: yes
+Generator <-- Passes?: no: feedback on what to fix (at most 3 rounds) [color: red]
+`;
 
 /* ---------- guardrails ---------- */
 
-export function guardrails(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'Guardrails around a model', 'Checks run before the prompt reaches the model and before the answer reaches the user.')];
-  const user = block(h, 0, 150, 130, 70, 'User', TINT.gray, 18);
-  const inBox = container(h, 180, 20, 250, 330, 'Input guardrails', TINT.red);
-  const inChecks = ['Personal data filter', 'Prompt injection check', 'Topic policy'].map((t, i) => block(h, 200, 70 + i * 90, 210, 64, t, TINT.red, 14));
-  const model = block(h, 490, 145, 170, 80, 'Model', TINT.purple, 18);
-  const outBox = container(h, 720, 20, 250, 330, 'Output guardrails', TINT.red);
-  const outChecks = ['Harmful content filter', 'Grounding check', 'Format / schema check'].map((t, i) => block(h, 740, 70 + i * 90, 210, 64, t, TINT.red, 14));
-  const response = iconBlock(h, 1030, 150, 150, 70, 'Response', TINT.green, 'lucide:shield-check', 18);
-  const refusal = block(h, 490, 420, 170, 70, 'Safe refusal\nor retry', TINT.gray, 14);
-  out.push(...inBox, ...inChecks, model, ...outBox, ...outChecks, user, response, refusal);
-  out.push(flow(h, user, inBox[0]), flow(h, inBox[0], model, 'pass'), flow(h, model, outBox[0]), flow(h, outBox[0], response, 'pass'));
-  out.push(dashed(h.link(inBox[0], refusal, 'arrow', TINT.red[0], 'blocked')), dashed(h.link(outBox[0], refusal, 'arrow', TINT.red[0], 'blocked')));
-  return out;
+export const GUARDRAILS = `// Guardrails around a model
+title Guardrails around a model
+subtitle Checks run before the prompt reaches the model and before the answer reaches the user.
+direction right
+
+User [icon: user, color: gray]
+group Input guardrails [color: red] {
+  Personal data filter [color: red]
+  Prompt injection check [color: red]
+  Topic policy [color: red]
 }
+Model [color: purple, icon: llm]
+group Output guardrails [color: red] {
+  Harmful content filter [color: red]
+  Grounding check [color: red]
+  Format / schema check [color: red]
+}
+Response [color: green, icon: shield-check]
+Safe refusal [color: gray, label: "Safe refusal\\nor retry"]
+
+User > Personal data filter, Prompt injection check, Topic policy
+Personal data filter, Prompt injection check, Topic policy > Model
+Model > Harmful content filter, Grounding check, Format / schema check
+Harmful content filter, Grounding check, Format / schema check > Response
+Topic policy --> Safe refusal: blocked [color: red]
+Safe refusal <-- Format / schema check: blocked [color: red]
+`;
 
 /* ---------- genetic algorithm ---------- */
 
@@ -253,24 +287,27 @@ export function neuroevolution(style: StyleDefaults): XElement[] {
 
 /* ---------- neuro-symbolic ---------- */
 
-export function neuroSymbolic(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'Neuro-symbolic AI', 'A neural network turns raw input into symbols; a symbolic reasoner applies rules to them and can explain its answer.')];
-  const input = block(h, 0, 140, 150, 80, 'Raw input\nimage, text', TINT.gray, 14);
-  const neural = container(h, 210, 90, 240, 180, 'Neural perception', TINT.blue);
-  const layers = [[[250, 165], [250, 225]], [[330, 145], [330, 195], [330, 245]], [[410, 195]]].map((l) => l.map(([cx, cy]) => neuron(h, cx, cy, TINT.blue, '', 13)));
-  for (let i = 1; i < layers.length; i++)
-    for (const a of layers[i - 1]) for (const b of layers[i]) out.push(h.line([[a.x + a.width, a.y + a.height / 2], [b.x, b.y + b.height / 2]], '#adb5bd', 'none', 1.5));
-  out.push(...layers.flat());
-  const symbols = h.shape('rectangle', 510, 130, 200, 100, 'Symbols\ncat(a)\non(a, mat)', { bg: STICKY.yellow, stroke: TINT.yellow[0], fontSize: 15, fontFamily: 'mono' });
-  const reasoner = container(h, 770, 90, 260, 180, 'Symbolic reasoner', TINT.purple);
-  const rules = h.text(790, 140, 'rules · logic · search\n\nIF on(x, mat) AND cat(x)\nTHEN resting(x)', 14, TINT.purple[0]);
-  const kb = h.shape('cylinder', 830, 340, 140, 110, 'Knowledge\nbase', { bg: TINT.green[1], stroke: TINT.green[0], fontSize: 14 });
-  const answer = block(h, 1090, 135, 180, 90, 'Answer\n+ explanation', TINT.green, 16);
-  out.unshift(...neural, ...reasoner);
-  out.push(input, symbols, rules, kb, answer);
-  out.push(flow(h, input, neural[0]), flow(h, neural[0], symbols, 'perceive'), flow(h, symbols, reasoner[0]), flow(h, reasoner[0], answer, 'infer'), h.link(kb, reasoner[0], 'arrow', '#495057', 'facts'));
-  out.push(path(h, [[900, 90], [900, 30], [330, 30], [330, 90]], 'rules constrain what the network learns', TINT.purple[0], 'dashed'));
-  out.push(h.sticky(1090, 300, 'Neural: learns patterns from data. Symbolic: exact, checkable reasoning. Together: learns and explains.', STICKY.yellow, 240, 150));
-  return out;
+export const NEURO_SYMBOLIC = `// Neuro-symbolic AI
+title Neuro-symbolic AI
+subtitle A neural network turns raw input into symbols; a symbolic reasoner applies rules to them and can explain its answer.
+direction right
+
+Raw input [color: gray, label: "Raw input\\nimage, text"]
+group Neural perception [color: blue] {
+  Neural network [color: blue, icon: brain-circuit]
 }
+Symbols [shape: sticky, label: "Symbols\\ncat(a)\\non(a, mat)"]
+group Symbolic reasoner [color: purple] {
+  Rules [color: purple, label: "rules · logic · search\\nIF on(x, mat) AND cat(x)\\nTHEN resting(x)"]
+}
+Knowledge base [shape: cylinder, color: green]
+Answer [color: green, label: "Answer\\n+ explanation"]
+Note [shape: sticky, label: "Neural: learns patterns from data. Symbolic: exact, checkable reasoning. Together: learns and explains."]
+
+Raw input > Neural network
+Neural network > Symbols: perceive
+Symbols > Rules
+Rules > Answer: infer
+Knowledge base > Rules: facts
+Neural network <-- Rules: rules constrain what the network learns [color: purple]
+`;

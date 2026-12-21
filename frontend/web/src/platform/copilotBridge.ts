@@ -125,7 +125,7 @@ export const MOST_DESCRIBED = 24_000;
  * in square brackets, so an answer can cite the elements it is about, and with the selection marked.
  * The server's BoardDescription writes cloud boards the same way.
  */
-export function describeForCopilot(elements: XElement[], code: string, selection: string[] = []): string {
+export function describeForCopilot(elements: XElement[], code: string, selection: string[] = [], drawnCode?: string | null): string {
   const byId = new Map(elements.map((e) => [e.id, e]));
   const selected = new Set(selection);
   const label = (e: XElement | undefined) => (e ? (e.text || e.name || e.icon?.id || e.type).replace(/\s+/g, ' ').trim().slice(0, 80) : '?');
@@ -150,6 +150,8 @@ export function describeForCopilot(elements: XElement[], code: string, selection
   }
 
   let out = lines.length ? lines.join('\n') : '(the board is empty)';
+  // shapes drawn by hand, read as code (dsl/toCode.ts), so Copilot can read and rewrite them as a diagram
+  if (drawnCode) out += `\n\nThe shapes drawn by hand (not from code), read as diagram code:\n\`\`\`xdraw\n${drawnCode.trim()}\n\`\`\``;
   // each diagram's own code, so an edit can rewrite one of them (ai/place.ts picks which)
   const diagrams = diagramIds(elements)
     .map((id) => ({ code: (diagramCode(elements, id, code) ?? '').trim(), selected: selectedDiagram(elements, selection) === id }))

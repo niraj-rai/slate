@@ -151,6 +151,9 @@ const MERMAID_KEYWORDS =
   /^(subgraph|end|direction|participant|actor|loop|alt|else|opt|par|and|critical|option|break|rect|box|note|over|left of|right of|activate|deactivate|autonumber|class|classDef|style|linkStyle|click|state|as|title|section|dateFormat|axisFormat|TB|TD|BT|RL|LR)\b/;
 const MERMAID_ARROW = /^(<<-+>>|<?[-=.]{2,}[>xo)]?>?|-+>>|-+[x)]|<\|--|--\|>|[|o}]{1,2}[-.]{2}[|o{]{1,2}|\*--|--\*|o--|--o|\.\.>|<\.\.|-\.->|==>|-->|->>|->)/;
 
+/** C4 macros (C4-PlantUML and Mermaid's C4 diagrams), when a bracket follows. */
+const C4_MACRO = /^(Person(_Ext)?|(System|Container|Component)(Db|Queue)?(_Ext)?|(Enterprise_|System_|Container_)?Boundary|(Deployment_)?Node(_[LR])?|(Bi)?Rel(Index)?(_\w+)?|Update\w+|Add\w*Tag|SHOW_\w+|HIDE_\w+|LAYOUT_\w+|Lay_\w+)(?=\s*\()/;
+
 export const mermaidParser: StreamParser<{ started: boolean; label: boolean }> = {
   name: 'mermaid',
   startState: () => ({ started: false, label: false }),
@@ -165,6 +168,23 @@ export const mermaidParser: StreamParser<{ started: boolean; label: boolean }> =
       stream.skipToEnd();
       return 'string';
     }
+    // C4-PlantUML: @startuml/@enduml, !include lines and ' comments (C4 code shares Mermaid's highlighting)
+    if (stream.sol() || stream.string.slice(0, stream.pos).trim() === '') {
+      if (stream.match(/^'.*/) || stream.match(/^\/'.*/)) return 'comment';
+      if (stream.match(/^@(startuml|enduml)\b/)) {
+        s.started = true;
+        return 'keyword';
+      }
+      if (stream.match(/^![a-z]+/)) {
+        stream.skipToEnd();
+        return 'comment';
+      }
+    }
+    if (stream.match(C4_MACRO)) {
+      s.started = true;
+      return 'keyword';
+    }
+    if (stream.match(/^\$\w+(?=\s*=)/)) return 'propertyName';
     if (!s.started && stream.match(MERMAID_HEADER)) {
       s.started = true;
       return 'keyword';

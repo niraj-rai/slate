@@ -23,6 +23,8 @@ import { exportPngBlob } from '../lib/export';
 import { placeDiagram, placeIdeas } from '../ai/place';
 import { clearCopilotDraft, showCopilotDraft } from '../ai/draft';
 import { t as translate } from '../i18n';
+import { handDrawnCode } from '../dsl/toCode';
+import { activeTheme } from '../themes/apply';
 
 /** What the board in front of the person shows, for Copilot. */
 function boardContext(): CopilotBoardContext | null {
@@ -34,7 +36,7 @@ function boardContext(): CopilotBoardContext | null {
     workspaceId: linkOf(s.boardId)?.workspace ?? null,
     name: s.boardName,
     selection: s.selectedIds,
-    description: describeForCopilot(s.elements, s.code, s.selectedIds),
+    description: describeForCopilot(s.elements, s.code, s.selectedIds, handDrawnCode(s.elements, activeTheme())),
     boards: [...s.boards].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MOST_BOARDS).map((b) => ({ id: b.id, name: b.name })),
     editable: !s.viewOnly,
   };

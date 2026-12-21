@@ -669,7 +669,7 @@ export default {
   'kc.gantt.name': 'Gantt chart',
   'kc.gantt.purpose': 'Schedules a project: each task’s start, length and what it waits for.',
   'kc.gantt.read': 'Time runs left to right and each row is a task. A bar’s length is the task’s duration; a diamond is a milestone. A task that starts after another depends on it.',
-  'kc.gantt.make': 'Paste Mermaid gantt code with dated tasks (“Research :r, 2026-01-05, 10d”) and “after r” for dependencies. Mermaid draws it as a picture.',
+  'kc.gantt.make': 'Paste Mermaid gantt code with dated tasks (“Research :r, 2026-01-05, 10d”) and “after r” for dependencies. It comes in as bars, arrows and milestones you can edit, or start from the Gantt chart template.',
   'kc.gantt.task': 'Task',
   'kc.gantt.taskDesc': 'A bar from its start date to its end date.',
   'kc.gantt.milestone': 'Milestone',

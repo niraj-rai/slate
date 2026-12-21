@@ -257,6 +257,144 @@ Quote > Design > Make`,
     ],
   },
   {
+    id: 'gantt',
+    group: 'mermaid',
+    guide: 'gantt',
+    code: `gantt
+  title Launch plan
+  dateFormat YYYY-MM-DD
+  section Build
+    Design   :done, design, 2027-03-01, 5d
+    Develop  :crit, dev, after design, 2w
+  section Ship
+    Test     :test, after dev, 1w
+    Release  :milestone, after test, 0d`,
+    rows: [
+      ['dateFormat YYYY-MM-DD', 'format'],
+      ['Task :id, 2027-03-01, 5d', 'task'],
+      ['Task :after id, 1w', 'after'],
+      ['Task :milestone, 2027-04-01, 0d', 'milestone'],
+      ['done · active · crit', 'tags'],
+    ],
+  },
+  {
+    id: 'journey',
+    group: 'mermaid',
+    guide: 'journey',
+    code: `journey
+  title Buying a coffee
+  section Order
+    Queue: 2: Me
+    Order: 4: Me, Barista
+  section Enjoy
+    Drink: 5: Me`,
+    rows: [
+      ['section Name', 'section'],
+      ['Task: 5: Me, Sam', 'task'],
+    ],
+  },
+  {
+    id: 'quadrant',
+    group: 'mermaid',
+    guide: 'matrix',
+    code: `quadrantChart
+  x-axis Low effort --> High effort
+  y-axis Low value --> High value
+  quadrant-1 Plan
+  quadrant-2 Do now
+  quadrant-3 Later
+  quadrant-4 Skip
+  Dark mode: [0.25, 0.8]
+  Offline: [0.8, 0.65]`,
+    rows: [
+      ['x-axis Low --> High', 'axis'],
+      ['quadrant-1 Name', 'quadrant'],
+      ['Point: [0.3, 0.6]', 'point'],
+    ],
+  },
+  {
+    id: 'requirement',
+    group: 'mermaid',
+    code: `requirementDiagram
+  requirement fast_search {
+    id: 1
+    text: Results in under a second.
+    risk: medium
+    verifymethod: test
+  }
+  element search_api {
+    type: service
+  }
+  search_api - satisfies -> fast_search`,
+    rows: [
+      ['requirement name { … }', 'requirement'],
+      ['element name { … }', 'element'],
+      ['a - satisfies -> b', 'relation'],
+    ],
+  },
+  {
+    id: 'block',
+    group: 'mermaid',
+    code: `block-beta
+  columns 3
+  web["Web"] api["API"]:2
+  block:data:3
+    db[("Database")] cache(("Cache"))
+  end
+  web --> api
+  api --> data`,
+    rows: [
+      ['columns 3', 'columns'],
+      ['a["Label"]:2', 'wide'],
+      ['block:id … end', 'nested'],
+      ['a --> b', 'arrow'],
+    ],
+  },
+  {
+    id: 'archbeta',
+    group: 'mermaid',
+    guide: 'architecture',
+    code: `architecture-beta
+  group api(cloud)[API]
+  service web(internet)[Web] in api
+  service app(server)[App] in api
+  service db(database)[Database] in api
+  web:R --> L:app
+  app:R --> L:db`,
+    rows: [
+      ['group id(cloud)[Name]', 'group'],
+      ['service id(server)[Name] in group', 'service'],
+      ['a:R --> L:b', 'edge'],
+      ['junction id', 'junction'],
+    ],
+  },
+  {
+    id: 'c4',
+    group: 'mermaid',
+    guide: 'c4',
+    code: `C4Container
+  title Online shop
+  Person(customer, "Customer", "Buys things")
+  System_Boundary(shop, "Shop") {
+    Container(web, "Web app", "React", "Catalogue and checkout")
+    ContainerDb(db, "Database", "Postgres")
+  }
+  System_Ext(pay, "Payments", "Takes cards")
+  Rel(customer, web, "Uses", "HTTPS")
+  Rel_D(web, db, "Reads and writes", "SQL")
+  Rel_R(web, pay, "Charges cards")`,
+    rows: [
+      ['Person(alias, "Name", "Description")', 'person'],
+      ['System · System_Ext · SystemDb · SystemQueue', 'system'],
+      ['Container(alias, "Name", "Tech", "Description")', 'container'],
+      ['Component · ComponentDb · ComponentQueue_Ext', 'component'],
+      ['System_Boundary(alias, "Name") { … }', 'boundary'],
+      ['Rel(from, to, "Label", "Tech")', 'rel'],
+      ['Rel_U · Rel_D · Rel_L · Rel_R · BiRel · Rel_Back', 'direction'],
+      ['@startuml … @enduml', 'plantuml'],
+    ],
+  },
+  {
     id: 'mermaid',
     group: 'mermaid',
     code: `flowchart LR
@@ -267,7 +405,7 @@ Quote > Design > Make`,
     rows: [
       ['flowchart LR · graph TD', 'flow'],
       ['sequenceDiagram · erDiagram', 'more'],
-      ['gantt · pie · journey · gitGraph', 'picture'],
+      ['pie · gitGraph · sankey · xychart', 'picture'],
     ],
   },
   {

@@ -67,6 +67,7 @@ export default {
   'action.ungroup': 'Ungroup',
   'action.lock': 'Lock / unlock',
   'action.flipDirection': 'Flip direction',
+  'action.convertToCode': 'Convert to code',
   'action.text.bold': 'Bold',
   'action.text.italic': 'Italic',
   'action.text.underline': 'Underline',

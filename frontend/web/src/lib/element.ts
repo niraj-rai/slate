@@ -190,8 +190,9 @@ export function duplicateElements(els: XElement[], offset = 20): XElement[] {
         return groupMap.get(g)!;
       }),
     };
-    if (copy.startBinding) copy.startBinding = idMap.has(copy.startBinding.elementId) ? { elementId: idMap.get(copy.startBinding.elementId)! } : null;
-    if (copy.endBinding) copy.endBinding = idMap.has(copy.endBinding.elementId) ? { elementId: idMap.get(copy.endBinding.elementId)! } : null;
+    // a copy keeps the side its ends are fixed to (anchor), joined to the copies of its shapes
+    if (copy.startBinding) copy.startBinding = idMap.has(copy.startBinding.elementId) ? { ...copy.startBinding, elementId: idMap.get(copy.startBinding.elementId)! } : null;
+    if (copy.endBinding) copy.endBinding = idMap.has(copy.endBinding.elementId) ? { ...copy.endBinding, elementId: idMap.get(copy.endBinding.elementId)! } : null;
     return copy;
   });
   // copies of a diagram are diagrams of their own

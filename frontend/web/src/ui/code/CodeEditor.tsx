@@ -11,7 +11,7 @@ import { highlight, mermaidLanguage, xdrawLanguage } from './language';
 import { complete, renderPreview } from './complete';
 import { lintCode, type Fix, type Problem } from '../../dsl/lint';
 import { formatCode } from '../../dsl/format';
-import { isMermaid } from '../../dsl/mermaid-detect';
+import { isC4, isMermaid } from '../../dsl/mermaid-detect';
 import { ensureIcons, iconExists, suggestIcons } from '../../dsl/iconNames';
 import { iconsLoaded } from '../../icons/registry';
 import type { ParseError } from '../../dsl/parser';
@@ -76,7 +76,21 @@ function formatView(view: EditorView) {
   view.dispatch({ changes: { from: a, to: old.length - b, insert: next.slice(a, next.length - b) }, userEvent: 'format' });
 }
 
+/** C4 code (Mermaid C4 or C4-PlantUML): unknown macros, aliases used before they're defined, unbalanced braces. */
+async function c4Problems(code: string): Promise<Problem[]> {
+  const c4 = await import('../../dsl/c4');
+  return c4.c4Problems(code).map((p) => ({
+    line: p.line,
+    from: p.from,
+    to: p.to,
+    severity: p.severity,
+    message: p.message,
+    fixes: p.fix ? [{ label: translate('lint.c4FixMacro', { name: p.fix }), changes: [{ from: p.from, to: p.to, insert: p.fix }] }] : [],
+  }));
+}
+
 async function mermaidProblems(code: string): Promise<Problem[]> {
+  if (isC4(code)) return c4Problems(code);
   const { mermaidError } = await import('../../dsl/mermaid');
   const err = await mermaidError(code);
   if (!err) return [];

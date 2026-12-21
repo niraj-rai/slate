@@ -34,6 +34,7 @@ import kc from './kc';
 import parts from './parts';
 import rich from './rich';
 import legend from './legend';
+import convert from './convert';
 
 const en = {
   ...common,
@@ -57,6 +58,7 @@ const en = {
   ...onboarding,
   ...help,
   ...code,
+  ...convert,
   ...lint,
   ...commands,
   ...live,

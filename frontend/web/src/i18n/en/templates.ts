@@ -87,6 +87,8 @@ export default {
   'templates.roadmapDesc': 'Quarterly timeline with milestones.',
   'templates.journeyName': 'Customer journey map',
   'templates.journeyDesc': 'Stages × actions, thoughts, pains, opportunities.',
+  'templates.journeyScoresName': 'User journey with scores',
+  'templates.journeyScoresDesc': 'Each step’s score and who takes part, as a mood line across the stages, drawn from Mermaid code.',
   'templates.swotName': 'SWOT analysis',
   'templates.swotDesc': 'Strengths, weaknesses, opportunities, threats.',
   'templates.eisenhowerName': 'Eisenhower matrix',
@@ -262,7 +264,7 @@ export default {
   "templates.chenErDesc": "Entities, relationships and attributes, with cardinality, a weak entity and special attributes.",
   // Business, planning and process templates
   "templates.ganttName": "Gantt chart",
-  "templates.ganttDesc": "Tasks as bars on a timeline, with dependencies, a milestone and today’s date.",
+  "templates.ganttDesc": "Tasks as bars on a timeline, with dependencies and a milestone, drawn from Mermaid code you can edit.",
   "templates.pertName": "PERT chart",
   "templates.pertDesc": "Tasks as a network with their length, earliest start and finish, slack and the critical path.",
   "templates.okrTreeName": "OKR tree",

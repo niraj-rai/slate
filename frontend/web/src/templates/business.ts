@@ -195,21 +195,20 @@ export function venn(style: StyleDefaults): XElement[] {
   return out;
 }
 
-export function pdca(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const steps: [string, string, readonly [string, string], number, number][] = [
-    ['Plan', 'Find the problem and plan a change', TINT.blue, 200, 0],
-    ['Do', 'Try the change on a small scale', TINT.green, 400, 200],
-    ['Check', 'Measure the results', TINT.yellow, 200, 400],
-    ['Act', 'Adopt, adjust or drop the change', TINT.red, 0, 200],
-  ];
-  const out: XElement[] = [h.text(0, -70, 'PDCA cycle', 32)];
-  const nodes = steps.map(([name, text, [stroke, fillColor], x, y]) => h.shape('ellipse', x, y, 200, 160, `${name}\n${text}`, { bg: fillColor, stroke, fontSize: 15 }));
-  out.push(...nodes);
-  nodes.forEach((n, i) => out.push(h.link(n, nodes[(i + 1) % nodes.length], 'arrow', '#495057')));
-  out.push(h.textAt(300, 280, 'Continuous\nimprovement', 16, '#868e96'));
-  return out;
-}
+export const PDCA = `// PDCA cycle: plan, do, check, act
+title PDCA cycle
+subtitle Continuous improvement: each turn of the cycle starts from what the last one learned.
+direction down
+
+Plan [shape: ellipse, color: blue, label: "Plan\\nFind the problem\\nand plan a change"]
+Do [shape: ellipse, color: green, label: "Do\\nTry the change on\\na small scale"]
+Check [shape: ellipse, color: yellow, label: "Check\\nMeasure the results"]
+Act [shape: ellipse, color: red, label: "Act\\nAdopt, adjust or\\ndrop the change"]
+
+Plan > Do > Check
+Plan < Act
+Act < Check
+`;
 
 export function stakeholderMap(style: StyleDefaults): XElement[] {
   const h = mk(style);

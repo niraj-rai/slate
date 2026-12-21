@@ -24,6 +24,7 @@ const SETTING_VALUES: Record<string, string[]> = {
 // built when suggesting, so the notes are in the current language
 const keywords = (): Completion[] => [
   { label: 'title', type: 'keyword', apply: 'title ', detail: t('code.detailTitle'), boost: 2 },
+  { label: 'subtitle', type: 'keyword', apply: 'subtitle ', detail: t('code.detailSubtitle'), boost: 1 },
   { label: 'direction', type: 'keyword', apply: 'direction ', detail: 'right · down · left · up', boost: 2 },
   snippetCompletion('group ${Name} [color: ${blue}] {\n\t${}\n}', { label: 'group', type: 'keyword', detail: t('code.detailGroup'), boost: 2 }),
   { label: 'style', type: 'keyword', apply: 'style ', detail: 'sketch · clean', boost: 1 },

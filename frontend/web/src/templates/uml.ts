@@ -140,24 +140,32 @@ function frameBox(h: Kit, x: number, y: number, w: number, ht: number, tag: stri
 
 /* ---------- deployment ---------- */
 
-export function deployment(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'UML deployment diagram', 'Where the software runs: devices and servers (nodes), what is deployed on them, and how they talk.')];
-  const phone = node3d(h, 0, 120, 200, 140, '«device»\nCustomer phone', TINT.teal);
-  const web = node3d(h, 300, 40, 300, 300, '«node»\nWeb server', TINT.gray);
-  const runtime = h.shape('rectangle', 320, 130, 250, 180, '«executionEnvironment»\nNode.js', { bg: '#ffffff', stroke: TINT.blue[0], roundness: false, fontSize: 14, verticalAlign: 'top' });
-  const webApp = artifact(h, 350, 210, 'storefront.js');
-  const app = node3d(h, 720, 40, 300, 220, '«node»\nApplication server', TINT.gray);
-  const svc = artifact(h, 760, 130, 'orders-service.jar');
-  const svc2 = artifact(h, 760, 196, 'billing-service.jar');
-  const db = node3d(h, 720, 360, 300, 190, '«node»\nDatabase server', TINT.gray);
-  const pg = h.shape('cylinder', 800, 430, 140, 100, 'Postgres', { bg: TINT.green[1], stroke: TINT.green[0], fontSize: 15 });
-  out.push(...phone, ...web, runtime, ...webApp, ...app, ...svc, ...svc2, ...db, pg);
-  // communication paths join the nodes (their front faces)
-  out.push(rel(h, phone[0], web[0], { text: 'HTTPS' }), rel(h, web[0], app[0], { text: 'REST / TLS' }), rel(h, app[0], db[0], { text: 'TCP 5432' }));
-  out.push(h.sticky(0, 380, 'Each 3D box is a node (hardware or a runtime). Lines between nodes are communication paths; artifacts are the files deployed on them.', '#fff3bf', 260, 150));
-  return out;
+export const DEPLOYMENT = `// UML deployment diagram: nodes, execution environments and artifacts
+title UML deployment diagram
+subtitle Where the software runs: devices and servers (nodes), what is deployed on them, and how they talk.
+direction right
+
+group «device» Customer phone [color: teal] {
+  Mobile browser [color: teal]
 }
+group «node» Web server [color: gray] {
+  group «executionEnvironment» Node.js [color: blue] {
+    storefront.js [color: orange, icon: file-code, label: "«artifact»\\nstorefront.js"]
+  }
+}
+group «node» Application server [color: gray] {
+  orders-service.jar [color: orange, icon: file-code, label: "«artifact»\\norders-service.jar"]
+  billing-service.jar [color: orange, icon: file-code, label: "«artifact»\\nbilling-service.jar"]
+}
+group «node» Database server [color: gray] {
+  Postgres [shape: cylinder, color: green]
+}
+Note [shape: sticky, label: "Each box is a node (hardware or a runtime). Lines between nodes are communication paths; artifacts are the files deployed on them."]
+
+Mobile browser - storefront.js: HTTPS
+storefront.js - orders-service.jar, billing-service.jar: REST / TLS
+orders-service.jar, billing-service.jar - Postgres: TCP 5432
+`;
 
 /* ---------- object ---------- */
 
@@ -178,27 +186,31 @@ export function objectDiagram(style: StyleDefaults): XElement[] {
 
 /* ---------- package ---------- */
 
-export function packageDiagram(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'UML package diagram', 'How the code is organised into packages, and which package depends on which.')];
-  const web = pkg(h, 0, 40, 320, 230, 'web', TINT.blue);
-  const ui = pkg(h, 20, 110, 130, 130, 'ui', TINT.blue);
-  const api = pkg(h, 170, 110, 130, 130, 'api', TINT.blue);
-  const domain = pkg(h, 440, 40, 320, 230, 'domain', TINT.yellow);
-  const orders = pkg(h, 460, 110, 130, 130, 'orders', TINT.yellow);
-  const billing = pkg(h, 610, 110, 130, 130, 'billing', TINT.yellow);
-  const infra = pkg(h, 220, 380, 320, 200, 'infrastructure', TINT.gray);
-  const db = pkg(h, 240, 450, 130, 110, 'persistence', TINT.gray);
-  const mq = pkg(h, 390, 450, 130, 110, 'messaging', TINT.gray);
-  const shared = pkg(h, 880, 40, 200, 140, 'shared', TINT.green);
-  out.push(...web, ...ui, ...api, ...domain, ...orders, ...billing, ...infra, ...db, ...mq, ...shared);
-  out.push(rel(h, api[0], orders[0], { end: 'arrow', dashed: true, text: '«import»' }));
-  out.push(rel(h, orders[0], db[0], { end: 'arrow', dashed: true, text: '«access»' }));
-  out.push(rel(h, billing[0], mq[0], { end: 'arrow', dashed: true, text: '«use»' }));
-  out.push(rel(h, domain[0], shared[0], { end: 'arrow', dashed: true, text: '«import»' }));
-  out.push(rel(h, ui[0], api[0], { end: 'arrow', dashed: true }));
-  return out;
+export const PACKAGE = `// UML package diagram
+title UML package diagram
+subtitle How the code is organised into packages, and which package depends on which.
+direction right
+
+group web [color: blue] {
+  ui [color: blue, icon: folder]
+  api [color: blue, icon: folder]
 }
+group domain [color: yellow] {
+  orders [color: yellow, icon: folder]
+  billing [color: yellow, icon: folder]
+}
+group infrastructure [color: gray] {
+  persistence [color: gray, icon: folder]
+  messaging [color: gray, icon: folder]
+}
+shared [color: green, icon: folder]
+
+ui --> api
+api --> orders: «import»
+orders --> persistence: «access»
+billing --> messaging: «use»
+orders, billing --> shared: «import»
+`;
 
 /* ---------- timing ---------- */
 
@@ -242,60 +254,50 @@ export function timing(style: StyleDefaults): XElement[] {
 
 /* ---------- communication ---------- */
 
-export function communication(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'UML communication diagram', 'The same messages as a sequence diagram, drawn on the links between objects. Numbers give the order.')];
-  const obj = (x: number, y: number, name: string, color: Tint = TINT.blue) => ({ ...h.shape('rectangle', x, y, 170, 60, name, { bg: color[1], stroke: color[0], roundness: false, fontSize: 16 }), underline: true });
-  const customer = obj(0, 200, ':Customer', TINT.teal);
-  const checkout = obj(330, 200, ':Checkout');
-  const cart = obj(330, 0, ':Cart');
-  const stock = obj(680, 60, ':Inventory', TINT.purple);
-  const pay = obj(680, 340, ':Payments', TINT.orange);
-  out.push(customer, checkout, cart, stock, pay);
-  const links: [XElement, XElement, string][] = [
-    [customer, checkout, '1: checkout()'],
-    [checkout, cart, '1.1: items()'],
-    [checkout, stock, '1.2: reserve(items)'],
-    [checkout, pay, '1.3: charge(total)'],
-  ];
-  for (const [a, b, msg] of links) {
-    out.push(rel(h, a, b));
-    // the message's arrow runs beside the link, pointing at the receiver
-    const ca: Point = [a.x + a.width / 2, a.y + a.height / 2];
-    const cb: Point = [b.x + b.width / 2, b.y + b.height / 2];
-    const len = Math.hypot(cb[0] - ca[0], cb[1] - ca[1]);
-    const [ux, uy] = [(cb[0] - ca[0]) / len, (cb[1] - ca[1]) / len];
-    const [nx, ny] = [-uy * 22, ux * 22];
-    const mid: Point = [(ca[0] + cb[0]) / 2 + nx, (ca[1] + cb[1]) / 2 + ny];
-    out.push(h.line([[mid[0] - ux * 40, mid[1] - uy * 40], [mid[0] + ux * 40, mid[1] + uy * 40]], '#495057', 'arrow', 1.5));
-    out.push(h.text(mid[0] + nx * 0.9 - 50, mid[1] + ny * 0.9 - 10, msg, 14, '#1971c2'));
-  }
-  out.push(h.sticky(0, 380, 'Boxes are objects, lines are links. Each numbered message travels along a link; 1.1 is sent while handling 1.', '#fff3bf', 260, 140));
-  return out;
-}
+export const COMMUNICATION = `// UML communication diagram
+title UML communication diagram
+subtitle The same messages as a sequence diagram, drawn on the links between objects. Numbers give the order.
+direction right
+
+":Customer" [color: teal]
+":Checkout" [color: blue]
+":Cart" [color: blue]
+":Inventory" [color: purple]
+":Payments" [color: orange]
+Note [shape: sticky, label: "Boxes are objects, lines are links. Each numbered message travels along a link; 1.1 is sent while handling 1."]
+
+":Customer" > ":Checkout": 1: checkout()
+":Checkout" > ":Cart": 1.1: items()
+":Checkout" > ":Inventory": 1.2: reserve(items)
+":Checkout" > ":Payments": 1.3: charge(total)
+`;
 
 /* ---------- interaction overview ---------- */
 
-export function interactionOverview(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'UML interaction overview diagram', 'An activity flow whose steps are interactions: each frame is a sequence diagram, inline or by reference.')];
-  const start = h.shape('ellipse', 185, 0, 30, 30, '', { bg: INK, stroke: INK });
-  const login = frameBox(h, 80, 70, 240, 80, 'ref', 'Log in', TINT.blue);
-  const ok = h.shape('diamond', 130, 200, 140, 90, 'Signed in?', { bg: TINT.yellow[1], stroke: TINT.yellow[0], fontSize: 15 });
-  const reset = frameBox(h, 440, 200, 240, 80, 'ref', 'Reset password', TINT.red);
-  const browse = frameBox(h, 40, 340, 320, 200, 'sd Browse', '', TINT.teal);
-  const shopper = h.shape('rectangle', 70, 380, 110, 40, ':Shopper', { bg: TINT.teal[1], stroke: TINT.teal[0], roundness: false, fontSize: 14 });
-  const catalogue = h.shape('rectangle', 220, 380, 110, 40, ':Catalogue', { bg: TINT.teal[1], stroke: TINT.teal[0], roundness: false, fontSize: 14 });
-  const lifelines = [h.line([[125, 420], [125, 525]], '#495057', 'none', 1.5, 'dashed'), h.line([[275, 420], [275, 525]], '#495057', 'none', 1.5, 'dashed')];
-  const msgs = [{ ...h.line([[125, 455], [275, 455]], INK, 'arrow', 1.5), text: 'search(q)', fontSize: 13 }, { ...h.line([[275, 495], [125, 495]], INK, 'arrow', 1.5, 'dashed'), text: 'results', fontSize: 13 }];
-  const checkout = frameBox(h, 80, 600, 240, 80, 'ref', 'Check out', TINT.blue);
-  const end = h.shape('ellipse', 182, 730, 36, 36, '', { stroke: INK, strokeWidth: 4 });
-  const endDot = h.shape('ellipse', 191, 739, 18, 18, '', { bg: INK, stroke: INK });
-  out.push(start, ...login, ok, ...reset, ...browse, shopper, catalogue, ...lifelines, ...msgs, ...checkout, end, endDot);
-  const flow = (a: XElement, b: XElement, text = '') => rel(h, a, b, { end: 'arrow', text, stroke: INK, routing: 'elbow' });
-  out.push(flow(start, login[0]), flow(login[0], ok), flow(ok, browse[0], 'yes'), flow(ok, reset[0], 'no'), flow(reset[0], login[0]), flow(browse[0], checkout[0]), flow(checkout[0], end));
-  return out;
+export const INTERACTION_OVERVIEW = `// UML interaction overview diagram
+title UML interaction overview diagram
+subtitle An activity flow whose steps are interactions: each frame is a sequence diagram, inline or by reference.
+direction down
+
+Start [shape: start]
+Log in [color: blue, label: "ref\\nLog in"]
+Signed in? [shape: diamond, color: yellow]
+Reset password [color: red, label: "ref\\nReset password"]
+group sd Browse [color: teal] {
+  ":Shopper" [color: teal]
+  ":Catalogue" [color: teal]
 }
+Check out [color: blue, label: "ref\\nCheck out"]
+End [shape: end]
+
+Start > Log in > Signed in?
+Signed in? > ":Shopper": yes
+Signed in? > Reset password: no
+Log in <-- Reset password
+":Shopper" > ":Catalogue": search(q)
+":Catalogue" --> Check out: results
+Check out > End
+`;
 
 /* ---------- composite structure ---------- */
 

@@ -4,6 +4,7 @@ import { createElement, newId, normalizeLinear } from '../lib/element';
 import { arrowLabelSize, updateBoundArrows } from '../lib/geometry';
 import { DEFAULT_STYLE, NAMED_COLORS } from '../lib/constants';
 import { measureText } from '../lib/text';
+import { labelContent, labelPad } from '../render/labelSize';
 import { getIcon, loadIcons } from '../icons/registry';
 import { parseDiagram, type Attrs, type Diagram, type EdgeDef, type NodeDef, type ParseError, type SeqBlockKind, type SeqStep } from './parser';
 import { isMermaid } from './mermaid-detect';
@@ -84,14 +85,22 @@ function nodeSize(name: string, attrs: Attrs, hasIcon: boolean, font: FontFamily
   const m = measureText(label, 16, font);
   let w = Math.max(120, Math.min(260, m.width + 40));
   let h = hasIcon ? 92 : 56;
-  if (m.width + 40 > 260) h += 20 * Math.ceil((m.width + 40) / 260 - 1);
+  const wraps = m.width + 40 > 260 ? Math.ceil((m.width + 40) / 260 - 1) : 0;
+  // a label of several lines (`\n`, Mermaid's <br>, a C4 element's name, kind and description) is as tall
+  // as its lines, plus any it wraps onto
+  h += 20 * (label.split('\n').length - 1) + 20 * wraps;
+  h = Math.max(h, Math.round(m.height + 20 * wraps + (hasIcon ? 66 : 30)));
   const shape = attrs.shape;
   if (shape === 'start' || shape === 'end') return [28, 28];
   if (shape === 'bar') return [100, 10];
   if (shape === 'diamond') {
     w *= 1.4;
     h = Math.max(h * 1.5, 90);
-  } else if (shape === 'ellipse' || shape === 'circle' || shape === 'oval') w *= 1.15;
+  } else if (shape === 'circle') {
+    // a circle is as wide as it is tall, just big enough for a short label
+    const r = Math.max(h, Math.round(m.width + 24));
+    return [r, r];
+  } else if (shape === 'ellipse' || shape === 'oval') w *= 1.15;
   else if (shape === 'cylinder' || shape === 'database') h += 24;
   return [Math.round(w), Math.round(h)];
 }
@@ -122,12 +131,20 @@ function nodeElement(n: NodeDef, look: Look): XElement {
         useBrandColor: !!icon?.brandColor && !n.attrs.color,
         strokeColor: stroke,
         backgroundColor: type === 'sticky' ? '#fff3bf' : fill,
+        // notes in a diagram use the diagram's text size, and are wide enough to read as a note
+        ...(type === 'sticky' ? { fontSize: 16, width: Math.max(w, 220) } : {}),
         animation: animationFromAttrs(n.attrs, false),
         meta: { source: 'code', node: n.name },
       },
       base(look),
     ),
   );
+  // a label that wraps to more lines than the estimate allowed makes its box taller
+  if (!marker && el.text) {
+    const need = Math.ceil(labelContent(el).height + labelPad(el) * 2 + (type === 'diamond' ? 36 : type === 'cylinder' ? 24 : 8));
+    if (need > el.height) el.height = need;
+    if (shapeName === 'circle') el.width = el.height = Math.max(el.width, el.height);
+  }
   return el;
 }
 
@@ -211,9 +228,10 @@ function generateFlowchart(d: Diagram, look: Look): XElement[] {
   d.edges.forEach((e, i) => {
     const a = nodeEls.get(e.from);
     const b = nodeEls.get(e.to);
-    if (!a || !b) return;
-    const lw = e.label ? measureText(e.label, 14, look.font).width + 10 : 0;
-    g.setEdge(a.id, b.id, { width: lw, height: e.label ? 20 : 0, labelpos: 'c' }, `e${i}`);
+    // dagre has no "same rank"; an edge left out of the ranking lets its ends share one
+    if (!a || !b || e.sideBySide) return;
+    const m = e.label ? measureText(e.label, 14, look.font) : null;
+    g.setEdge(a.id, b.id, { width: m ? m.width + 10 : 0, height: m ? Math.max(20, m.height) : 0, labelpos: 'c' }, `e${i}`);
   });
 
   dagre.layout(g);
@@ -263,6 +281,8 @@ function generateFlowchart(d: Diagram, look: Look): XElement[] {
           name: gr.attrs.label ?? gr.name,
           strokeColor: stroke,
           backgroundColor: fill,
+          // C4 boundaries are dashed (dsl/c4.ts)
+          ...(gr.attrs.line === 'dashed' ? { strokeStyle: 'dashed' as const } : {}),
           meta: { source: 'code', group: gr.name },
         }),
       ),
@@ -287,7 +307,7 @@ function generateFlowchart(d: Diagram, look: Look): XElement[] {
     const w = e.label ? measureText(e.label, 14, look.font).width : 0;
     pairLabelW.set(pairKey(e.from, e.to), Math.max(pairLabelW.get(pairKey(e.from, e.to)) ?? 0, w));
   });
-  d.edges.forEach((e) => {
+  d.edges.forEach((e, ei) => {
     const a = nodeEls.get(e.from) ?? frames.find((f) => f.meta?.group === e.from);
     const b = nodeEls.get(e.to) ?? frames.find((f) => f.meta?.group === e.to);
     if (!a || !b) return;
@@ -304,6 +324,9 @@ function generateFlowchart(d: Diagram, look: Look): XElement[] {
       type: 'arrow',
       animation: edgeAnim(e),
     });
+    // a straight line that would run through another shape follows the layout's route around it instead
+    const route = n === 1 && a !== b && (d.routing ?? 'straight') === 'straight' ? detour(g, ei, a, b, nodeEls) : null;
+    if (route) Object.assign(el, normalizeLinear(el, route), { routing: 'curved' });
     if (n > 1 && a !== b && (d.routing ?? 'straight') !== 'elbow') {
       const ca: Point = [a.x + a.width / 2, a.y + a.height / 2];
       const cb: Point = [b.x + b.width / 2, b.y + b.height / 2];
@@ -319,6 +342,34 @@ function generateFlowchart(d: Diagram, look: Look): XElement[] {
   });
 
   return [...frames, ...nodeEls.values(), ...arrows];
+}
+
+/** True when the segment p→q passes through the box (shrunk a little, so grazing a corner doesn't count). */
+function crosses(p: Point, q: Point, box: XElement): boolean {
+  const m = 6;
+  const [x0, y0, x1, y1] = [box.x + m, box.y + m, box.x + box.width - m, box.y + box.height - m];
+  const steps = Math.max(2, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 6));
+  for (let k = 1; k < steps; k++) {
+    const x = p[0] + ((q[0] - p[0]) * k) / steps;
+    const y = p[1] + ((q[1] - p[1]) * k) / steps;
+    if (x > x0 && x < x1 && y > y0 && y < y1) return true;
+  }
+  return false;
+}
+
+/**
+ * The layout's route for edge `e{i}` from a to b, when a straight line between them would cross
+ * another node (a long edge, or one that loops back): the points dagre placed around the nodes.
+ */
+function detour(g: InstanceType<typeof dagre.graphlib.Graph>, i: number, a: XElement, b: XElement, nodeEls: Map<string, XElement>): Point[] | null {
+  const ca: Point = [a.x + a.width / 2, a.y + a.height / 2];
+  const cb: Point = [b.x + b.width / 2, b.y + b.height / 2];
+  const others = [...nodeEls.values()].filter((n) => n !== a && n !== b);
+  if (!others.some((n) => crosses(ca, cb, n))) return null;
+  const pts = (g.edge({ v: a.id, w: b.id, name: `e${i}` }) as { points?: { x: number; y: number }[] } | undefined)?.points;
+  if (!pts || pts.length < 3) return null;
+  const mid = pts.slice(1, -1).map((p) => [p.x, p.y] as Point);
+  return [ca, ...mid, cb];
 }
 
 /**
@@ -780,12 +831,22 @@ export async function generateFromDiagram(d: Diagram, sketchDefault = false, boa
   } catch (err) {
     d.errors.push({ line: 0, message: t('lint.layoutFailed', { message: (err as Error).message }) });
   }
-  if (d.title && elements.length) {
+  if ((d.title || d.subtitle) && elements.length) {
     const minX = Math.min(...elements.map((e) => e.x));
     const minY = Math.min(...elements.map((e) => e.y));
-    const t = createElement('text', { text: d.title, fontSize: 28, fontFamily: look.font, strokeColor: theme.diagram.node[0], textAlign: 'left', x: minX, y: minY - 70 });
-    const m = measureText(d.title, 28, look.font);
-    elements.unshift(tag({ ...t, width: m.width, height: m.height }));
+    // the subtitle sits under the title, a muted line in the gap above the diagram
+    const sub = d.subtitle ? measureText(d.subtitle, 16, look.font) : null;
+    const heading: XElement[] = [];
+    if (d.title) {
+      const m = measureText(d.title, 28, look.font);
+      const t = createElement('text', { text: d.title, fontSize: 28, fontFamily: look.font, strokeColor: theme.diagram.node[0], textAlign: 'left', x: minX, y: minY - 70 - (sub ? sub.height + 8 : 0) });
+      heading.push(tag({ ...t, width: m.width, height: m.height }));
+    }
+    if (d.subtitle && sub) {
+      const t = createElement('text', { text: d.subtitle, fontSize: 16, fontFamily: look.font, strokeColor: '#868e96', textAlign: 'left', x: minX, y: minY - 30 - sub.height });
+      heading.push(tag({ ...t, width: sub.width, height: sub.height }));
+    }
+    elements.unshift(...heading);
   }
   elements = updateBoundArrows(elements);
   if (d.legend && elements.length) {

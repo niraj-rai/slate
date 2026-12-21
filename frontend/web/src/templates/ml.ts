@@ -188,62 +188,66 @@ export function transformer(style: StyleDefaults): XElement[] {
 
 /* ---------- attention ---------- */
 
-export function attention(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'Attention', 'Scaled dot-product attention (left) and multi-head attention (right): Attention(Q, K, V) = softmax(QKᵀ / √dₖ) V')];
-  // scaled dot-product, bottom to top
-  const q = block(h, 0, 520, 80, 44, 'Q', TINT.blue, 16);
-  const k = block(h, 110, 520, 80, 44, 'K', TINT.green, 16);
-  const v = block(h, 250, 520, 80, 44, 'V', TINT.purple, 16);
-  const mm1 = block(h, 40, 420, 150, 44, 'MatMul  QKᵀ', TINT.gray, 14);
-  const scale = block(h, 40, 330, 150, 44, 'Scale  ÷ √dₖ', TINT.yellow, 14);
-  const mask = h.shape('rectangle', 40, 240, 150, 44, 'Mask (optional)', { bg: '#ffffff', stroke: TINT.gray[0], strokeStyle: 'dashed', fontSize: 14 });
-  const soft = block(h, 40, 150, 150, 44, 'Softmax', TINT.orange, 14);
-  const mm2 = block(h, 140, 60, 150, 44, 'MatMul  · V', TINT.gray, 14);
-  const res = h.textAt(215, 10, 'Weighted values', 15, '#495057');
-  out.push(q, k, v, mm1, scale, mask, soft, mm2, res);
-  out.push(flow(h, q, mm1), flow(h, k, mm1), flow(h, mm1, scale), flow(h, scale, mask), flow(h, mask, soft), flow(h, soft, mm2, 'attention weights'), flow(h, v, mm2));
-  // multi-head
-  const X = 520;
-  const lin = (x: number, label: string, color: Tint) => block(h, x, 470, 100, 40, `Linear ${label}`, color, 13);
-  const lq = lin(X, 'Q', TINT.blue);
-  const lk = lin(X + 130, 'K', TINT.green);
-  const lv = lin(X + 260, 'V', TINT.purple);
-  const heads = [0, 1, 2].map((i) => h.shape('rectangle', X + 40 + i * 12, 300 - i * 12, 300, 70, i === 2 ? 'Scaled dot-product attention\n× h heads' : '', { bg: TINT.orange[1], stroke: TINT.orange[0], fontSize: 14, roundness: true }));
-  const concat = block(h, X + 80, 170, 260, 44, 'Concat', TINT.gray, 14);
-  const outLin = block(h, X + 80, 80, 260, 44, 'Linear', TINT.purple, 14);
-  out.push(lq, lk, lv, ...heads, concat, outLin);
-  const top = heads[2];
-  out.push(flow(h, lq, top), flow(h, lk, top), flow(h, lv, top), flow(h, top, concat), flow(h, concat, outLin));
-  out.push(h.textAt(X + 210, 560, 'Q, K, V from the input', 14, MUTED));
-  out.push(h.sticky(X + 420, 140, 'Each head looks at the sequence in its own learned way; their outputs are joined and mixed.', STICKY.yellow, 220, 140));
-  return out;
+export const ATTENTION = `// Attention: scaled dot-product and multi-head
+title Attention
+subtitle Attention(Q, K, V) = softmax(QKᵀ / √dₖ) V: scaled dot-product attention (left) and multi-head attention (right).
+direction up
+
+group Scaled dot-product attention [color: gray] {
+  Q [color: blue]
+  K [color: green]
+  V [color: purple]
+  MatMul QKᵀ [color: gray]
+  Scale ÷ √dₖ [color: yellow]
+  Mask (optional) [color: gray]
+  Softmax [color: orange]
+  MatMul · V [color: gray]
 }
+Weighted values [shape: ellipse, color: gray]
+group Multi-head attention [color: orange] {
+  Linear Q [color: blue]
+  Linear K [color: green]
+  Linear V [color: purple]
+  Heads [color: orange, label: "Scaled dot-product attention\\n× h heads"]
+  Concat [color: gray]
+  Linear [color: purple]
+}
+Note [shape: sticky, label: "Each head looks at the sequence in its own learned way; their outputs are joined and mixed."]
+
+Q, K > MatMul QKᵀ > Scale ÷ √dₖ
+Scale ÷ √dₖ --> Mask (optional)
+Mask (optional) > Softmax
+Softmax > MatMul · V: attention weights
+V > MatMul · V
+MatMul · V > Weighted values
+Linear Q, Linear K, Linear V > Heads > Concat > Linear
+`;
 
 /* ---------- mixture of experts ---------- */
 
-export function moe(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'Mixture of experts (MoE) layer', 'A router sends each token to a few experts only (here the top 2), so the model is large but each step stays cheap.')];
-  const token = block(h, 0, 240, 150, 60, 'Token\nhidden state', TINT.green, 14);
-  const router = h.shape('diamond', 210, 210, 170, 120, 'Router\n(gating)', { bg: TINT.yellow[1], stroke: TINT.yellow[0], fontSize: 15 });
-  const scores = [0.62, 0.05, 0.31, 0.02];
-  const experts = scores.map((s, i) => {
-    const picked = s > 0.1;
-    return h.shape('rectangle', 480, 40 + i * 120, 190, 70, `Expert ${i + 1}\nfeed forward`, { bg: picked ? TINT.blue[1] : '#ffffff', stroke: picked ? TINT.blue[0] : '#ced4da', fontSize: 14, opacity: picked ? 100 : 60 });
-  });
-  const sum = h.shape('ellipse', 770, 230, 90, 80, 'Σ', { bg: '#ffffff', stroke: INK, fontSize: 24 });
-  const output = block(h, 920, 240, 150, 60, 'Output', TINT.orange, 15);
-  out.push(token, router, ...experts, sum, output, flow(h, token, router), flow(h, sum, output));
-  experts.forEach((e, i) => {
-    const picked = scores[i] > 0.1;
-    const toE = flow(h, router, e, `${scores[i]}`, picked ? TINT.blue[0] : '#ced4da');
-    out.push(picked ? toE : dashed(toE));
-    if (picked) out.push(flow(h, e, sum, '', TINT.blue[0]));
-  });
-  out.push(h.text(0, 560, 'Weighted sum of the chosen experts’ outputs, by the router’s scores. Unchosen experts (grey) do no work for this token.', 14, MUTED));
-  return out;
-}
+export const MOE = `// Mixture of experts (MoE) layer
+title Mixture of experts (MoE) layer
+subtitle A router sends each token to a few experts only (here the top 2), so the model is large but each step stays cheap.
+direction right
+
+Token [color: green, label: "Token\\nhidden state"]
+Router [shape: diamond, color: yellow, label: "Router\\n(gating)"]
+Expert 1 [color: blue, label: "Expert 1\\nfeed forward"]
+Expert 2 [color: gray, label: "Expert 2\\nfeed forward"]
+Expert 3 [color: blue, label: "Expert 3\\nfeed forward"]
+Expert 4 [color: gray, label: "Expert 4\\nfeed forward"]
+Sum [shape: circle, label: "Σ"]
+Output [color: orange]
+Note [shape: sticky, label: "Weighted sum of the chosen experts’ outputs, by the router’s scores. Unchosen experts (grey) do no work for this token."]
+
+Token > Router
+Router > Expert 1: 0.62 [color: blue]
+Router --> Expert 2: 0.05 [color: gray]
+Router > Expert 3: 0.31 [color: blue]
+Router --> Expert 4: 0.02 [color: gray]
+Expert 1, Expert 3 > Sum: [color: blue]
+Sum > Output
+`;
 
 /* ---------- reinforcement learning ---------- */
 

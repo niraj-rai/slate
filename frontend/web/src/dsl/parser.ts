@@ -6,6 +6,7 @@ import { t } from '../i18n';
  *
  *   flowchart | sequence | erd | swimlane   (first line, optional — defaults to flowchart)
  *   title My diagram
+ *   subtitle One line under the title     (`\n` in a title, label or edge label starts a new line)
  *   direction right|left|down|up
  *   animate auto                 every arrow and line moves (as the "Animate board" button)
  *   Name [icon: server, color: blue, shape: cylinder, label: "Text"]
@@ -47,6 +48,8 @@ export interface EdgeDef {
   /** Explicit arrowheads (used by imports such as Mermaid); override startArrow/endArrow. */
   startHead?: Arrowhead;
   endHead?: Arrowhead;
+  /** Left out of the layout's ranking, so the two ends can sit side by side (C4's `Rel_L`/`Rel_R`). */
+  sideBySide?: boolean;
 }
 export interface FieldDef {
   name: string;
@@ -104,6 +107,8 @@ export const LEGEND_LINE = /^legend(?:\s+(auto))?\s*(?:\[(.*)\])?\s*(\{)?$/i;
 export interface Diagram {
   kind: DiagramKind;
   title?: string;
+  /** `subtitle …`: a line of smaller text under the title. */
+  subtitle?: string;
   direction: Direction;
   routing?: 'straight' | 'elbow' | 'curved';
   look?: 'sketch' | 'clean';
@@ -136,12 +141,19 @@ export const SWIMLANE_KINDS = ['swimlane', 'swimlanes', 'lanes', 'cross-function
 
 const OP_RE = /\s+(<-->|<--|-->|<>|--|>|<|-)\s+/;
 
+/** `\n` in a label, title or edge label starts a new line. */
+export const unescapeText = (s: string) => s.replace(/\\n/g, '\n');
+
 export function parseAttrs(src: string | undefined): Attrs {
   const out: Attrs = {};
   if (!src) return out;
   for (const part of src.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)) {
     const m = part.match(/^\s*([\w-]+)\s*:\s*(.*?)\s*$/);
-    if (m) out[m[1].toLowerCase()] = m[2].replace(/^"(.*)"$/, '$1');
+    if (m) {
+      const key = m[1].toLowerCase();
+      const value = m[2].replace(/^"(.*)"$/, '$1');
+      out[key] = key === 'label' ? unescapeText(value) : value;
+    }
   }
   return out;
 }
@@ -206,7 +218,11 @@ export function parseDiagram(code: string): Diagram {
 
     let m: RegExpMatchArray | null;
     if ((m = line.match(/^title\s*:?\s+(.+)$/i))) {
-      d.title = m[1].trim();
+      d.title = unescapeText(m[1].trim());
+      return;
+    }
+    if ((m = line.match(/^subtitle\s*:?\s+(.+)$/i))) {
+      d.subtitle = unescapeText(m[1].trim());
       return;
     }
     if ((m = line.match(/^direction\s*:?\s+(\w+)$/i))) {
@@ -286,7 +302,7 @@ export function parseDiagram(code: string): Diagram {
         // edge properties: "A > B: label [color: red]" or "A > B: [color: red]"
         const m = after.match(/^(.*?)\s*\[([^\]]*)\]$/);
         if (m) edgeAttrs = parseAttrs(m[2]);
-        label = (m ? m[1] : after).trim() || undefined;
+        label = unescapeText((m ? m[1] : after).trim()) || undefined;
       }
       const tokens = body.split(OP_RE);
       // tokens: name, op, name, op, name ...

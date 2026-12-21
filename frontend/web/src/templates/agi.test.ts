@@ -42,7 +42,8 @@ describe('AGI and AI safety templates', () => {
   it('draw four alignment branches, each with a failure mode, and six safeguard layers', async () => {
     const al = await els('alignment');
     expect(texts(al).filter((t) => /^(Outer alignment|Inner alignment|Robustness|Assurance)\n/.test(t))).toHaveLength(4);
-    expect(al.filter((e) => e.type === 'rectangle' && e.strokeStyle === 'dashed' && e.strokeColor === '#e03131')).toHaveLength(4);
+    // each failure mode hangs off its branch by a dashed red "can fail as"
+    expect(al.filter((e) => e.type === 'arrow' && e.strokeStyle === 'dashed' && e.text === 'can fail as')).toHaveLength(4);
     const cheese = await els('swiss-cheese');
     expect(cheese.filter((e) => e.type === 'rectangle' && e.backgroundColor === '#ffe8a1')).toHaveLength(6);
   });
