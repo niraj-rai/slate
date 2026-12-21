@@ -75,7 +75,9 @@ const SCREENS: [string, (p: Page) => Promise<void>][] = [
   ['Copilot', async (p) => {
     // ⌘J opened the AI assistant, which Copilot replaced (phase 3 slice 7)
     await p.keyboard.press('ControlOrMeta+j');
-    await expect(p.getByTestId('copilot-frame')).toBeVisible();
+    // the first open loads Copilot's own page in its frame and opens once that says it's ready:
+    // under a busy run that took up to 6.3s of 32 tries, past the 5s default
+    await expect(p.getByTestId('copilot-frame')).toBeVisible({ timeout: 15_000 });
   }],
   ['library panel', async (p) => {
     const button = p.locator('[data-tour="library"]');
