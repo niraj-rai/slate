@@ -26,6 +26,11 @@ async function rectangleAt(app: Page, sx: number, sy: number) {
     },
     [STORE, sx, sy] as const,
   );
+  // wait for the board to draw it there: a click aimed at the old spot (read before the redraw) selects nothing
+  await expect.poll(async () => {
+    const b = await app.locator('.scene [data-id]').first().boundingBox();
+    return !!b && Math.abs(b.x - sx) < 4 && Math.abs(b.y - sy) < 4;
+  }).toBe(true);
 }
 
 const shape = (app: Page) => app.locator('.scene [data-id]').first();
