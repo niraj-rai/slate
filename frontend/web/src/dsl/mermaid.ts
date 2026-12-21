@@ -1,7 +1,8 @@
 /**
  * Mermaid import: parses Mermaid source with Mermaid's own parser and converts the
  * result into our Diagram model, so it is laid out and drawn as editable elements.
- * Mind maps, timelines and kanban boards are placed as shapes (mermaid-boards.ts). Diagram types
+ * Mind maps, timelines and kanban boards are placed as shapes (mermaid-boards.ts); Gantt charts,
+ * journeys, quadrant charts, requirement, block and architecture diagrams too (mermaid-more.ts). Diagram types
  * without a converter are rendered by Mermaid and inserted as an image.
  */
 import mermaid from 'mermaid';
@@ -11,6 +12,10 @@ import type { Diagram, Direction, EdgeDef, FieldDef, NodeDef, ParseError, SeqBlo
 import { animationFromMermaid } from '../lib/animation';
 import type { ElementAnimation, StyleDefaults, XElement } from '../types';
 import { kanbanElements, mindmapElements, timelineElements, type KanbanNode, type MindmapNode, type TimelinePeriod } from './mermaid-boards';
+import { convertMore } from './mermaid-more';
+
+import { isC4 } from './mermaid-detect';
+import { parseC4 } from './c4';
 
 export { isMermaid } from './mermaid-detect';
 
@@ -387,6 +392,8 @@ export type MermaidResult =
 let renderCount = 0;
 
 export async function convertMermaid(code: string): Promise<MermaidResult> {
+  // C4 (Mermaid's C4 diagrams and C4-PlantUML share their macros) has its own converter: dsl/c4.ts
+  if (isC4(code)) return { kind: 'diagram', type: 'c4', diagram: parseC4(code).diagram };
   init();
   let diagram;
   try {
@@ -419,6 +426,8 @@ export async function convertMermaid(code: string): Promise<MermaidResult> {
       const nodes = ((db.getData?.().nodes ?? []) as KanbanNode[]).map((n) => ({ ...n, label: cleanLabel(n.label) }));
       return { kind: 'elements', type, build: (style) => kanbanElements(nodes, style) };
     }
+    const more = convertMore(type, db, cleanLabel);
+    if (more) return more;
   } catch {
     /* fall through to image rendering */
   }
@@ -438,6 +447,7 @@ export async function convertMermaid(code: string): Promise<MermaidResult> {
 
 /** Mermaid's parse error for the code, in plain words, or null when it parses. */
 export async function mermaidError(code: string): Promise<{ line: number; message: string } | null> {
+  if (isC4(code)) return parseC4(code).diagram.errors[0] ?? null;
   init();
   try {
     await mermaid.parse(code);

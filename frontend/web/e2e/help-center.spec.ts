@@ -64,7 +64,7 @@ test.describe('Help: diagram code', () => {
 });
 
 test.describe('Help: diagram guide', () => {
-  test('has how to make every kind, and shows a Mermaid picture type as code to open', async ({ app }) => {
+  test('has how to make every kind, and opens the Gantt chart template’s Mermaid code', async ({ app }) => {
     await openHelp(app, 'diagrams');
     const guide = app.getByTestId('diagram-guide');
     expect(await guide.locator('[data-guide]').count()).toBeGreaterThanOrEqual(30);
@@ -77,9 +77,10 @@ test.describe('Help: diagram guide', () => {
     await expect(guide.locator('[data-guide]')).toHaveCount(1);
     await guide.locator('[data-guide="gantt"]').click();
     await expect(guide.getByRole('heading', { name: 'Gantt chart' })).toBeVisible();
-    await expect(guide.locator('.code-sample')).toContainText('dateFormat');
+    // Mermaid gantt code draws shapes now, so the example is the template's preview
+    await expect(guide.locator('.guide-example')).toBeVisible();
     await guide.getByTestId('guide-open-code').click();
-    await expect(app.locator('.code-panel .cm-content')).toContainText('gantt');
+    await expect(app.locator('.code-panel .cm-content')).toContainText('dateFormat');
   });
 });
 

@@ -23,6 +23,7 @@ export function buildContextMenu(target: MenuTarget, s: Pick<Store, 'elements' |
     if (!s.viewOnly) entries.push(act('paste'));
     entries.push(act('selectAll'));
     if (!s.viewOnly && s.elements.length) entries.push({ kind: 'submenu', label: 'canvas.autoLayout', items: LAYOUT });
+    if (s.elements.length) entries.push(act('convertToCode'));
     if (!s.viewOnly) entries.push({ kind: 'submenu', label: 'canvas.menuInsert', items: [act('insertTableShape'), act('insertLegend'), act('insertImage')] });
     entries.push(sep, act('grid', s.grid), act('snap', s.snap), sep, act('zoomIn'), act('zoomOut'), act('zoomReset'), act('zoomFit'));
     return entries;
@@ -53,6 +54,7 @@ export function buildContextMenu(target: MenuTarget, s: Pick<Store, 'elements' |
   }
   // several shapes, or a diagram from code
   if (n > 1 || selected.some((e) => e.meta?.source === 'code')) entries.push({ kind: 'submenu', label: 'canvas.autoLayout', items: LAYOUT });
+  entries.push(act('convertToCode'));
   entries.push(sep, act('zoomSelection'));
   return entries;
 }

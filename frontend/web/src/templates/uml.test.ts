@@ -31,7 +31,7 @@ describe('UML templates', () => {
 
   it('draw each new type with its own notation', async () => {
     const deployment = await els('deployment');
-    expect(withText(deployment, 'Web server')).toBeDefined();
+    expect(deployment.find((e) => e.type === 'frame' && e.name === '«node» Web server')).toBeDefined();
     expect(deployment.some((e) => e.text.startsWith('«artifact»'))).toBe(true);
     expect(arrows(deployment).map((a) => a.text)).toEqual(expect.arrayContaining(['HTTPS', 'TCP 5432']));
 
@@ -58,8 +58,8 @@ describe('UML templates', () => {
     expect(comm.some((e) => e.text === '1.2: reserve(items)')).toBe(true);
 
     const overview = await els('interaction-overview');
-    expect(overview.filter((e) => e.text === 'ref')).toHaveLength(3);
-    expect(overview.some((e) => e.text === 'sd Browse')).toBe(true);
+    expect(overview.filter((e) => e.text.startsWith('ref\n'))).toHaveLength(3);
+    expect(overview.some((e) => e.type === 'frame' && e.name === 'sd Browse')).toBe(true);
   });
 
   it('connect their arrows to shapes', async () => {

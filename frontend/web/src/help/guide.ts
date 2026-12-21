@@ -169,16 +169,6 @@ export interface GuideEntry {
  * and each notation's key and `<key>Desc`. A new type is one entry here plus that text in every locale.
  */
 
-const GANTT = `gantt
-  title Website relaunch
-  dateFormat YYYY-MM-DD
-  section Design
-    Research      :done, r, 2026-01-05, 10d
-    Wireframes    :active, w, after r, 8d
-  section Build
-    Pages         :f, after w, 15d
-    Launch        :milestone, after f, 0d`;
-
 export const GUIDE: GuideEntry[] = [
   {
     id: 'flowchart',
@@ -632,7 +622,7 @@ export const GUIDE: GuideEntry[] = [
   {
     id: 'gantt',
     group: 'planning',
-    example: { picture: GANTT },
+    example: { template: 'gantt' },
     tags: 'gantt schedule project plan tasks dependencies dates mermaid',
     notations: [
       { key: 'task', symbol: 'timebar' },

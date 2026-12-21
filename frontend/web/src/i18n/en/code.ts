@@ -41,6 +41,11 @@ export default {
   'code.sampleMermaidSequence': 'Mermaid sequence',
   'code.sampleMermaidClass': 'Mermaid class diagram',
   'code.sampleMermaidState': 'Mermaid state diagram',
+  'code.sampleMermaidGantt': 'Mermaid Gantt chart',
+  'code.sampleMermaidJourney': 'Mermaid user journey',
+  'code.sampleMermaidArchitecture': 'Mermaid architecture',
+  'code.sampleC4Context': 'C4 system context',
+  'code.sampleC4Container': 'C4 containers',
 
   // editor
   'code.editorLabel': 'Diagram code',
@@ -53,6 +58,7 @@ export default {
 
   // suggestions: short notes next to keywords
   'code.detailTitle': 'diagram title',
+  'code.detailSubtitle': 'line under the title',
   'code.detailGroup': 'boxes inside a frame',
   'code.detailKindDefault': 'diagram type (default)',
   'code.detailKind': 'diagram type',
@@ -74,4 +80,6 @@ export default {
   'code.propPhase': 'The phase column a swimlane step sits in, one of the names after “phases”',
   'code.propLabelDetail': 'Text shown instead of the name',
   'code.propLabel': 'Text shown instead of the name',
+  /** On a Gantt chart drawn from Mermaid code: the label under the dashed line that marks today's date */
+  'code.ganttToday': 'Today',
 } satisfies Record<string, string>;

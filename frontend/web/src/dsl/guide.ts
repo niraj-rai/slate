@@ -12,5 +12,7 @@ export const DIAGRAM_ICONS = `- AI & agents: llm, agent, assistant, chat, tool, 
 export const DIAGRAM_RULES = `- Prefer a flowchart/architecture diagram unless the request is clearly about message order over time (use sequence) or data tables (use erd).
 - Use groups for tiers, boundaries and clouds; give important nodes an icon; keep labels short (1–4 words); put protocols or data on edge labels.
 - Use direction right for pipelines and request flows, direction down for hierarchies.
+- For a loop, write the arrow that goes back as \`A < B\` (B points back to A), so the layout keeps the loop compact instead of stretching it into one long row.
+- A \`subtitle\` line says what the diagram shows in one sentence; \`label: "Name\\nwhat it does"\` puts a short description under a node's name; a \`[shape: sticky]\` node holds a note.
 - Keep it readable: usually 6–20 nodes. Do not invent icon names outside the lists above; leave the icon off if nothing fits.
 - When you are given existing diagram code to change, return the full updated code, keeping node names stable where possible.`;

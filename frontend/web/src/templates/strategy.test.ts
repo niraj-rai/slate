@@ -38,18 +38,22 @@ describe('business, planning and process templates', () => {
     expect(TEMPLATE_SETS.causalloop).toBeDefined();
   });
 
-  it('draw a Gantt chart with dependent bars, a milestone and today', async () => {
+  it('draw the Gantt chart from Mermaid code, with dependent bars and a milestone', async () => {
+    const tpl = TEMPLATES.find((x) => x.id === 'gantt')!;
+    expect(tpl.code).toMatch(/^gantt\n/);
     const g = await els('gantt');
     expect(g.filter((e) => e.type === 'diamond')).toHaveLength(1);
     expect(bound(g).filter((e) => e.routing === 'elbow')).toHaveLength(5);
-    expect(texts(g)).toEqual(expect.arrayContaining(['Week 1', 'Week 9', 'Today', 'Research', 'Testing']));
+    expect(texts(g)).toEqual(expect.arrayContaining(['Design', 'Build', 'Launch', 'Research', 'Testing', 'Go live']));
+    // a diagram that keeps its code, so editing the code redraws it
+    expect(g.some((e) => e.meta?.code === tpl.code)).toBe(true);
   });
 
   it('mark the PERT critical path, and only it, in red', async () => {
     const p = await els('pert');
-    const red = bound(p).filter((e) => e.strokeWidth === 3);
+    const red = bound(p).filter((e) => e.strokeColor === '#e03131');
     expect(red).toHaveLength(6);
-    const critical = p.filter((e) => e.type === 'rectangle' && e.strokeWidth === 3).map((e) => e.text.split(' · ')[0]);
+    const critical = p.filter((e) => e.type === 'rectangle' && e.strokeColor === '#e03131').map((e) => e.text.split(' · ')[0]);
     expect(critical.sort()).toEqual(['A', 'B', 'C', 'F', 'G']);
     expect(p.find((e) => e.text.startsWith('D · '))!.text).toContain('slack 1');
   });

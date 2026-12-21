@@ -41,13 +41,15 @@ describe('machine learning templates', () => {
   });
 
   it('draw attention, the RL loop and a sparse mixture of experts', async () => {
-    expect(texts(await els('attention'))).toEqual(expect.arrayContaining(['Scale  ÷ √dₖ', 'Softmax', 'Concat']));
+    expect(texts(await els('attention'))).toEqual(expect.arrayContaining(['Scale ÷ √dₖ', 'Softmax', 'Concat']));
     const rl = await els('rl-loop');
     expect(texts(rl)).toEqual(expect.arrayContaining(['action aₜ', 'state sₜ₊₁', 'reward rₜ₊₁']));
     const moe = await els('moe');
     const experts = moe.filter((e) => e.text.startsWith('Expert'));
     expect(experts).toHaveLength(4);
-    expect(experts.filter((e) => e.opacity === 100)).toHaveLength(2);
+    // the two chosen experts are blue, with solid arrows; the others grey, with dashed ones
+    expect(experts.filter((e) => e.strokeColor === '#1971c2')).toHaveLength(2);
+    expect(moe.filter((e) => e.type === 'arrow' && e.strokeStyle === 'dashed')).toHaveLength(2);
   });
 
   it('are named by Explain after their knowledge-center type', async () => {

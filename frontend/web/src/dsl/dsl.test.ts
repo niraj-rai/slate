@@ -80,3 +80,73 @@ LLM --> Agent: tool_use(search, query)`);
     }
   });
 });
+
+describe('subtitles, line breaks, circles and routes around shapes', () => {
+  beforeAll(() => loadIcons(), 60_000);
+
+  it('reads a subtitle, and \\n as a line break in titles, labels and edge labels', () => {
+    const d = parseDiagram(`title Two\\nlines
+subtitle What it shows
+Think [label: "Think\\npicks a step"]
+Think > Act: no\\nretry`);
+    expect(d.title).toBe('Two\nlines');
+    expect(d.subtitle).toBe('What it shows');
+    expect(d.nodes.get('Think')?.attrs.label).toBe('Think\npicks a step');
+    expect(d.edges[0].label).toBe('no\nretry');
+    // other properties keep their backslashes
+    expect(parseAttrs('icon: a\\nb').icon).toBe('a\\nb');
+  });
+
+  it('draws the subtitle under the title, both above the diagram', async () => {
+    const res = await generateFromCode(`title Agent loop
+subtitle Think, act, observe
+A > B`);
+    const [title, sub] = res.elements.filter((e) => e.type === 'text');
+    expect([title.text, sub.text]).toEqual(['Agent loop', 'Think, act, observe']);
+    expect(sub.fontSize).toBeLessThan(title.fontSize);
+    const top = Math.min(...res.elements.filter((e) => e.type === 'rectangle').map((e) => e.y));
+    expect(title.y + title.height).toBeLessThanOrEqual(sub.y);
+    expect(sub.y + sub.height).toBeLessThanOrEqual(top);
+  });
+
+  it('makes boxes tall enough for labels of several lines, and notes wide enough to read', async () => {
+    const res = await generateFromCode(`One
+Three [label: "a\\nb\\nc"]
+Note [shape: sticky, label: "A note long enough to wrap onto several lines in the box"]`);
+    const one = res.elements.find((e) => e.text === 'One')!;
+    const three = res.elements.find((e) => e.text === 'a\nb\nc')!;
+    const note = res.elements.find((e) => e.type === 'sticky')!;
+    expect(three.height).toBeGreaterThan(one.height);
+    expect(note.width).toBeGreaterThanOrEqual(220);
+    expect(note.fontSize).toBe(16);
+  });
+
+  it('draws a circle as wide as it is tall', async () => {
+    const res = await generateFromCode(`x1 [shape: circle]
+Long name here [shape: circle]`);
+    for (const e of res.elements.filter((x) => x.type === 'ellipse')) expect(e.width).toBe(e.height);
+  });
+
+  it('routes an arrow that would cross another shape around it, and leaves the rest straight', async () => {
+    const res = await generateFromCode(`Agent > Proposal > Risky?
+Risky? > Execute: no
+Risky? > Review: yes
+Review > Approved?
+Approved? > Execute: yes
+Agent <-- Approved?: no`);
+    const shapes = res.elements.filter((e) => e.type !== 'arrow' && e.type !== 'text');
+    const arrows = res.elements.filter((e) => e.type === 'arrow');
+    const through = (p: [number, number], q: [number, number], s: (typeof shapes)[number]) =>
+      Array.from({ length: 49 }, (_, k) => (k + 1) / 50).some((t) => {
+        const [x, y] = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+        return x > s.x + 6 && x < s.x + s.width - 6 && y > s.y + 6 && y < s.y + s.height - 6;
+      });
+    // some arrows had to go around, and no straight arrow runs through a shape it doesn't join
+    expect(arrows.some((a) => a.routing === 'curved' && a.points!.length > 2)).toBe(true);
+    for (const a of arrows.filter((e) => e.points!.length === 2)) {
+      const [p, q] = absolutePoints(a);
+      const others = shapes.filter((s) => s.id !== a.startBinding?.elementId && s.id !== a.endBinding?.elementId);
+      expect(others.some((s) => through(p, q, s)), a.text).toBe(false);
+    }
+  });
+});

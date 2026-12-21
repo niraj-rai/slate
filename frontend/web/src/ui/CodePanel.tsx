@@ -1,16 +1,19 @@
 import { PanelResizer } from './PanelResizer';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Play, Plus, X, BookOpen, AlignLeft, FilePlus2 } from 'lucide-react';
+import { Play, Plus, X, BookOpen, AlignLeft, FilePlus2, FileCode2 } from 'lucide-react';
 import { useStore } from '../store/store';
 import type { ParseError } from '../dsl/parser';
 import { SAMPLE_CODE, type SampleKey } from '../dsl/samples';
 import { applyCode } from '../dsl/apply';
 import { diagramCode, diagramIds, LEGACY, selectedDiagram } from '../dsl/diagrams';
-import { isMermaid } from '../dsl/mermaid-detect';
+import { isC4, isMermaid } from '../dsl/mermaid-detect';
 import { REFERENCE } from '../dsl/reference';
 import type { EditorHandle } from './code/CodeEditor';
 import { useT, type TKey } from '../i18n';
 import { LoadingRegion, SkeletonLines } from './Skeleton';
+import { ConvertBanner } from './ConvertBanner';
+import { clearConversion, convertToCode, useConversion } from '../lib/convertToCode';
+import type { Conversion } from '../dsl/toCode';
 
 // the editor (CodeMirror) loads with the panel, not with the app
 const CodeEditor = lazy(() => import('./code/CodeEditor'));
@@ -47,6 +50,11 @@ const SAMPLES: [SampleKey, TKey][] = [
   ['mermaidSequence', 'code.sampleMermaidSequence'],
   ['mermaidClass', 'code.sampleMermaidClass'],
   ['mermaidState', 'code.sampleMermaidState'],
+  ['mermaidGantt', 'code.sampleMermaidGantt'],
+  ['mermaidJourney', 'code.sampleMermaidJourney'],
+  ['mermaidArchitecture', 'code.sampleMermaidArchitecture'],
+  ['c4Context', 'code.sampleC4Context'],
+  ['c4Container', 'code.sampleC4Container'],
 ];
 
 /**
@@ -105,6 +113,7 @@ export function CodePanel() {
   /** Puts the panel on a diagram (null: the board's own code; 'new': a new diagram, starting from `start`). */
   const open = (d: string | null | 'new', start = '') => {
     const s = useStore.getState();
+    if (useConversion.getState().conv) clearConversion();
     setErrors([]);
     setNote(undefined);
     if (d === 'new') {
@@ -126,6 +135,22 @@ export function CodePanel() {
     }
   };
 
+  /**
+   * Shows a drawing converted to code ("Convert to code") as a new diagram's code that isn't drawn:
+   * the banner over the editor redraws the drawing from it, or copies it.
+   */
+  const openConversion = (c: Conversion) => {
+    setErrors([]);
+    setNote(undefined);
+    setFresh(true);
+    setDraft(c.code);
+    loaded.current = c.code;
+    useStore.getState().set({ codeDiagram: null });
+  };
+  const conv = useConversion((s) => s.conv);
+  const convRef = useRef(conv);
+  convRef.current = conv;
+
   // one run at a time, each reading the panel as it is when it starts: applying by hand while Auto
   // is about to apply too would otherwise draw a new diagram twice
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -141,6 +166,8 @@ export function CodePanel() {
     inserting.current = mode === 'insert';
     try {
       const res = await applyCode(drawn, sketchRef.current, mode, into);
+      // drawn as a diagram of its own: the drawing it was converted from stays as it is
+      if (res.diagram && useConversion.getState().conv) clearConversion();
       setErrors(res.errors);
       setNote(res.note);
       // from now on the panel edits the diagram it drew
@@ -174,7 +201,10 @@ export function CodePanel() {
   const seedBoard = useRef(boardId);
   useEffect(() => {
     if (boardId !== seedBoard.current) seed.current = null;
-    if (seed.current === null) open(pickDiagram());
+    const pending = useConversion.getState();
+    if (pending.conv && pending.boardId !== boardId) clearConversion();
+    if (seed.current === null && pending.conv && pending.boardId === boardId) openConversion(pending.conv);
+    else if (seed.current === null) open(pickDiagram());
     else {
       open('new', seed.current);
       if (useStore.getState().codeSeed !== null) set({ codeSeed: null });
@@ -189,6 +219,18 @@ export function CodePanel() {
         if (s.codeSeed === null || s.codeSeed === prev.codeSeed) return;
         open('new', s.codeSeed);
         s.set({ codeSeed: null });
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  // a drawing converted while the panel is open; once the conversion is let go, its code is as if
+  // drawn, so Auto doesn't draw it as a new diagram over the drawing
+  useEffect(
+    () =>
+      useConversion.subscribe((c, prev) => {
+        if (c.conv && c.conv !== prev.conv) openConversion(c.conv);
+        else if (!c.conv && prev.conv) loaded.current = textRef.current;
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
@@ -218,7 +260,7 @@ export function CodePanel() {
   useEffect(() => {
     const restyled = lastSketch.current !== sketch;
     lastSketch.current = sketch;
-    if (!auto || (!restyled && text === loaded.current)) return;
+    if (!auto || convRef.current || (!restyled && text === loaded.current)) return;
     const t = setTimeout(() => !hasErrors.current && run('replace'), 600);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -229,8 +271,11 @@ export function CodePanel() {
       <PanelResizer />
       <header>
         <strong>{t('code.title')}</strong>
-        {isMermaid(text) && <span className="badge">Mermaid</span>}
+        {isMermaid(text) && <span className="badge">{isC4(text) ? 'C4' : 'Mermaid'}</span>}
         <div className="spacer" />
+        <button className="icon-btn ghost" title={t('convert.fromBoardTip')} aria-label={t('convert.fromBoard')} data-testid="convert-to-code" onClick={() => convertToCode()}>
+          <FileCode2 size={16} />
+        </button>
         <button className="icon-btn ghost" title={t('code.formatTip', { key: '⇧⌥F' })} aria-label={t('code.format')} onClick={() => editor.current?.format()}>
           <AlignLeft size={16} />
         </button>
@@ -268,6 +313,21 @@ export function CodePanel() {
         </label>
       </div>
       {showRef && <pre className="code-ref">{REFERENCE}</pre>}
+      {conv && (
+        <ConvertBanner
+          text={text}
+          setText={setText}
+          sketch={sketch}
+          onErrors={setErrors}
+          onReplaced={(diagram, drawn) => {
+            freshRef.current = false;
+            setFresh(false);
+            setDraft(drawn);
+            loaded.current = drawn;
+            useStore.getState().set({ codeDiagram: diagram });
+          }}
+        />
+      )}
       <Suspense fallback={<CodeEditorSkeleton />}>
         <CodeEditor ref={editor} code={text} onChange={setText} onRun={() => void run('replace')} extraErrors={errors} onErrors={onErrors} placeholder={t('code.placeholder', { example: PLACEHOLDER_EXAMPLE, mermaid: PLACEHOLDER_MERMAID })} />
       </Suspense>

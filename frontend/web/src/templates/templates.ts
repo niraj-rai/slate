@@ -2,14 +2,15 @@ import type { StyleDefaults, XElement } from '../types';
 import { SAMPLE_CODE } from '../dsl/samples';
 import { STICKY, mk } from './kit';
 import { androidApp, androidLandscape, androidTablet, desktopApp, ipadDashboard, ipadForm, iphoneApp, iphoneLandscape, mobileFlow, uiKit, webLanding } from './mockups';
-import { BPMN, DECISION_TREE, NETWORK, USER_FLOW, fishbone, funnel, pdca, pyramid, raci, sipoc, stakeholderMap, valueStream, venn } from './business';
-import { ACTIVITY, COMPONENT, USE_CASE, communication, compositeStructure, deployment, interactionOverview, objectDiagram, packageDiagram, profile, timing } from './uml';
-import { DIFFUSION, EMBEDDINGS, FINE_TUNING, RLHF, attention, cnn, moe, neuralNetwork, rlLoop, rnnLstm, transformer } from './ml';
-import { affinity, bcgMatrix, businessModelCanvas, causalLoop, conceptMap, decisionMatrix, empathyMap, faultTree, fiveForces, flywheel, gantt, impactEffort, okrTree, pert, pestle, serviceBlueprint, sitemap, storyMap } from './strategy';
-import { agentLoop, agentMemory, evalLoop, geneticAlgorithm, guardrails, humanInTheLoop, neuroSymbolic, neuroevolution, plannerExecutor, routerHandoff } from './agents';
-import { aiDebate, alignmentOverview, capabilityLevels, cognitiveArchitecture, constitutional, interpretability, riskManagement, selfImprovement, swissCheese, takeoff } from './agi';
+import { BPMN, DECISION_TREE, fishbone, funnel, NETWORK, PDCA, pyramid, raci, sipoc, stakeholderMap, USER_FLOW, valueStream, venn } from './business';
+import { ACTIVITY, COMMUNICATION, COMPONENT, compositeStructure, DEPLOYMENT, INTERACTION_OVERVIEW, objectDiagram, PACKAGE, profile, timing, USE_CASE } from './uml';
+import { ATTENTION, cnn, DIFFUSION, EMBEDDINGS, FINE_TUNING, MOE, neuralNetwork, RLHF, rlLoop, rnnLstm, transformer } from './ml';
+import { affinity, bcgMatrix, businessModelCanvas, causalLoop, CONCEPT_MAP, decisionMatrix, empathyMap, FAULT_TREE, fiveForces, flywheel, impactEffort, OKR_TREE, PERT, pestle, SERVICE_BLUEPRINT, SITEMAP, STORY_MAP } from './strategy';
+import { AGENT_LOOP, AGENT_MEMORY, EVAL_LOOP, geneticAlgorithm, GUARDRAILS, HUMAN_IN_THE_LOOP, NEURO_SYMBOLIC, neuroevolution, PLANNER_EXECUTOR, ROUTER_HANDOFF } from './agents';
+import { AI_DEBATE, ALIGNMENT, capabilityLevels, COGNITIVE_ARCHITECTURE, CONSTITUTIONAL, interpretability, riskManagement, selfImprovement, swissCheese, takeoff } from './agi';
 import { AB_TESTING, AGENT_DATA_FLOW, BATCH_ETL, BATCH_VS_REALTIME, CATALOG_LINEAGE, CDC, CRISP_DM, DATA_MESH, DATA_OBSERVABILITY, DATA_SPLIT, DRIFT_RETRAINING, EMBEDDING_PIPELINE, EXPERIMENT_TRACKING, FEATURE_ENGINEERING, FEATURE_STORE, KAPPA_ARCH, LABELING_LOOP, LAMBDA_ARCH, LLM_EVAL_PIPELINE, LLM_FINETUNE_DATA, MEDALLION, ML_LIFECYCLE, MLOPS_PLATFORM, MODERN_DATA_STACK, NOTEBOOK_TO_PROD, ORCHESTRATION_DAG, PII_GUARDRAILS, RAG_INGESTION, REVERSE_ETL, SNOWFLAKE_SCHEMA, STREAMING, SYNTHETIC_DATA } from './data';
-import { c4Component, c4Container, c4Context, chenEr, dataPipeline, dfd, kubernetes, starSchema, threatModel, zeroTrust } from './arch';
+import { CHEN_ER, DATA_PIPELINE, DFD, KUBERNETES, STAR_SCHEMA, THREAT_MODEL, ZERO_TRUST } from './arch';
+import { GANTT, JOURNEY, ROADMAP } from './planning-code';
 import { t, type TKey } from '../i18n';
 import type { GuideId } from '../help/guide';
 
@@ -134,24 +135,6 @@ function brainstorm(style: StyleDefaults): XElement[] {
   const colors = [STICKY.yellow, STICKY.orange, STICKY.green, STICKY.blue, STICKY.purple, STICKY.red];
   const out: XElement[] = [h.text(0, -80, 'How might we…?', 32), h.text(0, -36, 'Add one idea per sticky. Group similar ideas, then dot-vote.', 16, '#868e96')];
   for (let i = 0; i < 12; i++) out.push(h.sticky((i % 4) * 190, Math.floor(i / 4) * 160, i < 3 ? ['Idea…', 'Another idea…', 'Wild idea…'][i] : '', colors[i % colors.length], 170, 140));
-  return out;
-}
-
-function roadmap(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [h.text(0, -120, 'Product roadmap 2027', 32), h.line([[0, 0], [1240, 0]], '#495057', 'arrow', 3)];
-  const quarters: [string, string, string[]][] = [
-    ['Q1', STICKY.blue, ['Public beta', 'SSO login']],
-    ['Q2', STICKY.green, ['Mobile app', 'Team workspaces']],
-    ['Q3', STICKY.orange, ['Integrations', 'Usage analytics']],
-    ['Q4', STICKY.purple, ['Enterprise plan', 'Self-hosting']],
-  ];
-  quarters.forEach(([q, color, items], i) => {
-    const x = i * 300 + 40;
-    out.push(h.box(x + 100, -18, 36, 36, '', '#495057', 'diamond', '#495057'));
-    out.push(h.text(x + 100, -70, q, 24));
-    items.forEach((t, j) => out.push(h.sticky(x + 25 + 0, 50 + j * 150, t, color, 190, 130)));
-  });
   return out;
 }
 
@@ -610,19 +593,19 @@ const TEMPLATE_DEFS: TemplateDef[] = [
   { id: 'llm-gateway', nameKey: 'templates.llmGatewayName', category: 'AI & agents', guide: 'architecture', descriptionKey: 'templates.llmGatewayDesc', code: LLM_GATEWAY, tags: 'platform providers governance' },
   { id: 'agent-sequence', nameKey: 'templates.agentSequenceName', category: 'AI & agents', guide: 'sequence', descriptionKey: 'templates.agentSequenceDesc', code: AGENT_SEQUENCE, tags: 'tool use loop sequence' },
   { id: 'mlops', nameKey: 'templates.mlopsName', category: 'AI & agents', guide: 'architecture', descriptionKey: 'templates.mlopsDesc', code: MLOPS, tags: 'mlops training deployment' },
-  { id: 'agent-loop', nameKey: 'templates.agentLoopName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.agentLoopDesc', build: agentLoop, tags: 'agent loop react think act observe tools llm agentic' },
-  { id: 'planner-executor', nameKey: 'templates.plannerExecutorName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.plannerExecutorDesc', build: plannerExecutor, tags: 'planner executor plan and execute replan agentic' },
-  { id: 'agent-memory', nameKey: 'templates.agentMemoryName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.agentMemoryDesc', build: agentMemory, tags: 'agent memory working episodic semantic procedural vector long-term' },
-  { id: 'router-handoff', nameKey: 'templates.routerHandoffName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.routerHandoffDesc', build: routerHandoff, tags: 'router triage handoff routing specialist agents escalation' },
-  { id: 'human-in-the-loop', nameKey: 'templates.humanInTheLoopName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.humanInTheLoopDesc', build: humanInTheLoop, tags: 'human in the loop hitl approval review oversight' },
-  { id: 'eval-loop', nameKey: 'templates.evalLoopName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.evalLoopDesc', build: evalLoop, tags: 'evaluator optimizer self critique reflection judge rubric evals' },
-  { id: 'guardrails', nameKey: 'templates.guardrailsName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.guardrailsDesc', build: guardrails, tags: 'guardrails safety filters prompt injection moderation policy' },
+  { id: 'agent-loop', nameKey: 'templates.agentLoopName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.agentLoopDesc', code: AGENT_LOOP, tags: 'agent loop react think act observe tools llm agentic' },
+  { id: 'planner-executor', nameKey: 'templates.plannerExecutorName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.plannerExecutorDesc', code: PLANNER_EXECUTOR, tags: 'planner executor plan and execute replan agentic' },
+  { id: 'agent-memory', nameKey: 'templates.agentMemoryName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.agentMemoryDesc', code: AGENT_MEMORY, tags: 'agent memory working episodic semantic procedural vector long-term' },
+  { id: 'router-handoff', nameKey: 'templates.routerHandoffName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.routerHandoffDesc', code: ROUTER_HANDOFF, tags: 'router triage handoff routing specialist agents escalation' },
+  { id: 'human-in-the-loop', nameKey: 'templates.humanInTheLoopName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.humanInTheLoopDesc', code: HUMAN_IN_THE_LOOP, tags: 'human in the loop hitl approval review oversight' },
+  { id: 'eval-loop', nameKey: 'templates.evalLoopName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.evalLoopDesc', code: EVAL_LOOP, tags: 'evaluator optimizer self critique reflection judge rubric evals' },
+  { id: 'guardrails', nameKey: 'templates.guardrailsName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.guardrailsDesc', code: GUARDRAILS, tags: 'guardrails safety filters prompt injection moderation policy' },
   { id: 'neural-network', nameKey: 'templates.neuralNetworkName', category: 'Machine learning', guide: 'neural', descriptionKey: 'templates.neuralNetworkDesc', build: neuralNetwork, tags: 'neural network mlp perceptron layers neurons deep learning' },
   { id: 'cnn', nameKey: 'templates.cnnName', category: 'Machine learning', guide: 'neural', descriptionKey: 'templates.cnnDesc', build: cnn, tags: 'cnn convolutional neural network vision image classification' },
   { id: 'rnn-lstm', nameKey: 'templates.rnnLstmName', category: 'Machine learning', guide: 'neural', descriptionKey: 'templates.rnnLstmDesc', build: rnnLstm, tags: 'rnn lstm recurrent sequence gates' },
   { id: 'transformer', nameKey: 'templates.transformerName', category: 'Machine learning', guide: 'transformer', descriptionKey: 'templates.transformerDesc', build: transformer, tags: 'transformer encoder decoder attention llm gpt bert' },
-  { id: 'attention', nameKey: 'templates.attentionName', category: 'Machine learning', guide: 'transformer', descriptionKey: 'templates.attentionDesc', build: attention, tags: 'attention self attention multi-head qkv softmax' },
-  { id: 'moe', nameKey: 'templates.moeName', category: 'Machine learning', guide: 'neural', descriptionKey: 'templates.moeDesc', build: moe, tags: 'mixture of experts moe router gating sparse' },
+  { id: 'attention', nameKey: 'templates.attentionName', category: 'Machine learning', guide: 'transformer', descriptionKey: 'templates.attentionDesc', code: ATTENTION, tags: 'attention self attention multi-head qkv softmax' },
+  { id: 'moe', nameKey: 'templates.moeName', category: 'Machine learning', guide: 'neural', descriptionKey: 'templates.moeDesc', code: MOE, tags: 'mixture of experts moe router gating sparse' },
   { id: 'diffusion', nameKey: 'templates.diffusionName', category: 'Machine learning', guide: 'architecture', descriptionKey: 'templates.diffusionDesc', code: DIFFUSION, tags: 'diffusion image generation denoising u-net stable' },
   { id: 'fine-tuning', nameKey: 'templates.fineTuningName', category: 'Machine learning', guide: 'architecture', descriptionKey: 'templates.fineTuningDesc', code: FINE_TUNING, tags: 'fine-tuning sft lora training llm' },
   { id: 'embeddings', nameKey: 'templates.embeddingsName', category: 'Machine learning', guide: 'architecture', descriptionKey: 'templates.embeddingsDesc', code: EMBEDDINGS, tags: 'embeddings vector search semantic similarity ann' },
@@ -630,14 +613,14 @@ const TEMPLATE_DEFS: TemplateDef[] = [
   { id: 'rlhf', nameKey: 'templates.rlhfName', category: 'Machine learning', guide: 'rl', descriptionKey: 'templates.rlhfDesc', code: RLHF, tags: 'rlhf human feedback reward model ppo alignment' },
   { id: 'genetic-algorithm', nameKey: 'templates.geneticAlgorithmName', category: 'Machine learning', guide: 'genetic', descriptionKey: 'templates.geneticAlgorithmDesc', build: geneticAlgorithm, tags: 'genetic algorithm evolutionary population fitness crossover mutation selection' },
   { id: 'neuroevolution', nameKey: 'templates.neuroevolutionName', category: 'Machine learning', guide: 'genetic', descriptionKey: 'templates.neuroevolutionDesc', build: neuroevolution, tags: 'neuroevolution neat evolving neural networks topology species' },
-  { id: 'neuro-symbolic', nameKey: 'templates.neuroSymbolicName', category: 'Machine learning', guide: 'architecture', descriptionKey: 'templates.neuroSymbolicDesc', build: neuroSymbolic, tags: 'neuro-symbolic hybrid ai logic rules knowledge graph reasoning' },
-  { id: 'cognitive-architecture', nameKey: 'templates.cognitiveArchitectureName', category: 'AGI & AI safety', guide: 'agent', descriptionKey: 'templates.cognitiveArchitectureDesc', build: cognitiveArchitecture, tags: 'agi general intelligence cognitive architecture world model perception memory reasoning' },
+  { id: 'neuro-symbolic', nameKey: 'templates.neuroSymbolicName', category: 'Machine learning', guide: 'architecture', descriptionKey: 'templates.neuroSymbolicDesc', code: NEURO_SYMBOLIC, tags: 'neuro-symbolic hybrid ai logic rules knowledge graph reasoning' },
+  { id: 'cognitive-architecture', nameKey: 'templates.cognitiveArchitectureName', category: 'AGI & AI safety', guide: 'agent', descriptionKey: 'templates.cognitiveArchitectureDesc', code: COGNITIVE_ARCHITECTURE, tags: 'agi general intelligence cognitive architecture world model perception memory reasoning' },
   { id: 'self-improvement', nameKey: 'templates.selfImprovementName', category: 'AGI & AI safety', descriptionKey: 'templates.selfImprovementDesc', build: selfImprovement, tags: 'recursive self-improvement intelligence explosion agi asi singularity' },
   { id: 'capability-levels', nameKey: 'templates.capabilityLevelsName', category: 'AGI & AI safety', descriptionKey: 'templates.capabilityLevelsDesc', build: capabilityLevels, tags: 'agi asi narrow general superintelligence levels capability' },
   { id: 'takeoff', nameKey: 'templates.takeoffName', category: 'AGI & AI safety', descriptionKey: 'templates.takeoffDesc', build: takeoff, tags: 'takeoff slow fast agi asi scenarios timeline' },
-  { id: 'alignment', nameKey: 'templates.alignmentName', category: 'AGI & AI safety', guide: 'safety', descriptionKey: 'templates.alignmentDesc', build: alignmentOverview, tags: 'alignment outer inner robustness assurance reward hacking safety' },
-  { id: 'ai-debate', nameKey: 'templates.aiDebateName', category: 'AGI & AI safety', guide: 'safety', descriptionKey: 'templates.aiDebateDesc', build: aiDebate, tags: 'scalable oversight debate judge safety alignment' },
-  { id: 'constitutional', nameKey: 'templates.constitutionalName', category: 'AGI & AI safety', guide: 'safety', descriptionKey: 'templates.constitutionalDesc', build: constitutional, tags: 'constitutional ai principles rlaif self-critique feedback alignment' },
+  { id: 'alignment', nameKey: 'templates.alignmentName', category: 'AGI & AI safety', guide: 'safety', descriptionKey: 'templates.alignmentDesc', code: ALIGNMENT, tags: 'alignment outer inner robustness assurance reward hacking safety' },
+  { id: 'ai-debate', nameKey: 'templates.aiDebateName', category: 'AGI & AI safety', guide: 'safety', descriptionKey: 'templates.aiDebateDesc', code: AI_DEBATE, tags: 'scalable oversight debate judge safety alignment' },
+  { id: 'constitutional', nameKey: 'templates.constitutionalName', category: 'AGI & AI safety', guide: 'safety', descriptionKey: 'templates.constitutionalDesc', code: CONSTITUTIONAL, tags: 'constitutional ai principles rlaif self-critique feedback alignment' },
   { id: 'swiss-cheese', nameKey: 'templates.swissCheeseName', category: 'AGI & AI safety', guide: 'safety', descriptionKey: 'templates.swissCheeseDesc', build: swissCheese, tags: 'swiss cheese defence in depth safeguards layers safety' },
   { id: 'interpretability', nameKey: 'templates.interpretabilityName', category: 'AGI & AI safety', guide: 'safety', descriptionKey: 'templates.interpretabilityDesc', build: interpretability, tags: 'interpretability features circuits sparse autoencoder mechanistic activations' },
   { id: 'risk-management', nameKey: 'templates.riskManagementName', category: 'AGI & AI safety', guide: 'safety', descriptionKey: 'templates.riskManagementDesc', build: riskManagement, tags: 'ai risk management identify assess mitigate monitor govern matrix' },
@@ -680,13 +663,13 @@ const TEMPLATE_DEFS: TemplateDef[] = [
   { id: 'gcp', nameKey: 'templates.gcpName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.gcpDesc', code: SAMPLE_CODE.gcp, tags: 'gcp google analytics' },
   { id: 'event-driven', nameKey: 'templates.eventDrivenName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.eventDrivenDesc', code: EVENT_DRIVEN, tags: 'kafka events pubsub' },
   { id: 'cicd', nameKey: 'templates.cicdName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.cicdDesc', code: CICD, tags: 'devops github actions deploy' },
-  { id: 'c4-context', nameKey: 'templates.c4ContextName', category: 'Software architecture', guide: 'c4', descriptionKey: 'templates.c4ContextDesc', build: c4Context, tags: 'c4 context system landscape people external systems' },
-  { id: 'c4-container', nameKey: 'templates.c4ContainerName', category: 'Software architecture', guide: 'c4', descriptionKey: 'templates.c4ContainerDesc', build: c4Container, tags: 'c4 containers apps databases services' },
-  { id: 'c4-component', nameKey: 'templates.c4ComponentName', category: 'Software architecture', guide: 'c4', descriptionKey: 'templates.c4ComponentDesc', build: c4Component, tags: 'c4 components controllers modules' },
-  { id: 'kubernetes', nameKey: 'templates.kubernetesName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.kubernetesDesc', build: kubernetes, tags: 'kubernetes k8s cluster pods services ingress deployment helm' },
-  { id: 'zero-trust', nameKey: 'templates.zeroTrustName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.zeroTrustDesc', build: zeroTrust, tags: 'zero trust security identity access policy network' },
-  { id: 'threat-model', nameKey: 'templates.threatModelName', category: 'Software architecture', guide: 'dfd', descriptionKey: 'templates.threatModelDesc', build: threatModel, tags: 'threat model stride security trust boundary risks' },
-  { id: 'data-pipeline', nameKey: 'templates.dataPipelineName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.dataPipelineDesc', build: dataPipeline, tags: 'data pipeline etl elt lakehouse medallion warehouse analytics' },
+  { id: 'c4-context', nameKey: 'templates.c4ContextName', category: 'Software architecture', guide: 'c4', descriptionKey: 'templates.c4ContextDesc', code: SAMPLE_CODE.c4Context, tags: 'c4 context system landscape people external systems' },
+  { id: 'c4-container', nameKey: 'templates.c4ContainerName', category: 'Software architecture', guide: 'c4', descriptionKey: 'templates.c4ContainerDesc', code: SAMPLE_CODE.c4Container, tags: 'c4 containers apps databases services' },
+  { id: 'c4-component', nameKey: 'templates.c4ComponentName', category: 'Software architecture', guide: 'c4', descriptionKey: 'templates.c4ComponentDesc', code: SAMPLE_CODE.c4Component, tags: 'c4 components controllers modules' },
+  { id: 'kubernetes', nameKey: 'templates.kubernetesName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.kubernetesDesc', code: KUBERNETES, tags: 'kubernetes k8s cluster pods services ingress deployment helm' },
+  { id: 'zero-trust', nameKey: 'templates.zeroTrustName', category: 'Software architecture', guide: 'architecture', descriptionKey: 'templates.zeroTrustDesc', code: ZERO_TRUST, tags: 'zero trust security identity access policy network' },
+  { id: 'threat-model', nameKey: 'templates.threatModelName', category: 'Software architecture', guide: 'dfd', descriptionKey: 'templates.threatModelDesc', code: THREAT_MODEL, tags: 'threat model stride security trust boundary risks' },
+  { id: 'data-pipeline', nameKey: 'templates.dataPipelineName', category: 'Data engineering', guide: 'architecture', descriptionKey: 'templates.dataPipelineDesc', code: DATA_PIPELINE, tags: 'data pipeline etl elt lakehouse medallion warehouse analytics' },
   { id: 'network', nameKey: 'templates.networkName', category: 'Software architecture', guide: 'network', descriptionKey: 'templates.networkDesc', code: NETWORK, tags: 'it infrastructure lan wifi firewall router switch' },
   { id: 'flowchart', nameKey: 'templates.flowchartName', category: 'Flowcharts', guide: 'flowchart', descriptionKey: 'templates.flowchartDesc', code: SAMPLE_CODE.flowchart, tags: 'process' },
   { id: 'signup-flow', nameKey: 'templates.signupFlowName', category: 'Flowcharts', guide: 'flowchart', descriptionKey: 'templates.signupFlowDesc', code: USER_SIGNUP, tags: 'mermaid ux flow' },
@@ -697,40 +680,41 @@ const TEMPLATE_DEFS: TemplateDef[] = [
   { id: 'user-flow', nameKey: 'templates.userFlowName', category: 'Flowcharts', guide: 'flowchart', descriptionKey: 'templates.userFlowDesc', code: USER_FLOW, tags: 'ux screens app journey checkout' },
   { id: 'sequence', nameKey: 'templates.sequenceName', category: 'UML & data', guide: 'sequence', descriptionKey: 'templates.sequenceDesc', code: SAMPLE_CODE.sequence, tags: 'interaction api' },
   { id: 'erd', nameKey: 'templates.erdName', category: 'UML & data', guide: 'erd', descriptionKey: 'templates.erdDesc', code: SAMPLE_CODE.erd, tags: 'entity relationship sql' },
-  { id: 'dfd', nameKey: 'templates.dfdName', category: 'UML & data', guide: 'dfd', descriptionKey: 'templates.dfdDesc', build: dfd, tags: 'data flow diagram dfd processes data stores external entities' },
-  { id: 'star-schema', nameKey: 'templates.starSchemaName', category: 'Data engineering', guide: 'erd', descriptionKey: 'templates.starSchemaDesc', build: starSchema, tags: 'star schema data warehouse fact dimension tables analytics' },
-  { id: 'chen-er', nameKey: 'templates.chenErName', category: 'UML & data', guide: 'erd', descriptionKey: 'templates.chenErDesc', build: chenEr, tags: 'chen entity relationship er attributes cardinality database' },
+  { id: 'dfd', nameKey: 'templates.dfdName', category: 'UML & data', guide: 'dfd', descriptionKey: 'templates.dfdDesc', code: DFD, tags: 'data flow diagram dfd processes data stores external entities' },
+  { id: 'star-schema', nameKey: 'templates.starSchemaName', category: 'Data engineering', guide: 'erd', descriptionKey: 'templates.starSchemaDesc', code: STAR_SCHEMA, tags: 'star schema data warehouse fact dimension tables analytics' },
+  { id: 'chen-er', nameKey: 'templates.chenErName', category: 'UML & data', guide: 'erd', descriptionKey: 'templates.chenErDesc', code: CHEN_ER, tags: 'chen entity relationship er attributes cardinality database' },
   { id: 'class', nameKey: 'templates.className', category: 'UML & data', guide: 'class', descriptionKey: 'templates.classDesc', code: SAMPLE_CODE.mermaidClass, tags: 'uml oop mermaid' },
   { id: 'state', nameKey: 'templates.stateName', category: 'UML & data', guide: 'state', descriptionKey: 'templates.stateDesc', code: SAMPLE_CODE.mermaidState, tags: 'uml mermaid' },
   { id: 'activity', nameKey: 'templates.activityName', category: 'UML & data', guide: 'activity', descriptionKey: 'templates.activityDesc', code: ACTIVITY, tags: 'uml activity workflow fork join parallel' },
   { id: 'usecase', nameKey: 'templates.usecaseName', category: 'UML & data', guide: 'usecase', descriptionKey: 'templates.usecaseDesc', code: USE_CASE, tags: 'uml use case actors goals requirements' },
   { id: 'component', nameKey: 'templates.componentName', category: 'UML & data', guide: 'component', descriptionKey: 'templates.componentDesc', code: COMPONENT, tags: 'uml component interfaces modules' },
-  { id: 'deployment', nameKey: 'templates.deploymentName', category: 'UML & data', guide: 'deployment', descriptionKey: 'templates.deploymentDesc', build: deployment, tags: 'uml deployment nodes servers devices artifacts infrastructure' },
+  { id: 'deployment', nameKey: 'templates.deploymentName', category: 'UML & data', guide: 'deployment', descriptionKey: 'templates.deploymentDesc', code: DEPLOYMENT, tags: 'uml deployment nodes servers devices artifacts infrastructure' },
   { id: 'object', nameKey: 'templates.objectName', category: 'UML & data', guide: 'object', descriptionKey: 'templates.objectDesc', build: objectDiagram, tags: 'uml object instances snapshot' },
-  { id: 'package', nameKey: 'templates.packageName', category: 'UML & data', guide: 'package', descriptionKey: 'templates.packageDesc', build: packageDiagram, tags: 'uml package namespaces modules dependencies' },
+  { id: 'package', nameKey: 'templates.packageName', category: 'UML & data', guide: 'package', descriptionKey: 'templates.packageDesc', code: PACKAGE, tags: 'uml package namespaces modules dependencies' },
   { id: 'timing', nameKey: 'templates.timingName', category: 'UML & data', guide: 'timing', descriptionKey: 'templates.timingDesc', build: timing, tags: 'uml timing states time waveform' },
-  { id: 'communication', nameKey: 'templates.communicationName', category: 'UML & data', guide: 'communication', descriptionKey: 'templates.communicationDesc', build: communication, tags: 'uml communication collaboration numbered messages' },
-  { id: 'interaction-overview', nameKey: 'templates.interactionOverviewName', category: 'UML & data', guide: 'interaction', descriptionKey: 'templates.interactionOverviewDesc', build: interactionOverview, tags: 'uml interaction overview frames ref sd' },
+  { id: 'communication', nameKey: 'templates.communicationName', category: 'UML & data', guide: 'communication', descriptionKey: 'templates.communicationDesc', code: COMMUNICATION, tags: 'uml communication collaboration numbered messages' },
+  { id: 'interaction-overview', nameKey: 'templates.interactionOverviewName', category: 'UML & data', guide: 'interaction', descriptionKey: 'templates.interactionOverviewDesc', code: INTERACTION_OVERVIEW, tags: 'uml interaction overview frames ref sd' },
   { id: 'composite-structure', nameKey: 'templates.compositeStructureName', category: 'UML & data', guide: 'composite', descriptionKey: 'templates.compositeStructureDesc', build: compositeStructure, tags: 'uml composite structure parts ports' },
   { id: 'profile', nameKey: 'templates.profileName', category: 'UML & data', guide: 'profile', descriptionKey: 'templates.profileDesc', build: profile, tags: 'uml profile stereotypes metaclass extension' },
   { id: 'fishbone', nameKey: 'templates.fishboneName', category: 'Process & business', guide: 'fishbone', descriptionKey: 'templates.fishboneDesc', build: fishbone, tags: 'ishikawa cause effect root cause quality' },
   { id: 'value-stream', nameKey: 'templates.valueStreamName', category: 'Process & business', guide: 'valuestream', descriptionKey: 'templates.valueStreamDesc', build: valueStream, tags: 'vsm lean manufacturing lead time' },
   { id: 'sipoc', nameKey: 'templates.sipocName', category: 'Process & business', guide: 'sipoc', descriptionKey: 'templates.sipocDesc', build: sipoc, tags: 'six sigma suppliers inputs outputs customers' },
   { id: 'raci', nameKey: 'templates.raciName', category: 'Process & business', guide: 'raci', descriptionKey: 'templates.raciDesc', build: raci, tags: 'responsibility matrix roles responsible accountable consulted informed' },
-  { id: 'pdca', nameKey: 'templates.pdcaName', category: 'Process & business', guide: 'pdca', descriptionKey: 'templates.pdcaDesc', build: pdca, tags: 'plan do check act deming cycle continuous improvement' },
+  { id: 'pdca', nameKey: 'templates.pdcaName', category: 'Process & business', guide: 'pdca', descriptionKey: 'templates.pdcaDesc', code: PDCA, tags: 'plan do check act deming cycle continuous improvement' },
   { id: 'funnel', nameKey: 'templates.funnelName', category: 'Process & business', guide: 'funnel', descriptionKey: 'templates.funnelDesc', build: funnel, tags: 'sales marketing conversion' },
   { id: 'business-model-canvas', nameKey: 'templates.businessModelCanvasName', category: 'Process & business', descriptionKey: 'templates.businessModelCanvasDesc', build: businessModelCanvas, tags: 'bmc business model canvas value proposition partners revenue costs strategy' },
   { id: 'flywheel', nameKey: 'templates.flywheelName', category: 'Process & business', descriptionKey: 'templates.flywheelDesc', build: flywheel, tags: 'flywheel growth loop cycle momentum marketing' },
-  { id: 'service-blueprint', nameKey: 'templates.serviceBlueprintName', category: 'Process & business', guide: 'journey', descriptionKey: 'templates.serviceBlueprintDesc', build: serviceBlueprint, tags: 'service blueprint frontstage backstage line of visibility customer experience cx' },
-  { id: 'fault-tree', nameKey: 'templates.faultTreeName', category: 'Process & business', guide: 'faulttree', descriptionKey: 'templates.faultTreeDesc', build: faultTree, tags: 'fault tree analysis fta and or gate reliability risk failure root cause' },
+  { id: 'service-blueprint', nameKey: 'templates.serviceBlueprintName', category: 'Process & business', guide: 'journey', descriptionKey: 'templates.serviceBlueprintDesc', code: SERVICE_BLUEPRINT, tags: 'service blueprint frontstage backstage line of visibility customer experience cx' },
+  { id: 'fault-tree', nameKey: 'templates.faultTreeName', category: 'Process & business', guide: 'faulttree', descriptionKey: 'templates.faultTreeDesc', code: FAULT_TREE, tags: 'fault tree analysis fta and or gate reliability risk failure root cause' },
   { id: 'causal-loop', nameKey: 'templates.causalLoopName', category: 'Process & business', guide: 'causalloop', descriptionKey: 'templates.causalLoopDesc', build: causalLoop, tags: 'causal loop diagram cld systems thinking feedback reinforcing balancing' },
   { id: 'org', nameKey: 'templates.orgName', category: 'Process & business', guide: 'org', descriptionKey: 'templates.orgDesc', code: ORG_CHART, tags: 'organization hierarchy' },
-  { id: 'roadmap', nameKey: 'templates.roadmapName', category: 'Planning & strategy', guide: 'roadmap', descriptionKey: 'templates.roadmapDesc', build: roadmap, tags: 'timeline quarters' },
-  { id: 'gantt', nameKey: 'templates.ganttName', category: 'Planning & strategy', guide: 'gantt', descriptionKey: 'templates.ganttDesc', build: gantt, tags: 'gantt schedule project plan timeline tasks dependencies milestone' },
-  { id: 'pert', nameKey: 'templates.pertName', category: 'Planning & strategy', descriptionKey: 'templates.pertDesc', build: pert, tags: 'pert cpm critical path network schedule project slack float' },
-  { id: 'okr-tree', nameKey: 'templates.okrTreeName', category: 'Planning & strategy', descriptionKey: 'templates.okrTreeDesc', build: okrTree, tags: 'okr objectives key results goals tree initiatives' },
+  { id: 'roadmap', nameKey: 'templates.roadmapName', category: 'Planning & strategy', guide: 'roadmap', descriptionKey: 'templates.roadmapDesc', code: ROADMAP, tags: 'timeline quarters gantt plan' },
+  { id: 'gantt', nameKey: 'templates.ganttName', category: 'Planning & strategy', guide: 'gantt', descriptionKey: 'templates.ganttDesc', code: GANTT, tags: 'gantt schedule project plan timeline tasks dependencies milestone' },
+  { id: 'pert', nameKey: 'templates.pertName', category: 'Planning & strategy', descriptionKey: 'templates.pertDesc', code: PERT, tags: 'pert cpm critical path network schedule project slack float' },
+  { id: 'okr-tree', nameKey: 'templates.okrTreeName', category: 'Planning & strategy', descriptionKey: 'templates.okrTreeDesc', code: OKR_TREE, tags: 'okr objectives key results goals tree initiatives' },
   { id: 'timeline', nameKey: 'templates.timelineName', category: 'Planning & strategy', guide: 'timeline', descriptionKey: 'templates.timelineDesc', code: TIMELINE, tags: 'milestones schedule dates' },
   { id: 'journey', nameKey: 'templates.journeyName', category: 'Planning & strategy', guide: 'journey', descriptionKey: 'templates.journeyDesc', build: journeyMap, tags: 'ux user research' },
+  { id: 'journey-scores', nameKey: 'templates.journeyScoresName', category: 'Planning & strategy', guide: 'journey', descriptionKey: 'templates.journeyScoresDesc', code: JOURNEY, tags: 'ux user journey customer experience cx scores feelings mermaid' },
   { id: 'swot', nameKey: 'templates.swotName', category: 'Planning & strategy', guide: 'swot', descriptionKey: 'templates.swotDesc', build: swot, tags: 'strategy' },
   { id: 'eisenhower', nameKey: 'templates.eisenhowerName', category: 'Planning & strategy', guide: 'matrix', descriptionKey: 'templates.eisenhowerDesc', build: eisenhower, tags: 'priority 2x2' },
   { id: 'lean', nameKey: 'templates.leanName', category: 'Planning & strategy', guide: 'lean', descriptionKey: 'templates.leanDesc', build: leanCanvas, tags: 'startup business model' },
@@ -745,11 +729,11 @@ const TEMPLATE_DEFS: TemplateDef[] = [
   { id: 'brainstorm', nameKey: 'templates.brainstormName', category: 'Brainstorming', guide: 'brainstorm', descriptionKey: 'templates.brainstormDesc', build: brainstorm, tags: 'ideas stickies' },
   { id: 'affinity', nameKey: 'templates.affinityName', category: 'Brainstorming', guide: 'brainstorm', descriptionKey: 'templates.affinityDesc', build: affinity, tags: 'affinity diagram kj method clustering research synthesis stickies' },
   { id: 'empathy-map', nameKey: 'templates.empathyMapName', category: 'Brainstorming', descriptionKey: 'templates.empathyMapDesc', build: empathyMap, tags: 'empathy map persona says thinks does feels ux research' },
-  { id: 'concept-map', nameKey: 'templates.conceptMapName', category: 'Brainstorming', descriptionKey: 'templates.conceptMapDesc', build: conceptMap, tags: 'concept map knowledge linking words education' },
+  { id: 'concept-map', nameKey: 'templates.conceptMapName', category: 'Brainstorming', descriptionKey: 'templates.conceptMapDesc', code: CONCEPT_MAP, tags: 'concept map knowledge linking words education' },
   { id: 'mindmap', nameKey: 'templates.mindmapName', category: 'Brainstorming', guide: 'mindmap', descriptionKey: 'templates.mindmapDesc', code: MIND_MAP, tags: 'ideas tree' },
   { id: 'kanban', nameKey: 'templates.kanbanName', category: 'Agile', guide: 'kanban', descriptionKey: 'templates.kanbanDesc', code: KANBAN, tags: 'tasks board scrum' },
   { id: 'retro', nameKey: 'templates.retroName', category: 'Agile', guide: 'retro', descriptionKey: 'templates.retroDesc', build: retrospective, tags: 'scrum retro team' },
-  { id: 'story-map', nameKey: 'templates.storyMapName', category: 'Agile', descriptionKey: 'templates.storyMapDesc', build: storyMap, tags: 'user story map backbone releases mvp agile backlog' },
+  { id: 'story-map', nameKey: 'templates.storyMapName', category: 'Agile', descriptionKey: 'templates.storyMapDesc', code: STORY_MAP, tags: 'user story map backbone releases mvp agile backlog' },
   { id: 'meeting', nameKey: 'templates.meetingName', category: 'Agile', descriptionKey: 'templates.meetingDesc', build: meetingNotes, tags: 'agenda minutes' },
   { id: 'iphone-app', nameKey: 'templates.iphoneAppName', category: 'Wireframes & mockups', guide: 'wireframe', descriptionKey: 'templates.iphoneAppDesc', build: iphoneApp, tags: 'iphone ios mobile phone login sign in screen wireframe' },
   { id: 'mobile-flow', nameKey: 'templates.mobileFlowName', category: 'Wireframes & mockups', guide: 'wireframe', descriptionKey: 'templates.mobileFlowDesc', build: mobileFlow, tags: 'iphone ios screens prototype navigation wireframe' },
@@ -762,7 +746,7 @@ const TEMPLATE_DEFS: TemplateDef[] = [
   { id: 'web-landing', nameKey: 'templates.webLandingName', category: 'Wireframes & mockups', guide: 'wireframe', descriptionKey: 'templates.webLandingDesc', build: webLanding, tags: 'website browser landing page hero wireframe' },
   { id: 'desktop-app', nameKey: 'templates.desktopAppName', category: 'Wireframes & mockups', guide: 'wireframe', descriptionKey: 'templates.desktopAppDesc', build: desktopApp, tags: 'desktop application window mac windows sidebar wireframe' },
   { id: 'ui-kit', nameKey: 'templates.uiKitName', category: 'Wireframes & mockups', guide: 'wireframe', descriptionKey: 'templates.uiKitDesc', build: uiKit, tags: 'components widgets buttons inputs toggles controls wireframe' },
-  { id: 'sitemap', nameKey: 'templates.sitemapName', category: 'Wireframes & mockups', descriptionKey: 'templates.sitemapDesc', build: sitemap, tags: 'sitemap site map information architecture ia pages navigation' },
+  { id: 'sitemap', nameKey: 'templates.sitemapName', category: 'Wireframes & mockups', descriptionKey: 'templates.sitemapDesc', code: SITEMAP, tags: 'sitemap site map information architecture ia pages navigation' },
   { id: 'deck', nameKey: 'templates.deckName', category: 'Presentations', descriptionKey: 'templates.deckDesc', build: slideDeck, tags: 'slides present frames pitch' },
 ];
 

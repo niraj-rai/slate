@@ -71,4 +71,24 @@ export default {
   'lint.mermaidFixArrow': 'Change “->” to “-->”',
   /** {type} is a Mermaid diagram type such as gantt or pie */
   'lint.mermaidAsImage': 'Mermaid “{type}” diagrams are inserted as an image (not editable shapes).',
+
+  // C4 diagrams (C4-PlantUML / Mermaid C4 macros such as Person(…), Container(…), Rel(…)); macro names are code and never translated
+  /** {name} is the macro as typed */
+  'lint.c4UnknownMacro': '“{name}” isn’t a C4 macro, so it’s left out of the diagram',
+  /** {suggestion} is a C4 macro name such as Container */
+  'lint.c4UnknownMacroSuggest': '“{name}” isn’t a C4 macro. Did you mean {suggestion}?',
+  /** quick fix */
+  'lint.c4FixMacro': 'Change to {name}',
+  /** {alias} is the short name an element is given in its macro */
+  'lint.c4UnknownAlias': 'Nothing is called “{alias}”. Define it first, for example Person({alias}, "Name")',
+  /** {line} is where the alias is defined */
+  'lint.c4UsedBeforeDefined': '“{alias}” is used before it’s defined on line {line}. Move the definition above this line',
+  'lint.c4Duplicate': '“{alias}” is already defined on line {line}. Give each element its own alias',
+  'lint.c4NeedsAliasLabel': '{name} needs an alias and a label, for example {name}(api, "API")',
+  'lint.c4RelNeedsEnds': '{name} needs the two aliases it connects, for example {name}(web, api, "Calls")',
+  'lint.c4NotAMacro': 'This line isn’t a C4 macro. Write one such as Container(api, "API", "Go")',
+  'lint.c4UnclosedParen': '{name}( is never closed: add “)”',
+  'lint.c4Unclosed': 'This boundary’s “{” is never closed: add “}”',
+  'lint.c4ExtraBrace': 'This “}” has no boundary to close',
+  'lint.c4StrayBrace': 'This “{” has no boundary to open',
 } satisfies Record<string, string>;

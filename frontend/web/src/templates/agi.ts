@@ -24,24 +24,31 @@ const speculative = (h: Kit, x: number, y: number, w = 250) =>
 
 /* ---------- cognitive architecture ---------- */
 
-export function cognitiveArchitecture(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'Cognitive architecture of a general agent', 'The parts a general intelligence is often described as needing, and how information moves between them.')];
-  const env = h.shape('rectangle', 0, 40, 150, 420, 'Environment', { bg: TINT.green[1], stroke: TINT.green[0], roundness: true, fontSize: 18 });
-  const perception = block(h, 220, 40, 200, 80, 'Perception\nsee, hear, read', TINT.blue);
-  const world = block(h, 500, 40, 220, 80, 'World model\npredicts what happens next', TINT.purple, 14);
-  const memory = block(h, 220, 210, 200, 80, 'Memory\nshort and long term', TINT.yellow);
-  const reasoning = block(h, 500, 210, 220, 80, 'Reasoning and planning', TINT.orange);
-  const action = block(h, 220, 380, 200, 80, 'Action\nspeak, move, use tools', TINT.red, 14);
-  const goals = block(h, 800, 210, 200, 80, 'Goals and values', TINT.teal);
-  const learning = block(h, 800, 40, 200, 80, 'Learning\nupdates every part', TINT.gray, 14);
-  out.push(env, perception, world, memory, reasoning, action, goals, learning);
-  out.push(path(h, [[150, 80], [220, 80]], 'senses'), flow(h, perception, world), h.link(world, reasoning, 'arrow', '#495057', 'imagine'), h.link(memory, reasoning, 'arrow', '#495057', 'recall'));
-  out.push(h.link(perception, memory, 'arrow', '#495057', 'store'), flow(h, goals, reasoning, 'priorities'), path(h, [[610, 290], [610, 420], [420, 420]], 'decide'), path(h, [[220, 440], [150, 440]], 'acts'));
-  out.push(dashed(h.link(learning, world, 'arrow', MUTED)));
-  out.push(speculative(h, 800, 360));
-  return out;
-}
+export const COGNITIVE_ARCHITECTURE = `// Cognitive architecture of a general agent (conceptual)
+title Cognitive architecture of a general agent
+subtitle The parts a general intelligence is often described as needing, and how information moves between them.
+direction down
+
+Environment [color: green, icon: globe]
+Perception [color: blue, label: "Perception\\nsee, hear, read"]
+World model [color: purple, label: "World model\\npredicts what happens next"]
+Memory [color: yellow, label: "Memory\\nshort and long term"]
+Reasoning and planning [color: orange]
+Goals and values [color: teal]
+Action [color: red, label: "Action\\nspeak, move, use tools"]
+Learning [color: gray, label: "Learning\\nupdates every part"]
+Note [shape: sticky, color: gray, label: "Conceptual: how the idea is usually explained, not a design of a real system."]
+
+Environment > Perception: senses
+Perception > World model
+Perception > Memory: store
+World model > Reasoning and planning: imagine
+Memory > Reasoning and planning: recall
+Goals and values > Reasoning and planning: priorities
+Reasoning and planning > Action: decide
+Environment < Action: acts
+Learning --> World model
+`;
 
 /* ---------- recursive self-improvement ---------- */
 
@@ -112,70 +119,75 @@ export function takeoff(style: StyleDefaults): XElement[] {
 
 /* ---------- alignment overview ---------- */
 
-export function alignmentOverview(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'AI alignment: the parts of the problem', 'An AI system is aligned when it reliably does what its developers and users intend. Each branch can fail in its own way.')];
-  const root = block(h, 420, 0, 300, 70, 'Aligned AI system', TINT.green, 20);
-  out.push(root);
-  const parts: [string, string, string, Tint][] = [
-    ['Outer alignment', 'The objective we train on\nmatches what we intend', 'Reward hacking: scores well,\nmisses the point', TINT.blue],
-    ['Inner alignment', 'The goals the model learns\nmatch the objective', 'Goal misgeneralisation:\nlearned the wrong goal', TINT.purple],
-    ['Robustness', 'Stays safe in new situations\nand under attack', 'Jailbreaks, distribution\nshift', TINT.orange],
-    ['Assurance', 'We can check and correct\nwhat it does', 'Hidden behaviour we\ncannot detect', TINT.teal],
-  ];
-  parts.forEach(([name, desc, failure, color], i) => {
-    const x = i * 290;
-    const b = block(h, x, 160, 260, 100, `${name}\n${desc}`, color, 14);
-    const f = h.shape('rectangle', x, 330, 260, 80, failure, { bg: TINT.red[1], stroke: TINT.red[0], fontSize: 13, roundness: true, strokeStyle: 'dashed' });
-    out.push(b, f, h.link(root, b, 'arrow', '#495057'), dashed(h.link(b, f, 'arrow', TINT.red[0], 'can fail as')));
-  });
-  out.push(h.sticky(1180, 150, 'Tools that help: careful objectives, RLHF and constitutions, adversarial testing, interpretability, oversight.', STICKY.yellow, 240, 160));
-  return out;
-}
+export const ALIGNMENT = `// AI alignment: the parts of the problem
+title AI alignment: the parts of the problem
+subtitle An AI system is aligned when it reliably does what its developers and users intend. Each branch can fail in its own way.
+direction down
+
+Aligned AI system [color: green]
+Outer alignment [color: blue, label: "Outer alignment\\nThe objective we train on\\nmatches what we intend"]
+Inner alignment [color: purple, label: "Inner alignment\\nThe goals the model learns\\nmatch the objective"]
+Robustness [color: orange, label: "Robustness\\nStays safe in new situations\\nand under attack"]
+Assurance [color: teal, label: "Assurance\\nWe can check and correct\\nwhat it does"]
+Reward hacking [color: red, label: "Reward hacking: scores well,\\nmisses the point"]
+Goal misgeneralisation [color: red, label: "Goal misgeneralisation:\\nlearned the wrong goal"]
+Jailbreaks [color: red, label: "Jailbreaks, distribution\\nshift"]
+Hidden behaviour [color: red, label: "Hidden behaviour we\\ncannot detect"]
+Note [shape: sticky, label: "Tools that help: careful objectives, RLHF and constitutions, adversarial testing, interpretability, oversight."]
+
+Aligned AI system > Outer alignment, Inner alignment, Robustness, Assurance
+Outer alignment --> Reward hacking: can fail as [color: red]
+Inner alignment --> Goal misgeneralisation: can fail as [color: red]
+Robustness --> Jailbreaks: can fail as [color: red]
+Assurance --> Hidden behaviour: can fail as [color: red]
+`;
 
 /* ---------- AI debate (scalable oversight) ---------- */
 
-export function aiDebate(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'Scalable oversight: AI debate', 'Two AI systems argue opposite sides; a person who could not answer the question alone judges which argument holds up.')];
-  const question = block(h, 0, 150, 170, 80, 'Hard question', TINT.gray, 16);
-  const a = h.shape('rectangle', 260, 30, 200, 80, 'Debater A\nargues yes', { bg: TINT.blue[1], stroke: TINT.blue[0], roundness: true, fontSize: 15, icon: 'lucide:bot' });
-  const b = h.shape('rectangle', 260, 270, 200, 80, 'Debater B\nargues no', { bg: TINT.orange[1], stroke: TINT.orange[0], roundness: true, fontSize: 15, icon: 'lucide:bot' });
-  const transcript = h.shape('rectangle', 540, 110, 240, 160, 'Transcript\n\nA: claim + evidence\nB: points out a flaw\nA: answers the flaw\n…', {
-    bg: '#ffffff',
-    stroke: TINT.gray[0],
-    fontSize: 14,
-    textAlign: 'left',
-  });
-  const judge = h.shape('rectangle', 860, 150, 190, 80, 'Human judge', { bg: TINT.green[1], stroke: TINT.green[0], roundness: true, fontSize: 16, icon: 'lucide:user' });
-  const reward = block(h, 860, 330, 190, 80, 'Reward the more\nhonest debater', TINT.yellow, 14);
-  out.push(question, a, b, transcript, judge, reward);
-  out.push(flow(h, question, a), flow(h, question, b), flow(h, a, transcript), flow(h, b, transcript), flow(h, transcript, judge, 'reads'), flow(h, judge, reward, 'verdict'));
-  out.push(path(h, [[955, 410], [955, 450], [360, 450], [360, 350]], 'training signal', TINT.yellow[0], 'dashed'));
-  out.push(h.sticky(1110, 130, 'The bet: spotting a flaw in an argument is easier than finding the answer, so honesty wins the debate.', STICKY.yellow, 240, 150));
-  return out;
-}
+export const AI_DEBATE = `// Scalable oversight: AI debate
+title Scalable oversight: AI debate
+subtitle Two AI systems argue opposite sides; a person who could not answer the question alone judges which argument holds up.
+direction right
+
+Hard question [color: gray]
+Debater A [color: blue, icon: bot, label: "Debater A\\nargues yes"]
+Debater B [color: orange, icon: bot, label: "Debater B\\nargues no"]
+Transcript [label: "Transcript\\nA: claim + evidence\\nB: points out a flaw\\nA: answers the flaw\\n…"]
+Human judge [color: green, icon: user]
+Reward [color: yellow, label: "Reward the more\\nhonest debater"]
+Note [shape: sticky, label: "The bet: spotting a flaw in an argument is easier than finding the answer, so honesty wins the debate."]
+
+Hard question > Debater A, Debater B
+Debater A, Debater B > Transcript
+Transcript > Human judge: reads
+Human judge > Reward: verdict
+Debater A, Debater B <-- Reward: training signal [color: yellow]
+`;
 
 /* ---------- constitutional feedback ---------- */
 
-export function constitutional(style: StyleDefaults): XElement[] {
-  const h = mk(style);
-  const out: XElement[] = [...title(h, 'Training with written principles (constitutional AI)', 'The model critiques and revises its own answers against a list of principles; an AI then labels preferences for training.')];
-  const principles = h.sticky(0, 0, 'Principles\n• be helpful\n• be honest\n• avoid harm\n• explain refusals', STICKY.yellow, 200, 180);
-  const prompt = block(h, 260, 40, 160, 70, 'Prompt', TINT.gray, 16);
-  const draft = block(h, 480, 40, 180, 70, 'Model drafts\nan answer', TINT.blue, 14);
-  const critique = block(h, 720, 40, 200, 70, 'Critiques it\nagainst a principle', TINT.orange, 14);
-  const revise = block(h, 980, 40, 180, 70, 'Revises the\nanswer', TINT.green, 14);
-  const labels = block(h, 980, 240, 180, 80, 'AI picks the better\nof two answers', TINT.purple, 14);
-  const train = block(h, 720, 240, 200, 80, 'Train with RL from\nAI feedback', TINT.blue, 14);
-  const model = block(h, 480, 240, 180, 80, 'Updated model', TINT.green, 16);
-  out.push(principles, prompt, draft, critique, revise, labels, train, model);
-  out.push(flow(h, prompt, draft), flow(h, draft, critique), flow(h, critique, revise), flow(h, revise, labels, 'revised answers'), flow(h, labels, train, 'preference data'), flow(h, train, model));
-  out.push(dashed(h.link(model, draft, 'arrow', MUTED, 'next round')));
-  out.push(path(h, [[100, 180], [100, 380], [1070, 380], [1070, 320]], 'guides the labels', TINT.yellow[0], 'dashed'));
-  out.push(path(h, [[200, 20], [820, 20], [820, 40]], 'guides the critique', TINT.yellow[0], 'dashed'));
-  return out;
-}
+export const CONSTITUTIONAL = `// Training with written principles (constitutional AI)
+title Training with written principles (constitutional AI)
+subtitle The model critiques and revises its own answers against a list of principles; an AI then labels preferences for training.
+direction right
+
+Principles [shape: sticky, label: "Principles\\n• be helpful\\n• be honest\\n• avoid harm\\n• explain refusals"]
+Prompt [color: gray]
+Model drafts [color: blue, label: "Model drafts\\nan answer"]
+Critique [color: orange, label: "Critiques it\\nagainst a principle"]
+Revise [color: green, label: "Revises the\\nanswer"]
+AI labels [color: purple, label: "AI picks the better\\nof two answers"]
+Train [color: blue, label: "Train with RL from\\nAI feedback"]
+Updated model [color: green]
+
+Prompt > Model drafts > Critique > Revise
+Revise > AI labels: revised answers
+Train < AI labels: preference data
+Updated model < Train
+Model drafts <-- Updated model: next round [color: gray]
+Principles --> Critique: guides the critique [color: yellow]
+Principles --> AI labels: guides the labels [color: yellow]
+`;
 
 /* ---------- defence in depth (Swiss cheese) ---------- */
 

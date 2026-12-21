@@ -15,9 +15,9 @@ const b = createElement('rectangle', { id: 'b', groupIds: ['g'] });
 const c = createElement('rectangle', { id: 'c', groupIds: ['g'], locked: true });
 
 describe('context menu entries', () => {
-  it('on empty canvas: paste, select all, auto-layout, grid and zoom', () => {
+  it('on empty canvas: paste, select all, auto-layout, convert to code, grid and zoom', () => {
     const entries = buildContextMenu('canvas', { ...base, elements: [a], selectedIds: [] });
-    expect(ids(entries)).toEqual(['paste', 'selectAll', 'layout.auto', 'layout.vertical', 'layout.horizontal', 'insertTableShape', 'insertLegend', 'insertImage', 'grid', 'snap', 'zoomIn', 'zoomOut', 'zoomReset', 'zoomFit']);
+    expect(ids(entries)).toEqual(['paste', 'selectAll', 'layout.auto', 'layout.vertical', 'layout.horizontal', 'convertToCode', 'insertTableShape', 'insertLegend', 'insertImage', 'grid', 'snap', 'zoomIn', 'zoomOut', 'zoomReset', 'zoomFit']);
     expect(entries.find((e) => e.kind === 'action' && e.id === 'grid')).toMatchObject({ checked: true });
     expect(entries.find((e) => e.kind === 'action' && e.id === 'snap')).toMatchObject({ checked: false });
   });
@@ -36,6 +36,12 @@ describe('context menu entries', () => {
     const coded = createElement('rectangle', { id: 'd', meta: { source: 'code', diagram: 'x' } });
     expect(ids(buildContextMenu('selection', { ...base, elements: [coded], selectedIds: ['d'] }))).toContain('layout.horizontal');
     expect(ids(buildContextMenu('canvas', { ...base, elements: [], selectedIds: [] }))).not.toContain('layout.vertical');
+  });
+
+  it('converts the selection, or the whole board, to code, but not an empty board', () => {
+    expect(ids(buildContextMenu('selection', { ...base, elements: [a, b], selectedIds: ['a'] }))).toContain('convertToCode');
+    expect(ids(buildContextMenu('canvas', { ...base, elements: [a], selectedIds: [] }))).toContain('convertToCode');
+    expect(ids(buildContextMenu('canvas', { ...base, elements: [], selectedIds: [] }))).not.toContain('convertToCode');
   });
 
   it('on several shapes: group, ungroup when grouped, align, and distribute from three', () => {

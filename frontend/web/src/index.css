@@ -6017,3 +6017,39 @@ textarea,
 .lg-preview.dark {
   filter: invert(93%) hue-rotate(180deg);
 }
+
+/* "Convert to code": over the code panel's editor (ui/ConvertBanner.tsx) */
+.convert-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--code-bg);
+  font-size: 12px;
+}
+.convert-head,
+.convert-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.convert-head .spacer {
+  flex: 1;
+}
+.convert-actions {
+  justify-content: flex-end;
+}
+.convert-summary,
+.convert-left-out {
+  margin: 0;
+  color: var(--muted);
+}
+.convert-left-out {
+  color: var(--text);
+}
+.convert-formats {
+  display: flex;
+  gap: 4px;
+}

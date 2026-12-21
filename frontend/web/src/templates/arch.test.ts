@@ -38,7 +38,7 @@ describe('software architecture and data templates', () => {
   it('label every C4 element with its kind, and draw relationships dashed', async () => {
     for (const id of ['c4-context', 'c4-container', 'c4-component']) {
       const all = await els(id);
-      const boxes = all.filter((e) => /\n\[(Person|Software System|External System|Component|Container[^\]]*)\]\n/.test(e.text));
+      const boxes = all.filter((e) => /\n\[(Person|Software System|External System|Component[^\]]*|Container[^\]]*)\]\n/.test(e.text));
       expect(boxes.length, id).toBeGreaterThanOrEqual(6);
       const rels = all.filter((e) => e.type === 'arrow' && e.startBinding);
       expect(rels.length, id).toBeGreaterThanOrEqual(5);
@@ -48,8 +48,9 @@ describe('software architecture and data templates', () => {
 
   it('draw DFD processes, stores and STRIDE threats; a star schema; Chen notation', async () => {
     const d = texts(await els('dfd'));
-    expect(d).toEqual(expect.arrayContaining(['1.0\nTake order', '2.0\nTake payment', '3.0\nShip order', 'D1', 'D2']));
+    expect(d).toEqual(expect.arrayContaining(['1.0\nTake order', '2.0\nTake payment', '3.0\nShip order', 'D1 Orders', 'D2 Customers']));
     const tm = texts(await els('threat-model'));
+    expect((await els('threat-model')).filter((e) => e.type === 'frame').map((e) => e.name)).toEqual(['Internet', 'App zone', 'Data zone']);
     for (const letter of 'STRIDE') expect(tm.some((t) => t.startsWith(`${letter} · `)), letter).toBe(true);
     const star = await els('star-schema');
     expect(star.filter((e) => e.type === 'arrow' && e.startArrowhead === 'bar' && e.endArrowhead === 'crowfoot')).toHaveLength(4);

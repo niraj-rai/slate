@@ -1,6 +1,7 @@
 /** Short syntax reference for the diagram language (shown in the code panel and given to the AI). */
 export const REFERENCE = `flowchart | sequence | erd | swimlane  (first line)
 title My system
+subtitle One line under the title
 direction right | down | left | up
 style clean | sketch
 edges straight | elbow | curved
@@ -8,6 +9,8 @@ edges straight | elbow | curved
 Node [icon: server, color: blue]
 Node [shape: cylinder | diamond | ellipse | sticky]
 Node [label: "Display text"]
+Node [label: "Name\\nsecond line"]  \\n breaks a line
+Node [shape: circle | start | end]
 
 group Backend [color: green] {
   Service A [icon: docker]
@@ -58,6 +61,38 @@ cloud:  aws-lambda  aws-s3  aws-dynamodb …
 
 MERMAID: paste Mermaid code (flowchart LR,
 graph TD, sequenceDiagram, erDiagram,
-classDiagram, stateDiagram-v2) and it is
+classDiagram, stateDiagram-v2, mindmap,
+timeline, kanban, gantt, journey,
+quadrantChart, requirementDiagram,
+block-beta, architecture-beta) and it is
 converted to editable shapes. Other Mermaid
-types (gantt, pie, mindmap…) become an image.`;
+types (pie, gitGraph, sankey, xychart…)
+become an image.
+
+C4: the C4-PlantUML macros, as in Mermaid's
+C4Context / C4Container / C4Component /
+C4Dynamic / C4Deployment (first line), or in
+@startuml … @enduml (!include lines skipped).
+Drawn as editable shapes, laid out top-down.
+title Online shop
+Person(alias, "Name", "Description")  also Person_Ext
+System(alias, "Name", "Description")  System_Ext
+  SystemDb SystemQueue (and _Ext)
+Container(alias, "Name", "Tech", "Description")
+  ContainerDb ContainerQueue (and _Ext)
+Component(alias, "Name", "Tech", "Description")
+  ComponentDb ComponentQueue (and _Ext)
+Enterprise_Boundary / System_Boundary /
+Container_Boundary / Boundary(alias, "Name", "type")
+Deployment_Node / Node(alias, "Name", "type") {
+  …elements and nested boundaries…
+}
+Rel(from, to, "Label", "Tech")  dashed arrow
+BiRel  both ways   Rel_Back  points back
+Rel_U / Rel_D / Rel_L / Rel_R  place the target
+  above / below / left / right
+RelIndex(1, from, to, "Label")  numbered step
+LAYOUT_LEFT_RIGHT()  flows across
+Define each alias before a Rel uses it.
+Styling macros (UpdateElementStyle, AddRelTag,
+SHOW_LEGEND()…) are accepted and ignored.`;

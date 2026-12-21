@@ -26,6 +26,7 @@ import {
   CloudDownload,
   CloudUpload,
   Code2,
+  FileCode2,
   Compass,
   Copy,
   CopyPlus,
@@ -109,6 +110,7 @@ import { legendFromDiagram, legendScope, placeLegend, selectedLegend } from '../
 import { openLegendEditor } from '../ui/legendEditorControl';
 import { toggleCopilot } from '../store/copilotDock';
 import { autoLayout } from '../lib/autoLayoutRun';
+import { convertToCode } from '../lib/convertToCode';
 
 /**
  * Every user action in one list. The command palette lists them, and the keyboard shortcuts
@@ -272,6 +274,11 @@ export const ACTIONS: Action[] = [
 
   // panels
   a('panel.code', 'panels', Code2, () => togglePanel('code'), { keys: '⌘K', keywords: 'mermaid dsl diagram code' }),
+  // the selection, or the whole board with nothing selected
+  a('convertToCode', 'panels', FileCode2, () => void convertToCode(), {
+    keywords: 'convert drawing diagram to code dsl mermaid export text hand drawn',
+    enabled: (s) => s.elements.length > 0 && s.presenting === null,
+  }),
   a('panel.ai', 'panels', Sparkles, toggleCopilot, { keys: '⌘J', keywords: 'copilot generate claude assistant' }),
   a('panel.library', 'panels', Shapes, () => togglePanel('library'), { keywords: 'icons aws azure gcp' }),
   a('panel.frames', 'panels', LayoutGrid, () => togglePanel('frames'), { keywords: 'slides order' }),

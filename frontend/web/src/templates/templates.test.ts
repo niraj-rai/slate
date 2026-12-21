@@ -42,6 +42,27 @@ describe('template catalogue', () => {
   });
 });
 
+describe('diagram code wherever the languages can draw it', () => {
+  // Hand-drawn on purpose: wireframes and the deck, fill-in canvases and matrices, spatial notations
+  // (charts, fishbone, Swiss cheese, gates on a timeline…) the layout would lose, and the
+  // journey map's emotion curve (its scores are code too: journey-scores). Any other template is code.
+  const SHAPES = [
+    'neural-network', 'cnn', 'rnn-lstm', 'transformer', 'rl-loop', 'genetic-algorithm', 'neuroevolution',
+    'self-improvement', 'capability-levels', 'takeoff', 'swiss-cheese', 'interpretability', 'risk-management',
+    'object', 'timing', 'composite-structure', 'profile',
+    'fishbone', 'value-stream', 'sipoc', 'raci', 'funnel', 'business-model-canvas', 'flywheel', 'causal-loop',
+    'journey', 'swot', 'eisenhower', 'lean', 'pyramid', 'venn', 'stakeholder', 'impact-effort', 'bcg', 'pestle', 'five-forces', 'decision-matrix',
+    'brainstorm', 'affinity', 'empathy-map', 'retro', 'meeting',
+    'iphone-app', 'mobile-flow', 'iphone-landscape', 'android-app', 'android-landscape', 'ipad-dashboard', 'ipad-form', 'android-tablet', 'web-landing', 'desktop-app', 'ui-kit',
+    'deck',
+  ];
+
+  it('keeps only the spatial templates as hand-placed shapes', () => {
+    expect(TEMPLATES.filter((t) => t.build).map((t) => t.id).sort()).toEqual([...SHAPES].sort());
+    for (const t of TEMPLATES) expect(!!t.code !== !!t.build, t.id).toBe(true);
+  });
+});
+
 describe.each(TEMPLATES.filter((t) => t.code).map((t) => [t.id, t] as const))('code template %s', (_, tpl) => {
   it('lints clean and lays out without errors', async () => {
     if (!/^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram|erDiagram|mindmap|timeline|kanban)/m.test(tpl.code!)) {
