@@ -96,7 +96,9 @@ test('a shape\'s Stroke and Background rows hold 10 swatches each, in the same c
   const xs = async (name: RegExp) => {
     const swatches = panel.getByRole('group', { name }).locator('.swatch');
     await expect(swatches).toHaveCount(10);
-    return Promise.all((await swatches.all()).map(async (s) => Math.round((await s.boundingBox())!.x)));
+    const xs = await Promise.all((await swatches.all()).map(async (s) => (await s.boundingBox())!.x));
+    // from the row's own start: on a tablet's sheet Stroke and Background sit side by side, not stacked
+    return xs.map((x) => Math.round(x - xs[0]));
   };
   expect(await xs(/^Background$/)).toEqual(await xs(/^Stroke$/));
 });
