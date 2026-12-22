@@ -91,7 +91,8 @@ test('draws shapes and arrows, converts them to code, and replaces the drawing f
   await expect(app.getByTestId('convert-summary')).toHaveText('Shapes: 3 · Connections: 2 · Groups: 0');
   await expect(app.getByTestId('convert-left-out')).toHaveText('Left out, and kept on the board as they are: Text boxes (1)');
   const code = app.locator('.code-panel .cm-content');
-  await expect(code).toContainText(`direction ${phone ? 'down' : 'right'}`);
+  // the code editor loads on its own, after the panel: give it time, as the code editor tests do
+  await expect(code).toContainText(`direction ${phone ? 'down' : 'right'}`, { timeout: 15_000 });
   await expect(code).toContainText('Web [shape: ellipse]');
   await expect(code).toContainText('Ok [shape: diamond]');
   await expect(code).toContainText('Web > API');

@@ -28,7 +28,7 @@ group Data [color: purple] {
 User > Web App: HTTPS
 Web App > CDN
 CDN > API Gateway
-API Gateway > Auth Service, Orders Service
+API Gateway > Orders Service, Auth Service
 Orders Service > Payments: charge
 Orders Service <> Postgres: SQL
 Auth Service > Redis: sessions

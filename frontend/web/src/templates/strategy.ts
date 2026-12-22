@@ -78,10 +78,10 @@ In-app tips [color: green]
 Better help articles [color: green]
 Live chat in week one [color: green]
 
-Objective > KR3, KR2, KR1
-KR1 > Sample data, Guided setup
-KR2 > In-app tips, Welcome checklist
-KR3 > Live chat in week one, Better help articles
+Objective > KR1, KR2, KR3
+KR1 > Guided setup, Sample data
+KR2 > Welcome checklist, In-app tips
+KR3 > Better help articles, Live chat in week one
 `;
 
 /* ---------- 2×2 matrices: impact / effort and BCG ---------- */

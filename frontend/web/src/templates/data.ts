@@ -34,8 +34,8 @@ group Serve [color: green] {
 }
 Alerts [icon: bell, color: red]
 
-Scheduler > Extract jobs: nightly
 App database, SaaS APIs, File drops > Extract jobs
+Scheduler > Extract jobs: nightly
 Extract jobs > Raw landing zone: Parquet, partitioned by date
 Raw landing zone > Staging tables: load as-is (ELT)
 Staging tables > SQL models: clean, join, conform
@@ -216,7 +216,7 @@ Tests and docs -- Staging models, Mart models
 Mart models > Semantic layer: metrics
 Semantic layer > BI dashboards, Notebooks
 Mart models > Reverse ETL: to business tools
-Orchestrator --> EL connectors, Staging models: schedule
+Orchestrator --> Staging models, EL connectors: schedule
 Data observability --> Cloud warehouse: freshness, volume
 `;
 
@@ -418,13 +418,13 @@ group Catalog [color: purple] {
 }
 Analyst [icon: user]
 
+Analyst > Search and discovery: find a trusted table
+Owners and glossary, Tags and PII flags -- Search and discovery
+Metadata crawler > Search and discovery
+Metadata crawler --> Revenue dashboard, fct_revenue, raw orders
 raw orders > stg_orders > fct_revenue
 raw customers > stg_customers > fct_revenue
-fct_revenue > Revenue dashboard, Churn model
-Metadata crawler --> raw orders, fct_revenue, Revenue dashboard
-Metadata crawler > Search and discovery
-Owners and glossary, Tags and PII flags -- Search and discovery
-Analyst > Search and discovery: find a trusted table
+fct_revenue > Churn model, Revenue dashboard
 `;
 
 export const SNOWFLAKE_SCHEMA = `// Snowflake schema: a star schema whose dimensions are normalised into further tables.
@@ -690,16 +690,16 @@ Retrain [icon: training, color: green]
 Unlabelled pool > Current model: score
 Current model > Uncertainty sampling: least confident first
 Uncertainty sampling > Pre-labels: batch to label
-Pre-labels > Annotators: correct, not start from blank
 Guidelines -- Annotators
+Pre-labels > Annotators: correct, not start from blank
 Gold questions --> Annotators: spot-check accuracy
 Annotators > Agreement check: two labels per item
-Agreement check > Labelled dataset: agree
 Agreement check > Adjudication: disagree
+Agreement check > Labelled dataset: agree
 Adjudication > Labelled dataset
 Guidelines <-- Adjudication: clarify edge cases
-Labelled dataset > Retrain
 Current model <-- Retrain: new version
+Labelled dataset > Retrain
 `;
 
 export const SYNTHETIC_DATA = `// Synthetic data generation: seed examples and a schema steer a generator model;
@@ -810,7 +810,7 @@ group Write path [color: green] {
 }
 
 User > Conversation buffer: message [animate: dots]
-System prompt, Conversation buffer, Retrieved context > Agent LLM
+Retrieved context, Conversation buffer, System prompt > Agent LLM
 Agent LLM <> SQL warehouse, Business APIs, Document search: tool calls
 Semantic memory, Episodic memory, User profile > Retrieved context: recall by relevance
 User < Agent LLM: answer
@@ -881,7 +881,7 @@ Modelling > Evaluation: candidate models
 Business understanding <-- Evaluation: does it meet the goal?
 Evaluation > Deployment: approved
 Business understanding <-- Deployment: next iteration
-Data -- Data understanding, Data preparation, Modelling
+Data -- Modelling, Data preparation, Data understanding
 `;
 
 export const ML_LIFECYCLE = `// The machine learning lifecycle, from framing the problem to monitoring in production.
@@ -1143,8 +1143,8 @@ Prediction log > Accuracy over time
 Data drift test, Prediction drift, Accuracy over time > Drift over threshold?
 Drift over threshold? > Alert owner: yes
 Drift over threshold? > Fresh training window: yes
-Fresh training window > Retraining pipeline > Champion vs challenger
 Deployed model < Champion vs challenger: challenger wins
+Fresh training window > Retraining pipeline > Champion vs challenger
 `;
 
 export const BATCH_VS_REALTIME = `// Batch vs real-time inference: score everything on a schedule and look results up,

@@ -150,3 +150,34 @@ Agent <-- Approved?: no`);
     }
   });
 });
+
+describe('siblings keep the order they are written in', () => {
+  // the shape whose text is `name`, and its centre across (down) or along (right) the flow
+  const across = async (code: string, names: string[], axis: 'x' | 'y') => {
+    const res = await generateFromCode(code);
+    expect(res.errors).toEqual([]);
+    return names.map((n) => {
+      const el = res.elements.find((e) => e.type !== 'arrow' && e.text === n)!;
+      return axis === 'x' ? el.x + el.width / 2 : el.y + el.height / 2;
+    });
+  };
+  const increasing = (xs: number[]) => xs.every((x, i) => i === 0 || x > xs[i - 1]);
+
+  it('in a tree drawn down: children and grandchildren left to right', async () => {
+    const code = `direction down
+Goal > One, Two, Three
+One > a, b
+Three > e, f`;
+    expect(increasing(await across(code, ['One', 'Two', 'Three'], 'x'))).toBe(true);
+    expect(increasing(await across(code, ['a', 'b', 'e', 'f'], 'x'))).toBe(true);
+  });
+
+  it('in a flow drawn right: branches top to bottom', async () => {
+    const code = `direction right
+Start > Check
+Check > Yes path: yes
+Check > No path: no
+Yes path, No path > Done`;
+    expect(increasing(await across(code, ['Yes path', 'No path'], 'y'))).toBe(true);
+  });
+});

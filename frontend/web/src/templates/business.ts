@@ -205,8 +205,9 @@ Do [shape: ellipse, color: green, label: "Do\\nTry the change on\\na small scale
 Check [shape: ellipse, color: yellow, label: "Check\\nMeasure the results"]
 Act [shape: ellipse, color: red, label: "Act\\nAdopt, adjust or\\ndrop the change"]
 
-Plan > Do > Check
+// the way back first, so Act sits on the left and the cycle runs clockwise
 Plan < Act
+Plan > Do > Check
 Act < Check
 `;
 

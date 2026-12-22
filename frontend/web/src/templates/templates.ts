@@ -9,6 +9,7 @@ import { affinity, bcgMatrix, businessModelCanvas, causalLoop, CONCEPT_MAP, deci
 import { AGENT_LOOP, AGENT_MEMORY, EVAL_LOOP, geneticAlgorithm, GUARDRAILS, HUMAN_IN_THE_LOOP, NEURO_SYMBOLIC, neuroevolution, PLANNER_EXECUTOR, ROUTER_HANDOFF } from './agents';
 import { AI_DEBATE, ALIGNMENT, capabilityLevels, COGNITIVE_ARCHITECTURE, CONSTITUTIONAL, interpretability, riskManagement, selfImprovement, swissCheese, takeoff } from './agi';
 import { AB_TESTING, AGENT_DATA_FLOW, BATCH_ETL, BATCH_VS_REALTIME, CATALOG_LINEAGE, CDC, CRISP_DM, DATA_MESH, DATA_OBSERVABILITY, DATA_SPLIT, DRIFT_RETRAINING, EMBEDDING_PIPELINE, EXPERIMENT_TRACKING, FEATURE_ENGINEERING, FEATURE_STORE, KAPPA_ARCH, LABELING_LOOP, LAMBDA_ARCH, LLM_EVAL_PIPELINE, LLM_FINETUNE_DATA, MEDALLION, ML_LIFECYCLE, MLOPS_PLATFORM, MODERN_DATA_STACK, NOTEBOOK_TO_PROD, ORCHESTRATION_DAG, PII_GUARDRAILS, RAG_INGESTION, REVERSE_ETL, SNOWFLAKE_SCHEMA, STREAMING, SYNTHETIC_DATA } from './data';
+import { AIOPS_AGENTS, ENTERPRISE_KG, GRAPH_RAG, INCIDENT_KG, ITOPS_KG, KNOWLEDGE_GRAPH, PREDICTIVE_KG, PRODUCT_KG } from './knowledge';
 import { CHEN_ER, DATA_PIPELINE, DFD, KUBERNETES, STAR_SCHEMA, THREAT_MODEL, ZERO_TRUST } from './arch';
 import { GANTT, JOURNEY, ROADMAP } from './planning-code';
 import { t, type TKey } from '../i18n';
@@ -283,7 +284,7 @@ group Data [color: purple] {
 }
 
 Users, Mobile > Ingress > API Gateway
-API Gateway > User Service, Catalog Service, Order Service
+API Gateway > Order Service, Catalog Service, User Service
 User Service > Users DB
 Catalog Service > Catalog DB
 Catalog Service > Cache
@@ -474,8 +475,8 @@ Orchestrator > Planner, Researcher, Coder: [animate: flow]
 Planner > LLM: reasoning [animate: dots]
 Researcher <> Vector DB: [animate: dots, speed: slow]
 Coder > MCP tools: tool calls [animate: dots, speed: fast]
-Coder > Critic: draft [animate: flow, enter: draw, order: 3]
 Orchestrator < Critic: approved [animate: flow, reverse: true, enter: draw, order: 3]
+Coder > Critic: draft [animate: flow, enter: draw, order: 3]
 Orchestrator - Agent loop: [animate: dots, speed: slow]
 Orchestrator --> API gateway: answer [animate: dots]
 `;
@@ -600,6 +601,14 @@ const TEMPLATE_DEFS: TemplateDef[] = [
   { id: 'human-in-the-loop', nameKey: 'templates.humanInTheLoopName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.humanInTheLoopDesc', code: HUMAN_IN_THE_LOOP, tags: 'human in the loop hitl approval review oversight' },
   { id: 'eval-loop', nameKey: 'templates.evalLoopName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.evalLoopDesc', code: EVAL_LOOP, tags: 'evaluator optimizer self critique reflection judge rubric evals' },
   { id: 'guardrails', nameKey: 'templates.guardrailsName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.guardrailsDesc', code: GUARDRAILS, tags: 'guardrails safety filters prompt injection moderation policy' },
+  { id: 'knowledge-graph', nameKey: 'templates.knowledgeGraphName', category: 'AI & agents', guide: 'architecture', descriptionKey: 'templates.knowledgeGraphDesc', code: KNOWLEDGE_GRAPH, tags: 'knowledge graph ontology entities relations triples semantic rdf neo4j' },
+  { id: 'enterprise-knowledge-graph', nameKey: 'templates.enterpriseKgName', category: 'AI & agents', guide: 'architecture', descriptionKey: 'templates.enterpriseKgDesc', code: ENTERPRISE_KG, tags: 'enterprise knowledge graph ekg cmdb assets applications components owners contacts products documents' },
+  { id: 'graph-rag', nameKey: 'templates.graphRagName', category: 'AI & agents', guide: 'architecture', descriptionKey: 'templates.graphRagDesc', code: GRAPH_RAG, tags: 'graphrag rag knowledge graph retrieval llm entity extraction vector citations' },
+  { id: 'itops-knowledge-graph', nameKey: 'templates.itopsKgName', category: 'AI & agents', guide: 'architecture', descriptionKey: 'templates.itopsKgDesc', code: ITOPS_KG, tags: 'it operations itsm itil cmdb ci assets incidents changes problems runbooks knowledge articles on-call knowledge graph' },
+  { id: 'product-knowledge-graph', nameKey: 'templates.productKgName', category: 'AI & agents', guide: 'architecture', descriptionKey: 'templates.productKgDesc', code: PRODUCT_KG, tags: 'product knowledge graph features versions releases docs faq support tickets customers' },
+  { id: 'incident-knowledge-graph', nameKey: 'templates.incidentKgName', category: 'AI & agents', guide: 'architecture', descriptionKey: 'templates.incidentKgDesc', code: INCIDENT_KG, tags: 'production incident knowledge graph sre alerts root cause change runbook responders postmortem' },
+  { id: 'aiops-agents', nameKey: 'templates.aiopsAgentsName', category: 'AI & agents', guide: 'agent', descriptionKey: 'templates.aiopsAgentsDesc', code: AIOPS_AGENTS, tags: 'agentic aiops incident agents detection correlation diagnosis remediation knowledge graph approval' },
+  { id: 'predictive-remediation', nameKey: 'templates.predictiveRemediationName', category: 'AI & agents', guide: 'architecture', descriptionKey: 'templates.predictiveRemediationDesc', code: PREDICTIVE_KG, tags: 'predictive aiops prediction anomaly remediation self-healing automation runbook knowledge graph' },
   { id: 'neural-network', nameKey: 'templates.neuralNetworkName', category: 'Machine learning', guide: 'neural', descriptionKey: 'templates.neuralNetworkDesc', build: neuralNetwork, tags: 'neural network mlp perceptron layers neurons deep learning' },
   { id: 'cnn', nameKey: 'templates.cnnName', category: 'Machine learning', guide: 'neural', descriptionKey: 'templates.cnnDesc', build: cnn, tags: 'cnn convolutional neural network vision image classification' },
   { id: 'rnn-lstm', nameKey: 'templates.rnnLstmName', category: 'Machine learning', guide: 'neural', descriptionKey: 'templates.rnnLstmDesc', build: rnnLstm, tags: 'rnn lstm recurrent sequence gates' },
