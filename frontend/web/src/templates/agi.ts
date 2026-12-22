@@ -181,8 +181,8 @@ Train [color: blue, label: "Train with RL from\\nAI feedback"]
 Updated model [color: green]
 
 Prompt > Model drafts > Critique > Revise
-Revise > AI labels: revised answers
 Train < AI labels: preference data
+Revise > AI labels: revised answers
 Updated model < Train
 Model drafts <-- Updated model: next round [color: gray]
 Principles --> Critique: guides the critique [color: yellow]

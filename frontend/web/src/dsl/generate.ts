@@ -197,6 +197,11 @@ function legendElement(d: Diagram, elements: XElement[], look: Look): XElement |
   return tag({ ...el, x, y });
 }
 
+/** Edges with their index, last first: the order to give dagre so siblings come out in written order. */
+function inWrittenOrder<T>(edges: T[]): [T, number][] {
+  return edges.map((e, i) => [e, i] as [T, number]).reverse();
+}
+
 /** Dagre's name for each direction, and the spacing flowcharts use (auto-layout lays shapes out the same way). */
 export const RANKDIR = { right: 'LR', left: 'RL', down: 'TB', up: 'BT' } as const;
 export const FLOW_SPACING = { nodesep: 50, ranksep: 90 } as const;
@@ -225,7 +230,9 @@ function generateFlowchart(d: Diagram, look: Look): XElement[] {
     if (n.parent && groupIds.has(n.parent)) g.setParent(el.id, groupIds.get(n.parent)!);
   });
 
-  d.edges.forEach((e, i) => {
+  // Edges go in last first: dagre puts the children it meets later before earlier ones, so this keeps
+  // siblings in the order they're written (`A > B, C, D` draws B, C, D left to right or top to bottom).
+  inWrittenOrder(d.edges).forEach(([e, i]) => {
     const a = nodeEls.get(e.from);
     const b = nodeEls.get(e.to);
     // dagre has no "same rank"; an edge left out of the ranking lets its ends share one
@@ -743,7 +750,7 @@ function generateErd(d: Diagram, look: Look): XElement[] {
     tables.set(t.name, { header, body });
     g.setNode(t.name, { width: w, height: headerH + bodyH });
   });
-  d.edges.forEach((e, i) => {
+  inWrittenOrder(d.edges).forEach(([e, i]) => {
     const [ft] = e.from.split('.');
     const [tt] = e.to.split('.');
     if (tables.has(ft) && tables.has(tt)) g.setEdge(ft, tt, {}, `r${i}`);
