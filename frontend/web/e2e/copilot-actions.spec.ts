@@ -308,6 +308,7 @@ test.describe('Copilot’s cards in the browser, on the person’s own key', () 
   test('Auto-layout from its quick actions keeps a flow that runs left to right', async ({ app }) => {
     await signedOut(app);
     await app.reload();
+    await expect(app.locator('.toolbar')).toBeVisible();
     // a flow drawn left to right, a little out of line: Start → Check → Done
     await app.evaluate(async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -315,13 +316,21 @@ test.describe('Copilot’s cards in the browser, on the person’s own key', () 
       const { useStore } = await load('/src/store/store.ts');
       const { createElement } = await load('/src/lib/element.ts');
       const { updateBoundArrows } = await load('/src/lib/geometry.ts');
+      const { initApp } = await load('/src/store/boards.ts');
+      // the app's start-up opens the last board, and its (empty) shapes would replace these if it
+      // finished after them: the run that gave the panel an empty board, so nothing to lay out
+      await initApp();
       const box = (id: string, x: number, y: number) => createElement('rectangle', { id, x, y, width: 140, height: 64, text: id, roughness: 0 });
       const link = (id: string, a: string, b: string) => createElement('arrow', { id, x: 0, y: 0, points: [[0, 0], [1, 1]], startBinding: { elementId: a }, endBinding: { elementId: b }, roughness: 0 });
       useStore.getState().set({ elements: updateBoundArrows([box('Start', 0, 0), box('Check', 420, 90), box('Done', 820, -40), link('e1', 'Start', 'Check'), link('e2', 'Check', 'Done')]), selectedIds: [] });
     });
+    await expect.poll(() => elementCount(app)).toBe(5);
     const frame = await openCopilot(app);
     await frame.getByTestId('copilot-add-context').click();
-    await frame.getByTestId('copilot-context-menu').getByRole('menuitem', { name: 'Auto-layout in the way it flows' }).click();
+    // offered once the panel has the board: it's off for an empty one
+    const autoLayout = frame.getByTestId('copilot-context-menu').getByRole('menuitem', { name: 'Auto-layout in the way it flows' });
+    await expect(autoLayout).toBeEnabled();
+    await autoLayout.click();
 
     const at = () =>
       app.evaluate(async () => {
