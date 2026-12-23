@@ -57,15 +57,17 @@ test.describe('skeleton loading states', () => {
   });
 
   test('the code editor shows a skeleton in its own box while it downloads', async ({ app }) => {
-    await slow(app, /\/src\/ui\/code\/CodeEditor\.tsx/, 1500);
+    // held back long enough for the checks below on a slow runner: the skeleton goes once it's in
+    await slow(app, /\/src\/ui\/code\/CodeEditor\.tsx/, 5000);
     await app.keyboard.press('ControlOrMeta+k');
     const skeleton = app.locator('.code-panel .code-editor.code-skeleton');
     await expect(skeleton).toBeVisible();
+    // measured first, while it's surely there
+    const before = await box(skeleton);
     await expect(skeleton).toHaveAttribute('aria-busy', 'true');
     await expect(skeleton.locator('.skeleton').first()).toHaveCSS('opacity', '1');
     await expect(announcer(app)).toHaveText(/Loading the code editor/);
     await shot(app, 'code-editor');
-    const before = await box(skeleton);
 
     const editor = app.locator('.code-panel .code-editor');
     await expect(app.locator('.code-panel .cm-content')).toBeVisible({ timeout: 15_000 });
