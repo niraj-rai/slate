@@ -16,6 +16,8 @@ export default defineConfig({
   grepInvert: /@server/,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // a whole run takes 15–23 minutes in CI: one that hangs fails here and still writes its report
+  globalTimeout: process.env.CI ? 40 * 60_000 : undefined,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
