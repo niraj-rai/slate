@@ -52,8 +52,10 @@ async function drawArrow(app: Page, from: Point, to: Point) {
 test('draws shapes and arrows, converts them to code, and replaces the drawing from it', async ({ app }) => {
   const vp = app.viewportSize()!;
   const phone = vp.width < 600;
-  // across on wide screens, down the middle on phones
-  const at = (i: number): Point => (phone ? [vp.width / 2, 230 + i * 150] : [vp.width / 2 - 300 + i * 300, vp.height / 2]);
+  // across on wide screens, down the middle on phones; clear of the screen's edges, where a drag scrolls
+  // the board (the slower the machine, the further) and the arrows would miss the shapes
+  const gap = Math.min(300, vp.width / 2 - 150);
+  const at = (i: number): Point => (phone ? [vp.width / 2, 230 + i * 150] : [vp.width / 2 + (i - 1) * gap, vp.height / 2]);
   const [web, api, ok] = [at(0), at(1), at(2)];
 
   await drawShape(app, 'o', web, 'Web');
@@ -130,6 +132,28 @@ test('draws shapes and arrows, converts them to code, and replaces the drawing f
   await app.locator('.canvas-container').focus();
   await app.keyboard.press('ControlOrMeta+z');
   await expect.poll(async () => (await elements(app)).map((e) => e.id).sort()).toEqual(drawn.map((e) => e.id).sort());
+});
+
+test('the code editor loads before the icons, which are big', async ({ app }) => {
+  const asked: string[] = [];
+  app.on('request', (r) => {
+    if (/CodeEditor\.tsx|icons\.json/.test(r.url())) asked.push(r.url().includes('CodeEditor') ? 'editor' : 'icons');
+  });
+  // held back, so that icons asked for at the same time would come first
+  await app.route(/\/src\/ui\/code\/CodeEditor\.tsx/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    asked.push('editor sent');
+    await route.continue();
+  });
+  const vp = app.viewportSize()!;
+  await drawShape(app, 'r', [vp.width / 2, vp.height / 2], 'API');
+  await app.keyboard.press('ControlOrMeta+Shift+P');
+  await app.keyboard.type('convert to code');
+  await expect(app.getByRole('dialog', { name: 'Command palette' }).getByRole('option').first()).toContainText('Convert to code');
+  await app.keyboard.press('Enter');
+  await expect(app.locator('.code-panel .cm-content')).toContainText('API');
+  await expect.poll(() => asked.includes('icons')).toBe(true);
+  expect(asked.slice(0, 3)).toEqual(['editor', 'editor sent', 'icons']);
 });
 
 test('says when there is nothing to convert', async ({ app }) => {

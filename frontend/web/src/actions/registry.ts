@@ -279,7 +279,7 @@ export const ACTIONS: Action[] = [
     keywords: 'convert drawing diagram to code dsl mermaid export text hand drawn',
     enabled: (s) => s.elements.length > 0 && s.presenting === null,
   }),
-  a('panel.ai', 'panels', Sparkles, toggleCopilot, { keys: '⌘J', keywords: 'copilot generate claude assistant' }),
+  a('panel.ai', 'panels', Sparkles, toggleCopilot, { keys: '⌘J', keywords: 'assist generate claude assistant' }),
   a('panel.library', 'panels', Shapes, () => togglePanel('library'), { keywords: 'icons aws azure gcp' }),
   a('panel.frames', 'panels', LayoutGrid, () => togglePanel('frames'), { keywords: 'slides order' }),
   a('panel.elements', 'panels', ListTree, () => togglePanel('elements'), { keys: '⌥⇧E', keywords: 'accessibility screen reader list shapes outline' }),

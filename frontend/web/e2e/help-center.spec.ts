@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect } from './fixtures';
+import { test, expect, reloadApp } from './fixtures';
 
 /**
  * Help's Diagram code, Diagram guide and Tips & tricks tabs: finding a kind of diagram, its
@@ -45,7 +45,6 @@ test.describe('Help: diagram code', () => {
 
   test('copies an example', async ({ app, browserName }) => {
     test.skip(browserName !== 'chromium', 'clipboard permissions are Chromium-only');
-    await app.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await openHelp(app, 'syntax');
     const section = app.locator('[data-syntax="state"]');
     await section.getByRole('button', { name: 'Copy' }).click();
@@ -103,7 +102,7 @@ test.describe('Help: tips & tricks', () => {
 
 test('Help reads right to left in Arabic, with code still left to right', async ({ app }) => {
   await app.evaluate(() => localStorage.setItem('slate:language', 'ar'));
-  await app.reload();
+  await reloadApp(app);
   await expect(app.locator('html')).toHaveAttribute('dir', 'rtl');
   await openHelp(app, 'syntax');
   const sample = app.locator('[data-syntax="flowchart"] .code-sample');

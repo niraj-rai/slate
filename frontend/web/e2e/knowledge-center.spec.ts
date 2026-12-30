@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { test, expect, isTouch, openMenu, menuRow } from './fixtures';
+import { test, expect, isTouch, openMenu, menuRow, reloadApp } from './fixtures';
 
 /**
  * The knowledge center (Help → Diagram guide), Explain this diagram, and handing a question to
@@ -146,7 +146,7 @@ test.describe('Ask Copilot from the knowledge center', () => {
   test.setTimeout(90_000);
   test('hands the selected object to the existing Copilot as one question', { tag: '@server' }, async ({ app }) => {
     const turns = await fakeCopilot(app);
-    await app.reload();
+    await reloadApp(app);
     await helpMenu(app, 'Diagram guide');
     await app.getByTestId('diagram-guide').locator('[data-guide="flowchart"]').click();
     await app.getByTestId('guide-insert').click();

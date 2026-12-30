@@ -5,10 +5,12 @@ import '@fontsource/kalam/700.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
+import '@fontsource/jetbrains-mono/400.css';
 import './index.css';
 import App from './App.tsx';
 import { setupPwa } from './pwa';
 import { initI18n } from './i18n';
+import { loadFonts } from './lib/fonts';
 import { loadClientConfig } from './platform/clientConfig';
 import { refresh } from './platform/session';
 import { embedRequest } from './lib/embed';
@@ -22,8 +24,9 @@ if (!embed) setupPwa();
 // only the server can say)
 void loadClientConfig().then((c) => c.signIn.enabled && refresh());
 
-// the saved (or browser) language loads before the first render, so the interface doesn't flash English
-void initI18n().then(() =>
+// the saved (or browser) language loads before the first render, so the interface doesn't flash English,
+// and so do the board fonts, for at most a second: text on a board is wrapped by its measured width
+void Promise.all([initI18n(), loadFonts(1000)]).then(() =>
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       {embed ? <EmbedApp /> : <App />}

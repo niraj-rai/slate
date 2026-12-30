@@ -247,7 +247,7 @@ describe('a turn in the browser', () => {
     expect(asked.model).toBe('claude-opus-5-5');
     expect(asked.output_config).toEqual({ effort: 'medium' });
     expect(asked.fallbacks).toBe('default');
-    expect(asked.system).toMatch(/^You are Copilot inside Slate/);
+    expect(asked.system).toMatch(/^You are Assist inside Slate/);
     expect(asked.tools.map((t) => t.name)).toEqual(['canvas_diagram_reference', 'canvas_diagram_check', 'canvas_search_library', 'canvas_read_elements', 'canvas_propose_changes']);
     const text = asked.messages[0].content.find((b) => b.type === 'text')!.text!;
     expect(text).toMatch(/^What their screen shows[\s\S]*<record-text>[\s\S]*<\/record-text>\n\nWhat is this\?$/);

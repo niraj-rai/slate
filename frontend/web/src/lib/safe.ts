@@ -29,6 +29,30 @@ purify.addHook("uponSanitizeAttribute", (node, data) => {
     data.keepAttr = false;
 });
 
+// a <style> inside an icon applies to the whole page, so one in a shared board could hide or cover
+// the app. Cloud icons colour their own shapes with it, through classes named after the icon
+// (`.AI-Hub_svg__cls-1{fill:#4285f4}`): only rules of that form are kept
+const ICON_SELECTOR = /^\.[\w-]+_svg__[\w-]+$/;
+const ICON_DECLARATION =
+  /^(?:(?:fill|stroke|stop-color)\s*:\s*(?:#[0-9a-f]{3,8}|[a-z]+)|(?:fill|clip)-rule\s*:\s*[a-z]+|(?:(?:fill|stroke|stop)-)?opacity\s*:\s*[\d.]+|(?:fill|stroke|clip-path|mask|filter)\s*:\s*url\(#[\w-]+\))$/i;
+function cleanIconCss(css: string): string {
+  let out = "";
+  for (const [, selectors, body] of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    const names = selectors.split(",").map((s) => s.trim());
+    if (!names.every((s) => ICON_SELECTOR.test(s))) continue;
+    const kept = body
+      .split(";")
+      .map((d) => d.trim())
+      .filter((d) => ICON_DECLARATION.test(d));
+    if (kept.length) out += `${names.join(",")}{${kept.join(";")}}`;
+  }
+  return out;
+}
+purify.addHook("uponSanitizeElement", (node, data) => {
+  if (data.tagName === "style")
+    node.textContent = cleanIconCss(node.textContent ?? "");
+});
+
 const svgCache = new Map<string, string>();
 
 /** Full-colour icon markup with scripts, event handlers, and foreign content removed. */

@@ -17,6 +17,8 @@ import { cn } from '../lib/cn';
 export interface SectionCardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
     /** The card's heading — 14 px, semibold. */
     title?: React.ReactNode;
+    /** An info icon after the title (`TermHelp`). Beside the heading, so it isn't read as part of it. */
+    help?: React.ReactNode;
     /** One line under the title, muted — what the card is about, or a total. */
     description?: React.ReactNode;
     /** Right of the title: a ghost button, a segmented control, a status pill. */
@@ -40,6 +42,7 @@ export interface SectionCardProps extends Omit<React.HTMLAttributes<HTMLElement>
 export const SectionCard = React.forwardRef<HTMLElement, SectionCardProps>(function SectionCard(
     {
         title,
+        help,
         description,
         action,
         footer,
@@ -76,9 +79,12 @@ export const SectionCard = React.forwardRef<HTMLElement, SectionCardProps>(funct
                 >
                     <div className="grid min-w-0 gap-px">
                         {title != null && (
-                            <Heading className="m-0 text-body-sm font-[620] tracking-[-0.003em] text-foreground">
-                                {title}
-                            </Heading>
+                            <div className="flex min-w-0 items-center gap-1">
+                                <Heading className="m-0 text-body-sm font-[620] tracking-[-0.003em] text-foreground">
+                                    {title}
+                                </Heading>
+                                {help}
+                            </div>
                         )}
                         {description != null && (
                             <p className="m-0 text-label text-muted-foreground">{description}</p>
@@ -248,7 +254,10 @@ export const ListRow = React.forwardRef<HTMLElement, ListRowProps>(function List
                         {title}
                     </b>
                     {description != null && (
-                        <span title={plainText(description)} className="truncate text-label text-muted-foreground">
+                        <span
+                            title={plainText(description)}
+                            className="truncate text-label text-muted-foreground"
+                        >
                             {description}
                         </span>
                     )}
@@ -336,7 +345,7 @@ export function ProgressBar({
     );
 }
 
-const CALLOUT_TONES: Record<StatusTone, { box: string; icon: string }> = {
+export const CALLOUT_TONES: Record<StatusTone, { box: string; icon: string }> = {
     info: {
         box: 'border-[color-mix(in_oklch,var(--primary)_35%,transparent)] bg-[color-mix(in_srgb,var(--primary)_6%,var(--card))]',
         icon: 'text-primary',

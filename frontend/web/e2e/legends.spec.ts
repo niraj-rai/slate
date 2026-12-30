@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { test, expect } from './fixtures';
+import { test, expect, reloadApp, copySelected } from './fixtures';
 
 /**
  * Diagram legends (src/lib/legend.ts, src/render/legendLayout.ts, src/ui/LegendEditor.tsx): made
@@ -163,7 +163,7 @@ test.describe('diagram legends', () => {
 
     // copy and paste: a second legend with the same items
     await app.locator('.canvas-container').focus();
-    await app.keyboard.press('ControlOrMeta+c');
+    await copySelected(app);
     await app.keyboard.press('ControlOrMeta+v');
     await expect.poll(async () => (await legends(app)).length).toBe(2);
     const [a, b] = await legends(app);
@@ -171,8 +171,7 @@ test.describe('diagram legends', () => {
 
     // saved with the board
     await app.waitForTimeout(1200);
-    await app.reload();
-    await expect(app.locator('.toolbar')).toBeVisible();
+    await reloadApp(app);
     await expect.poll(async () => (await legends(app)).length).toBe(2);
     expect((await legend(app)).legend).toMatchObject({ layout: 'horizontal', detail: 'detailed', boxed: false, title: 'Key' });
   });

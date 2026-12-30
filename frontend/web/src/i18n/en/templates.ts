@@ -226,7 +226,7 @@ export default {
   "templates.incidentKgName": "Production incident knowledge graph",
   "templates.incidentKgDesc": "One incident joined to its alerts, affected services, the change before it, root cause, runbook and responders.",
   "templates.aiopsAgentsName": "Agentic AIOps incident response",
-  "templates.aiopsAgentsDesc": "Agents detect, correlate, diagnose and fix incidents using a shared knowledge graph, with human approval.",
+  "templates.aiopsAgentsDesc": "Agents detect, correlate, diagnose and fix incidents using a shared knowledge graph, with human approval and an evaluation pipeline that gates every agent change.",
   "templates.predictiveRemediationName": "Predictive remediation knowledge graph",
   "templates.predictiveRemediationDesc": "Signals become a predicted failure, a recommended fix and an outcome that is written back to the graph.",
   "templates.geneticAlgorithmName": "Genetic algorithm",

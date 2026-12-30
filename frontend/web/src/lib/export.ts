@@ -6,13 +6,14 @@ import { getCommonBounds } from './geometry';
 import { ANIMATION_CSS } from './animation';
 import kalamUrl from '@fontsource/kalam/files/kalam-latin-400-normal.woff2?url';
 import kalamBoldUrl from '@fontsource/kalam/files/kalam-latin-700-normal.woff2?url';
+import monoUrl from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url';
 import { useStore } from '../store/store';
 import { t } from '../i18n';
 import { withPngSource, withSvgSource } from './sourceImage';
 
 const fontCss = new Map<string, string>();
-async function fontFace(url: string, weight: number) {
-  const key = `${weight}`;
+async function fontFace(family: string, url: string, weight: number) {
+  const key = `${family} ${weight}`;
   const cached = fontCss.get(key);
   if (cached !== undefined) return cached;
   let css = '';
@@ -20,7 +21,7 @@ async function fontFace(url: string, weight: number) {
     const buf = await (await fetch(url)).arrayBuffer();
     let bin = '';
     new Uint8Array(buf).forEach((b) => (bin += String.fromCharCode(b)));
-    css = `@font-face{font-family:Kalam;font-weight:${weight};src:url(data:font/woff2;base64,${btoa(bin)}) format('woff2');}`;
+    css = `@font-face{font-family:'${family}';font-weight:${weight};src:url(data:font/woff2;base64,${btoa(bin)}) format('woff2');}`;
   } catch {
     css = '';
   }
@@ -28,11 +29,12 @@ async function fontFace(url: string, weight: number) {
   return css;
 }
 
-/** The hand-drawn font, inlined so the file looks the same anywhere; the bold face only when something is bold. */
+/** The hand-drawn font, inlined so the file looks the same anywhere; its bold face and the code font only when something uses them. */
 async function embeddedFontCss(elements: XElement[]) {
-  const regular = await fontFace(kalamUrl, 400);
-  const bold = elements.some((e) => e.bold && e.fontFamily === 'hand') ? await fontFace(kalamBoldUrl, 700) : '';
-  return regular + bold;
+  const regular = await fontFace('Kalam', kalamUrl, 400);
+  const bold = elements.some((e) => e.bold && e.fontFamily === 'hand') ? await fontFace('Kalam', kalamBoldUrl, 700) : '';
+  const mono = elements.some((e) => e.fontFamily === 'mono') ? await fontFace('JetBrains Mono', monoUrl, 400) : '';
+  return regular + bold + mono;
 }
 
 export interface ExportOptions {

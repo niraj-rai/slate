@@ -1,5 +1,5 @@
 import type { CDPSession, Page, TestInfo } from '@playwright/test';
-import { test, expect, isTouch, openMenu, menuRow } from './fixtures';
+import { test, expect, isTouch, openMenu, menuRow, reloadApp } from './fixtures';
 
 /**
  * Smart guides (src/lib/smartGuides.ts): moving, resizing or drawing a shape near others lines it up
@@ -247,8 +247,7 @@ test.describe('smart guides', () => {
     expect((byId(s, 'b').x - byId(s, 'a').x) * s.viewport.zoom).toBeCloseTo(3, 0);
 
     await app.waitForTimeout(300);
-    await app.reload();
-    await expect(app.locator('.toolbar')).toBeVisible();
+    await reloadApp(app);
     expect((await snap(app)).smartGuides).toBe(false);
     await openMenu(app);
     await menuRow(app, 'View').click();

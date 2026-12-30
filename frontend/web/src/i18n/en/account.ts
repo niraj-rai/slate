@@ -1,11 +1,11 @@
 /** English source text for signing in, signing up and the account menu. Keys are prefixed with `account.`. */
 export default {
   // the brand panel beside the sign-in forms
-  'account.badge': 'Copilot · ask about your board, get diagrams and ideas',
+  'account.badge': '{assistant} · ask about your board, get diagrams and ideas',
   'account.headline': 'Your ideas, clearly diagrammed.',
   'account.tagDiagrams': 'Diagrams as code',
   'account.tagBoards': 'Boards',
-  'account.tagAssistant': 'Copilot',
+  'account.tagAssistant': '{assistant}',
   'account.tagLive': 'Live sessions',
   'account.metaNoAccount': 'Works without an account',
   'account.metaStorage': 'Canvas cloud or your own drive',

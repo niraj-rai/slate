@@ -1,3 +1,4 @@
+import { ASSISTANT } from '../../brand';
 import type Anthropic from '@anthropic-ai/sdk';
 import type { CopilotTransport, CopilotTurn } from '@slate/ui/src/copilot';
 import { BROWSER_MODELS, loadBrowserKey } from './key';
@@ -52,7 +53,7 @@ export function browserCopilotTransport(onKeyNeeded: () => void, onBoard: (id: s
     const model = BROWSER_MODELS.some((m) => m.id === input.model) ? input.model! : saved;
     if (!apiKey) {
       onKeyNeeded();
-      throw new BrowserTurnError('Add your Anthropic API key to use Copilot here.', 'auth');
+      throw new BrowserTurnError(`Add your Anthropic API key to use ${ASSISTANT} here.`, 'auth');
     }
 
     const conversationId = input.conversationId ?? `local_${crypto.randomUUID()}`;

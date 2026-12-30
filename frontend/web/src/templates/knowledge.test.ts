@@ -21,6 +21,11 @@ describe('knowledge graph templates', () => {
       expect(all, t).toContain(t);
   });
 
+  it('agentic AIOps graph has an evaluation pipeline that gates agent changes', async () => {
+    const all = await texts('aiops-agents');
+    for (const t of ['Replay set', 'Replay through the agents', 'root-cause accuracy', 'SRE review', 'Better than', 'Promote agents', 'autonomy limits']) expect(all, t).toContain(t);
+  });
+
   it('IT operations graph links CIs and assets to incidents, changes, runbooks and on-call contacts', async () => {
     const all = await texts('itops-knowledge-graph');
     for (const t of ['Configuration item', 'Asset', 'Incident', 'Change', 'Problem', 'Runbook', 'Knowledge article', 'On-call']) expect(all, t).toContain(t);

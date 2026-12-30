@@ -9,6 +9,7 @@ import { diagramCode, diagramIds, LEGACY, selectedDiagram } from '../dsl/diagram
 import { isC4, isMermaid } from '../dsl/mermaid-detect';
 import { REFERENCE } from '../dsl/reference';
 import type { EditorHandle } from './code/CodeEditor';
+import { loadIcons } from '../icons/registry';
 import { useT, type TKey } from '../i18n';
 import { LoadingRegion, SkeletonLines } from './Skeleton';
 import { ConvertBanner } from './ConvertBanner';
@@ -16,7 +17,8 @@ import { clearConversion, convertToCode, useConversion } from '../lib/convertToC
 import type { Conversion } from '../dsl/toCode';
 
 // the editor (CodeMirror) loads with the panel, not with the app
-const CodeEditor = lazy(() => import('./code/CodeEditor'));
+const loadEditor = () => import('./code/CodeEditor');
+const CodeEditor = lazy(loadEditor);
 
 /** The editor's box while CodeMirror downloads: a gutter and ragged lines of code. */
 function CodeEditorSkeleton() {
@@ -146,6 +148,10 @@ export function CodePanel() {
     setDraft(c.code);
     loaded.current = c.code;
     useStore.getState().set({ codeDiagram: null });
+    // redrawing needs the icons, which are big: they load while the person reads the code, after the editor
+    void loadEditor()
+      .catch(() => {})
+      .then(loadIcons);
   };
   const conv = useConversion((s) => s.conv);
   const convRef = useRef(conv);

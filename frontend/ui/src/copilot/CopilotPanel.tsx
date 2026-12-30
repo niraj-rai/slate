@@ -80,11 +80,14 @@ export function CopilotPanel() {
         followUps,
         send,
         conversations,
+        olderConversations,
+        showOlderConversations,
         activeConversationId,
         openConversation,
         deleteConversation,
         startNew,
         assistantName,
+        assistantShortName,
         assistantTagline,
         hasHistory,
         placement,
@@ -104,6 +107,12 @@ export function CopilotPanel() {
     // Docked and floating have no room beside the conversation, so an open
     // history list stands in for it.
     const historyInstead = !expanded && historyOpen && hasHistory;
+
+    // A header too narrow for the full name shows the short one, not one cut
+    // off: the page's column is 360 px, and the history button takes a share.
+    const narrow = hasHistory
+        ? { hidden: '@max-[22rem]/header:hidden', shown: '@min-[22rem]/header:hidden' }
+        : { hidden: '@max-[20rem]/header:hidden', shown: '@min-[20rem]/header:hidden' };
 
     // What to offer next — see `nextPrompts`, which the phone's panel shares.
     const prompts = useMemo(
@@ -178,6 +187,16 @@ export function CopilotPanel() {
                         ))}
                     </ul>
                 )}
+                {olderConversations > 0 && (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="mt-1 w-full"
+                        onClick={() => void showOlderConversations()}
+                    >
+                        {t('copilot.showOlder')}
+                    </Button>
+                )}
             </div>
         </>
     );
@@ -246,13 +265,22 @@ export function CopilotPanel() {
                     transcript grew, the header was squeezed out of existence
                     mid-conversation. The composer below it has the same guard
                     for the same reason. */}
-                <div className="relative z-10 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-card/80 px-4 py-3 backdrop-blur-sm">
+                <div className="@container/header relative z-10 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-card/80 px-4 py-3 backdrop-blur-sm">
                     <div className="flex min-w-0 items-center gap-2.5">
                         <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
                             <Sparkles className="size-4 text-primary" />
                         </div>
                         <div className="min-w-0">
-                            <p className="truncate text-body-sm font-semibold">{assistantName}</p>
+                            <p className="truncate text-body-sm font-semibold">
+                                {assistantShortName === assistantName ? (
+                                    assistantName
+                                ) : (
+                                    <>
+                                        <span className={narrow.hidden}>{assistantName}</span>
+                                        <span className={narrow.shown}>{assistantShortName}</span>
+                                    </>
+                                )}
+                            </p>
                             {assistantTagline && (
                                 <p className="truncate text-caption text-muted-foreground">
                                     {assistantTagline}
@@ -399,7 +427,7 @@ export function CopilotPanel() {
                                             line nobody sees after the first
                                             day. */}
                                         <p className="mx-auto mt-3 max-w-xs text-caption leading-relaxed text-muted-foreground/70">
-                                            {t('copilot.caution')}
+                                            {t('copilot.caution', { name: assistantName })}
                                         </p>
                                     </div>
                                 )}

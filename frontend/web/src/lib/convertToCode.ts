@@ -8,7 +8,6 @@ import { isMermaid } from '../dsl/mermaid-detect';
 import type { ParseError } from '../dsl/parser';
 import { partSet } from '../parts/sets';
 import { activeTheme } from '../themes/apply';
-import { loadIcons } from '../icons/registry';
 import { isLinear } from './element';
 import { t, type TKey } from '../i18n';
 
@@ -63,8 +62,6 @@ export function convertToCode(): boolean {
     return false;
   }
   useConversion.setState({ conv, boardId: s.boardId });
-  // redrawing needs the icons: they load while the person reads the code
-  void loadIcons();
   s.set({ panel: 'code' });
   return true;
 }

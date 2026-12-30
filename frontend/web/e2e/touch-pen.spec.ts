@@ -1,5 +1,5 @@
 import type { CDPSession, Page } from '@playwright/test';
-import { test, expect, isTouch } from './fixtures';
+import { test, expect, isTouch, reloadApp, copySelected } from './fixtures';
 
 /**
  * Touch, pen and mouse on the canvas: two-finger pan and pinch with any tool, pen mode, the context
@@ -102,9 +102,8 @@ async function moveFingers(c: CDPSession, fingers: { id: number; from: Point; to
   for (let i = 1; i <= steps; i++) await touch(c, 'touchMove', fingers.map((f) => ({ id: f.id, at: lerp(f.from, f.to, i / steps) })));
 }
 
-test.beforeEach(async ({ context, browserName }) => {
+test.beforeEach(({ browserName }) => {
   test.skip(browserName !== 'chromium', 'touch and pen input go through the Chromium DevTools protocol');
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
 });
 
 test.describe('rotation', () => {
@@ -141,8 +140,7 @@ test.describe('rotation', () => {
 
     // saved with the board
     await app.waitForTimeout(1200);
-    await app.reload();
-    await expect(app.locator('.toolbar')).toBeVisible();
+    await reloadApp(app);
     await expect.poll(async () => (await snap(app)).elements.find((e) => e.id === 'a')?.angle ?? -1).toBeCloseTo(Math.PI / 4, 3);
   });
 
@@ -265,7 +263,7 @@ test.describe('context menu', () => {
     const m = middle(app);
     await seed(app, [{ id: 'a', at: [m[0], m[1] - 120], w: 60, h: 40 }], ['a']);
     // copy the shape, then paste it where the menu opens
-    await app.keyboard.press('ControlOrMeta+c');
+    await copySelected(app);
     const spot: Point = [m[0], m[1] + 80];
     await app.mouse.click(spot[0], spot[1], { button: 'right' });
     const menu = app.getByRole('menu', { name: 'Canvas actions' });

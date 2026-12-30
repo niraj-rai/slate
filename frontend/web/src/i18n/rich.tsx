@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
+import { ASSISTANT, ASSISTANT_SHORT, BRAND } from '../brand';
 import { template, type TKey, type TVars } from './index';
 
 /**
@@ -12,7 +13,13 @@ import { template, type TKey, type TVars } from './index';
  */
 export function rich(key: TKey, parts: Record<string, ReactNode>, vars?: TVars): ReactNode {
   const text = template(key, vars);
-  const all: Record<string, ReactNode> = { ...vars, ...parts };
+  const all: Record<string, ReactNode> = {
+    product: BRAND.name,
+    assistant: ASSISTANT,
+    assistantShort: ASSISTANT_SHORT,
+    ...vars,
+    ...parts,
+  };
   const out: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(/\{(\w+)\}/g)) {

@@ -108,7 +108,7 @@ export default {
 
   // panels
   'action.panel.code': 'Toggle diagram as code',
-  'action.panel.ai': 'Toggle Copilot',
+  'action.panel.ai': 'Toggle {assistant}',
   'action.panel.library': 'Toggle icons & library',
   'action.panel.frames': 'Toggle frames & slides',
   'action.panel.elements': 'Toggle elements list',

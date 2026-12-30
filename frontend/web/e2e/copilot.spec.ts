@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { test, expect, drawRectangle, menuRow, openMenu } from './fixtures';
+import { test, expect, drawRectangle, menuRow, openMenu, ASSISTANT, ASSISTANT_SHORT, reloadApp } from './fixtures';
 
 /**
  * Copilot beside the board (phase 3 slice 2): the platform's panel in its frame (copilot.html),
@@ -94,7 +94,7 @@ test.describe('Copilot beside the board', () => {
     const turns = await fakeApi(app, {
       models: { models: [{ id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }, { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' }], default: 'claude-opus-5-5' },
     });
-    await app.reload();
+    await reloadApp(app);
 
     await openCopilot(app);
     const frame = app.frameLocator('[data-testid="copilot-frame"]');
@@ -125,10 +125,10 @@ test.describe('Copilot beside the board', () => {
 
   test('offers no picker when the server lists one model or none', { tag: '@server' }, async ({ app }) => {
     await fakeApi(app);
-    await app.reload();
+    await reloadApp(app);
     await openCopilot(app);
     const frame = app.frameLocator('[data-testid="copilot-frame"]');
-    await expect(frame.getByRole('complementary', { name: 'Copilot' })).toBeVisible();
+    await expect(frame.getByRole('complementary', { name: ASSISTANT })).toBeVisible();
     // the gear still offers the modes, but no model to choose
     await frame.getByTestId('copilot-settings').click();
     await expect(frame.getByTestId('copilot-mode')).toBeVisible();
@@ -139,7 +139,7 @@ test.describe('Copilot beside the board', () => {
     const turns = await fakeApi(app, {
       answer: offering({ kind: 'custom', renderer: 'canvas.diagram-preview', title: 'Payments', data: { code: 'flowchart\nApi > Ledger', mode: 'insert' } }),
     });
-    await app.reload();
+    await reloadApp(app);
     await openCopilot(app);
     const frame = app.frameLocator('[data-testid="copilot-frame"]');
     await frame.getByTestId('copilot-settings').click();
@@ -164,7 +164,7 @@ test.describe('Copilot beside the board', () => {
 
   test('answers about the board in front of the person, and a citation selects what it names', { tag: '@server' }, async ({ app }) => {
     const turns = await fakeApi(app);
-    await app.reload();
+    await reloadApp(app);
     await drawRectangle(app);
     await app.keyboard.press('Escape');
     // the shape's quick toolbar shows while something is selected, on every screen
@@ -172,7 +172,7 @@ test.describe('Copilot beside the board', () => {
 
     await openCopilot(app);
     const frame = app.frameLocator('[data-testid="copilot-frame"]');
-    await expect(frame.getByRole('complementary', { name: 'Copilot' })).toBeVisible();
+    await expect(frame.getByRole('complementary', { name: ASSISTANT })).toBeVisible();
 
     await frame.getByRole('textbox').fill('What is on this board?');
     await frame.getByRole('textbox').press('Enter');
@@ -193,7 +193,7 @@ test.describe('Copilot beside the board', () => {
 
   test('docks beside the board, which keeps its own controls, and closes', async ({ app }) => {
     await fakeApi(app);
-    await app.reload();
+    await reloadApp(app);
     const button = app.getByTestId('copilot-button');
     const frame = app.getByTestId('copilot-frame');
 
@@ -217,14 +217,14 @@ test.describe('Copilot beside the board', () => {
 
   test('without a model it runs in the browser on the person’s own key; a role without it isn’t offered it at all', { tag: '@server' }, async ({ app }) => {
     await fakeApi(app, { copilot: false });
-    await app.reload();
+    await reloadApp(app);
     await openCopilot(app);
     await expect(app.getByTestId('copilot-frame')).toHaveAttribute('src', '/copilot.html?mode=browser');
 
     // signed in where Copilot answers, but the organisation's roles don't give it to this person
     await app.unrouteAll();
     await fakeApi(app, { permissions: ['canvas.boards.view'] });
-    await app.reload();
+    await reloadApp(app);
     await expect(app.locator('.top-right .pill').first()).toBeVisible();
     await expect(app.getByTestId('copilot-button')).toHaveCount(0);
   });
@@ -237,7 +237,7 @@ test.describe('Copilot beside the board', () => {
         { renderer: 'canvas.diagram-preview', data: { code: 'flowchart\nApi > Ledger\nLedger > Bank\n', mode: 'insert' } },
       ],
     });
-    await app.reload();
+    await reloadApp(app);
     await openCopilot(app);
     const frame = app.frameLocator('[data-testid="copilot-frame"]');
     await frame.getByTestId('copilot-settings').click();
@@ -261,7 +261,7 @@ test.describe('Copilot beside the board', () => {
     await fakeApi(app, {
       answer: offering({ kind: 'custom', renderer: 'canvas.diagram-preview', title: 'Payments', data: { code: 'flowchart\nApi > Ledger', mode: 'insert' } }),
     });
-    await app.reload();
+    await reloadApp(app);
     const frame = await ask(app, 'Draw the payments flow');
 
     // drawn by the app's own engine, before anything is on the board
@@ -270,7 +270,7 @@ test.describe('Copilot beside the board', () => {
     expect(await boardText(app)).not.toContain('Ledger');
 
     await frame.getByRole('button', { name: 'Insert on the board' }).click();
-    await expect(app.getByText('Copilot’s diagram is on the board.')).toBeVisible();
+    await expect(app.getByText(`${ASSISTANT}’s diagram is on the board.`)).toBeVisible();
     await expect.poll(() => boardText(app)).toContain('Ledger');
     // pressed once: the reply's button is spent
     await expect(frame.getByRole('button', { name: 'On the board' })).toBeDisabled();
@@ -278,7 +278,7 @@ test.describe('Copilot beside the board', () => {
 
   test('diagram code that can’t be drawn says why, and offers nothing to press', { tag: '@server' }, async ({ app }) => {
     await fakeApi(app, { answer: offering({ kind: 'custom', renderer: 'canvas.diagram-preview', data: { code: 'flowchart\ngroup Open {' } }) });
-    await app.reload();
+    await reloadApp(app);
     const frame = await ask(app, 'Draw something');
 
     await expect(frame.getByRole('alert')).toContainText('This diagram can’t be drawn', { timeout: 20_000 });
@@ -295,7 +295,7 @@ test.describe('Copilot beside the board', () => {
         data: { topic: 'Onboarding', themes: [{ name: 'First day', ideas: ['Pair with a buddy', 'Ship a small fix'] }, { name: 'First month', ideas: ['Own a feature'] }] },
       }),
     });
-    await app.reload();
+    await reloadApp(app);
     const frame = await ask(app, 'Ideas for onboarding');
 
     await expect(frame.getByTestId('stickies-preview')).toContainText('Pair with a buddy');
@@ -306,7 +306,7 @@ test.describe('Copilot beside the board', () => {
 
   test('a picture goes with the question', { tag: '@server' }, async ({ app }) => {
     const turns = await fakeApi(app);
-    await app.reload();
+    await reloadApp(app);
     await openCopilot(app);
     const frame = app.frameLocator('[data-testid="copilot-frame"]');
     await expect(frame.getByRole('button', { name: 'Attach an image' })).toBeVisible();
@@ -376,7 +376,7 @@ test.describe('Copilot in the browser, on the person’s own key', () => {
 
   test('asks for a key, then answers straight from Anthropic, and Insert puts the diagram on the board', async ({ app }) => {
     const asked = await signedOut(app);
-    await app.reload();
+    await reloadApp(app);
 
     await openCopilot(app);
     const frame = app.frameLocator('[data-testid="copilot-frame"]');
@@ -400,7 +400,7 @@ test.describe('Copilot in the browser, on the person’s own key', () => {
     expect(JSON.stringify(asked[0].body.messages[0].content)).toContain('<record-text>');
 
     await frame.getByRole('button', { name: 'Insert on the board' }).click();
-    await expect(app.getByText('Copilot’s diagram is on the board.')).toBeVisible();
+    await expect(app.getByText(`${ASSISTANT}’s diagram is on the board.`)).toBeVisible();
     await expect.poll(() => boardText(app)).toContain('Ledger');
 
     // another model, chosen behind the composer's gear, answers the next turn
@@ -427,5 +427,5 @@ test.describe('Copilot in the browser, on the person’s own key', () => {
 async function openCopilot(page: Page) {
   if (page.viewportSize()!.width > 600) return page.getByTestId('copilot-button').click();
   await openMenu(page);
-  await menuRow(page, 'Copilot').click();
+  await menuRow(page, ASSISTANT_SHORT).click();
 }

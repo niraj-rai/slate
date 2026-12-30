@@ -31,7 +31,8 @@ export function CopilotNavButton({ collapsed = false, anchorProps }: CopilotNavB
         <SidebarMenuButton
             {...anchorProps}
             icon={Sparkles}
-            label={copilot.assistantName}
+            label={copilot.assistantShortName}
+            aria-label={copilot.assistantName}
             collapsed={collapsed}
             active={copilot.panelState !== 'closed'}
             onClick={copilot.toggle}

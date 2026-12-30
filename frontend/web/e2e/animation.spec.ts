@@ -1,4 +1,4 @@
-import { test, expect, isTouch, openMenu, menuRow } from './fixtures';
+import { test, expect, isTouch, openMenu, menuRow, reloadApp } from './fixtures';
 import type { Page } from '@playwright/test';
 
 // the first diagram waits for the icon sets to load, which is slow on a busy machine
@@ -60,7 +60,7 @@ test.describe('element animations', () => {
     await expect(app.locator('#a11y-announcer')).toHaveText(/Animations paused/);
 
     // the choice is remembered
-    await app.reload();
+    await reloadApp(app);
     await expect(app.locator('svg.scene')).toHaveClass(/xd-paused/);
     await app.keyboard.press('Alt+Shift+A');
     await expect(app.locator('svg.scene')).not.toHaveClass(/xd-paused/);
@@ -274,7 +274,7 @@ test.describe('presentation', () => {
     await app.keyboard.press('Escape');
 
     // saved with the board
-    await app.reload();
+    await reloadApp(app);
     await openFrames(app);
     await expect(app.getByTestId('board-transition')).toHaveValue('fade');
     await expect(app.getByTestId('frame-transition').nth(1)).toHaveValue('zoom');

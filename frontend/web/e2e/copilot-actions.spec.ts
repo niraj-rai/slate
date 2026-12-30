@@ -1,5 +1,5 @@
 import type { FrameLocator, Page, Route } from '@playwright/test';
-import { test, expect, drawRectangle, menuRow, openMenu } from './fixtures';
+import { test, expect, drawRectangle, menuRow, openMenu, ASSISTANT_SHORT, reloadApp } from './fixtures';
 
 /**
  * Copilot's answers you can act on: a card of changes with Apply and Undo, library items to insert,
@@ -61,7 +61,7 @@ async function openCopilot(page: Page) {
   if (page.viewportSize()!.width > 600) await page.getByTestId('copilot-button').click();
   else {
     await openMenu(page);
-    await menuRow(page, 'Copilot').click();
+    await menuRow(page, ASSISTANT_SHORT).click();
   }
   return page.frameLocator('[data-testid="copilot-frame"]');
 }
@@ -91,7 +91,7 @@ const plan = {
 test.describe('Copilot’s cards, signed in', () => {
   test('a card of changes says what it will do; Apply makes them as one step, and Undo takes them off', { tag: '@server' }, async ({ app }) => {
     await server(app, [{ text: 'Here is the plan.', blocks: [custom('canvas.changes', plan)] }]);
-    await app.reload();
+    await reloadApp(app);
     const frame = await openCopilot(app);
     await ask(frame, 'Add a checkout flow');
 
@@ -120,10 +120,10 @@ test.describe('Copilot’s cards, signed in', () => {
 
   test('changes that delete ask first', { tag: '@server' }, async ({ app }) => {
     await server(app, [{ text: 'Clearing it.', blocks: [custom('canvas.changes', { ops: [{ op: 'action', id: 'clear' }] })] }]);
-    await app.reload();
+    await reloadApp(app);
     await drawRectangle(app);
     await app.keyboard.press('Escape');
-    expect(await elementCount(app)).toBe(1);
+    await expect.poll(() => elementCount(app)).toBe(1);
 
     const frame = await openCopilot(app);
     await ask(frame, 'Clear the board');
@@ -131,7 +131,7 @@ test.describe('Copilot’s cards, signed in', () => {
     await card.getByTestId('copilot-apply').click();
     const confirm = card.getByRole('alertdialog', { name: 'Confirm the changes' });
     await expect(confirm).toBeVisible();
-    expect(await elementCount(app)).toBe(1);
+    await expect.poll(() => elementCount(app)).toBe(1);
 
     await confirm.getByRole('button', { name: 'Apply anyway' }).click();
     await expect.poll(() => elementCount(app)).toBe(0);
@@ -141,7 +141,7 @@ test.describe('Copilot’s cards, signed in', () => {
 
   test('library items it offers go on the board one by one, and come off again', { tag: '@server' }, async ({ app }) => {
     await server(app, [{ text: 'These fit.', blocks: [custom('canvas.library', { items: [{ kind: 'shape', id: 'bpmn-task' }, { kind: 'shape', id: 'bpmn-start' }] })] }]);
-    await app.reload();
+    await reloadApp(app);
     const frame = await openCopilot(app);
     await ask(frame, 'BPMN shapes?');
 
@@ -168,7 +168,7 @@ test.describe('Copilot’s cards, signed in', () => {
       },
       { text: 'It is a payments board.', blocks: [] },
     ]);
-    await app.reload();
+    await reloadApp(app);
     const frame = await openCopilot(app);
     await ask(frame, 'Hello');
 
@@ -186,7 +186,7 @@ test.describe('Copilot’s cards, signed in', () => {
   test('Markdown answers show code to copy and sections that fold', { tag: '@server' }, async ({ app }) => {
     const text = 'Two ways:\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\n<details><summary>Why it works</summary>\n\nBecause **arrows** join them.\n</details>';
     await server(app, [{ text, blocks: [] }]);
-    await app.reload();
+    await reloadApp(app);
     const frame = await openCopilot(app);
     await ask(frame, 'Show me');
 
@@ -203,7 +203,7 @@ test.describe('Copilot’s cards, signed in', () => {
 
   test('the selection goes with the message as a chip that can be taken off, and so does a file', { tag: '@server' }, async ({ app }) => {
     const turns = await server(app, [{ text: 'Seen.', blocks: [] }]);
-    await app.reload();
+    await reloadApp(app);
     await drawRectangle(app);
     const frame = await openCopilot(app);
 
@@ -228,7 +228,7 @@ test.describe('Copilot’s cards, signed in', () => {
 
   test('an empty board suggests where to start', { tag: '@server' }, async ({ app }) => {
     await server(app, [{ text: 'Sure.', blocks: [] }]);
-    await app.reload();
+    await reloadApp(app);
     const frame = await openCopilot(app);
     await expect(frame.getByRole('button', { name: /template/i }).first()).toBeVisible();
   });
@@ -285,7 +285,7 @@ test.describe('Copilot’s cards in the browser, on the person’s own key', () 
 
   test('changes it proposes with its tool come as a card to apply and undo', async ({ app }) => {
     const asked = await signedOut(app);
-    await app.reload();
+    await reloadApp(app);
     const frame = await openCopilot(app);
     await expect(app.getByTestId('copilot-frame')).toHaveAttribute('src', '/copilot.html?mode=browser');
     await ask(frame, 'Add a checkout flow');
@@ -307,8 +307,7 @@ test.describe('Copilot’s cards in the browser, on the person’s own key', () 
 
   test('Auto-layout from its quick actions keeps a flow that runs left to right', async ({ app }) => {
     await signedOut(app);
-    await app.reload();
-    await expect(app.locator('.toolbar')).toBeVisible();
+    await reloadApp(app);
     // a flow drawn left to right, a little out of line: Start → Check → Done
     await app.evaluate(async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -360,7 +359,7 @@ test.describe('Copilot’s settings', () => {
       return reply(route, 401, {});
     });
     await page.evaluate(() => localStorage.setItem('slate:ai', JSON.stringify({ apiKey: 'sk-ant-e2e-test' })));
-    await page.reload();
+    await reloadApp(page);
   }
 
   async function opensOverThePanel(page: Page) {

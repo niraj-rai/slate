@@ -1,4 +1,4 @@
-import { test, expect, openMenu, menuRow, drawRectangle, savedBoards } from './fixtures';
+import { test, expect, openMenu, menuRow, drawRectangle, savedBoards, reloadApp } from './fixtures';
 import type { Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -8,8 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 async function waitForServiceWorker(page: Page) {
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) {
-    await page.reload();
-    await expect(page.locator('.toolbar')).toBeVisible();
+    await reloadApp(page);
   }
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 }
@@ -41,8 +40,7 @@ test('downloads the app for offline use, but not every icon', async ({ request }
 test('opens and keeps working offline', async ({ app, context }) => {
   await waitForServiceWorker(app);
   await context.setOffline(true);
-  await app.reload();
-  await expect(app.locator('.toolbar')).toBeVisible();
+  await reloadApp(app);
   await expect(app.locator('.offline-badge')).toBeVisible();
 
   // draw, and it's still there after another offline reload
@@ -51,8 +49,7 @@ test('opens and keeps working offline', async ({ app, context }) => {
   await app.keyboard.press('Escape');
   const saved = async () => (await savedBoards(app)).some((b) => b.includes('"rectangle"'));
   await expect.poll(saved).toBe(true);
-  await app.reload();
-  await expect(app.locator('.toolbar')).toBeVisible();
+  await reloadApp(app);
   expect(await saved()).toBe(true);
 
   // pieces loaded on demand are cached too

@@ -92,14 +92,14 @@ export default {
 
   // tour steps ({next}, {prev} and {key} are keyboard keys)
   'app.tourWelcomeTitle': 'Welcome to {product} 👋',
-  'app.tourWelcomeBody': 'A whiteboard for sketching, diagramming and presenting — with diagrams-as-code and Copilot. This quick tour takes about a minute. Use {next} and {prev} or the buttons.',
+  'app.tourWelcomeBody': 'A whiteboard for sketching, diagramming and presenting — with diagrams-as-code and {assistant}. This quick tour takes about a minute. Use {next} and {prev} or the buttons.',
   'app.tourToolsTitle': 'Drawing tools',
   'app.tourToolsBody': 'Shapes, arrows, pen, text, sticky notes and frames. Each tool has a single-key shortcut shown in its corner — hover any button for details.',
   'app.tourConnectTitle': 'Connect things',
   'app.tourConnectBody': 'Drag an arrow from one shape to another — it stays attached when shapes move. Faster: select a shape and click the blue arrows on its sides to add the next connected shape (or press Alt + arrow keys).',
   'app.tourStyleTitle': 'Style anything',
   'app.tourStyleBody': 'Colours, fill, stroke, sloppiness (clean to hand-drawn), fonts and alignment. It appears when a drawing tool is active or something is selected.',
-  'app.tourAiTitle': 'Copilot',
+  'app.tourAiTitle': '{assistant}',
   'app.tourAiBody': 'Ask about the board in front of you, and get diagrams and sticky notes to add. It answers on your own key or your organisation’s AI provider.',
   'app.tourCodeTitle': 'Diagrams as code',
   // keep the diagram code “User > API > Database” as it is
