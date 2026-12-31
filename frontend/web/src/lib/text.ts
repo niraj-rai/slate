@@ -9,7 +9,13 @@ export interface TextMeasureContext {
 
 let ctx: TextMeasureContext | null = null;
 function getCtx(): TextMeasureContext {
-  if (!ctx) ctx = document.createElement('canvas').getContext('2d')!;
+  if (!ctx) {
+    const c = document.createElement('canvas').getContext('2d')!;
+    // exact letter widths: Chrome on Linux otherwise rounds each letter to a whole pixel, so the same
+    // board would get other sizes there than on a Mac or from the diagram engine
+    c.textRendering = 'geometricPrecision';
+    ctx = c;
+  }
   return ctx;
 }
 

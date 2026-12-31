@@ -153,7 +153,9 @@ test('the code editor loads before the icons, which are big', async ({ app }) =>
   await app.keyboard.press('Enter');
   await expect(app.locator('.code-panel .cm-content')).toContainText('API');
   await expect.poll(() => asked.includes('icons')).toBe(true);
-  expect(asked.slice(0, 3)).toEqual(['editor', 'editor sent', 'icons']);
+  // (WebKit reports the held request more than once, so only the order counts)
+  expect(asked).toContain('editor sent');
+  expect(asked.indexOf('icons')).toBeGreaterThan(asked.indexOf('editor sent'));
 });
 
 test('says when there is nothing to convert', async ({ app }) => {

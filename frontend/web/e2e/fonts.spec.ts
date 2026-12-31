@@ -25,11 +25,13 @@ test('a diagram drawn before the code font has loaded still gets the right size'
     const { generateFromCode } = await load('/src/dsl/generate.ts');
     const { loadIcons } = await load('/src/icons/registry.ts');
     await loadIcons(); // so only the font is left to wait for
-    const before = document.fonts.check("14px 'JetBrains Mono'");
+    // (not document.fonts.check: WebKit says yes to a font that is still loading)
+    const loaded = () => [...document.fonts].some((f) => f.family.includes('JetBrains Mono') && f.status === 'loaded');
+    const before = loaded();
     const drawing = generateFromCode(code);
     setTimeout(() => (window as unknown as { releaseFont(): void }).releaseFont(), 300);
     const { elements } = await drawing;
-    const after = document.fonts.check("14px 'JetBrains Mono'");
+    const after = loaded();
     return { before, after, width: elements.find((e: { fontFamily: string }) => e.fontFamily === 'mono').width as number };
   }, CODE);
   expect(drawn).toEqual({ before: false, after: true, width: WIDTH });
