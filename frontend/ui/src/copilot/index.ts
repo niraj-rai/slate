@@ -52,6 +52,7 @@ export type {
     CopilotVoiceSession,
     CopilotWidgetBlock,
 } from './types';
+export { ASSISTANT_NAME, ASSISTANT_SHORT_NAME, assistantNameFor } from './assistantName';
 export { createCopilotRegistry, type CopilotRegistry } from './registry';
 export { createLocalCopilotStore, noCopilotStore, type CopilotStore } from './storage';
 // What to offer after a reply. Shared with `@slate/ui-native`'s panel, so both choose alike.

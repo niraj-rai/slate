@@ -1,5 +1,5 @@
 import { test as base } from '@playwright/test';
-import { drawRectangle, expect, menuRow, openMenu, savedBoards, test } from './fixtures';
+import { drawRectangle, expect, menuRow, openMenu, savedBoards, test, reloadApp } from './fixtures';
 
 /**
  * Boards saved by versions before IndexedDB (in localStorage) are moved into IndexedDB on the
@@ -24,8 +24,7 @@ base('moves boards saved by older versions into IndexedDB', async ({ page }) => 
   expect(await page.evaluate(() => localStorage.getItem('slate:boards'))).toBeNull();
 
   // it is still a board you can open, and it stays after a reload
-  await page.reload();
-  await expect(page.locator('.toolbar')).toBeVisible();
+  await reloadApp(page);
   await openMenu(page);
   await menuRow(page, 'My boards').click();
   await expect(page.getByText('Legacy board')).toBeVisible();
@@ -47,8 +46,7 @@ test('keeps the last change when the page closes before it is saved', async ({ a
   });
   await app.keyboard.press('ControlOrMeta+a');
   await app.keyboard.press('Delete');
-  await app.reload();
-  await expect(app.locator('.toolbar')).toBeVisible();
+  await reloadApp(app);
   await expect(app.locator('.scene [data-id]')).toHaveCount(0);
   expect(await app.evaluate(() => localStorage.getItem('slate:unsaved'))).toBeNull();
 });

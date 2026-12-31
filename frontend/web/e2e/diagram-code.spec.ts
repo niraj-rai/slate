@@ -1,4 +1,4 @@
-import { test, expect as base } from './fixtures';
+import { test, expect as base, reloadApp } from './fixtures';
 import type { Page } from '@playwright/test';
 
 // drawing the first diagram loads the icon sets, which takes a while on a cold dev server
@@ -108,8 +108,7 @@ test.describe('diagrams as code, each on its own', () => {
     // saved with the board
     const before = await diagrams(app);
     await app.waitForTimeout(1500);
-    await app.reload();
-    await expect(app.locator('.toolbar')).toBeVisible();
+    await reloadApp(app);
     await expect.poll(() => diagrams(app)).toEqual(before);
     await selectIn(app, a.id);
     await openPanel(app);

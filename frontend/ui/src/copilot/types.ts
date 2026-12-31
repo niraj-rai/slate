@@ -661,6 +661,16 @@ export interface CopilotTransport {
      */
     listModels?(): Promise<CopilotModelList>;
     listConversations?(): Promise<CopilotConversationSummary[]>;
+    /**
+     * The same list a page at a time, back to the first conversation, over
+     * `GET /platform/copilot/conversations/page`. Used instead of
+     * `listConversations` when given, with "Show older" under the list:
+     * the plain list stops at a hundred.
+     */
+    listConversationsPage?(
+        page: number,
+        limit: number,
+    ): Promise<{ items: CopilotConversationSummary[]; total: number }>;
     loadConversation?(id: string): Promise<CopilotConversation>;
     deleteConversation?(id: string): Promise<void>;
     renameConversation?(id: string, title: string): Promise<void>;

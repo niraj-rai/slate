@@ -1,5 +1,5 @@
 import type { CDPSession, Page } from '@playwright/test';
-import { test, expect, isTouch, openMenu, menuRow } from './fixtures';
+import { test, expect, isTouch, openMenu, menuRow, reloadApp } from './fixtures';
 
 /**
  * Shape recognition: a pen stroke held still at its end snaps to the shape it looks like; lifting
@@ -184,8 +184,7 @@ test.describe('the switch', () => {
 
     // a moment for the preference to be saved, then it's still off after a reload
     await app.waitForTimeout(300);
-    await app.reload();
-    await expect(app.locator('.toolbar')).toBeVisible();
+    await reloadApp(app);
     await useTool(app, 'freedraw');
     await expect(app.getByRole('checkbox', { name: 'Shape recognition' })).not.toBeChecked();
   });

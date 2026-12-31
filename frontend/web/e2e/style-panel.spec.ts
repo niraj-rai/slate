@@ -1,4 +1,4 @@
-import { test, expect, drawRectangle, isTouch } from './fixtures';
+import { test, expect, drawRectangle, isTouch, reloadApp } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 
 /** Builds a diagram from code: generated boxes have sharp corners. */
@@ -169,8 +169,7 @@ test.describe('panel layout', () => {
     // the group headings are headings, for moving through the panel with a screen reader
     await expect(panel.getByRole('heading', { name: 'Style', level: 3 })).toBeVisible();
 
-    await app.reload();
-    await expect(app.locator('.toolbar')).toBeVisible();
+    await reloadApp(app);
     await drawRectangle(app);
     const again = await openPanel(app);
     await expect(again.getByRole('button', { name: 'Text', exact: true })).toHaveAttribute('aria-expanded', 'false');

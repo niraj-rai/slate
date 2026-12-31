@@ -12,7 +12,7 @@ export default {
   'help.takeTour': 'Take the tour',
 
   // getting started
-  'help.lead': '{product} is a whiteboard for sketching, diagramming and presenting — with diagrams-as-code and Copilot.',
+  'help.lead': '{product} is a whiteboard for sketching, diagramming and presenting — with diagrams-as-code and {assistant}.',
   /** verb: draw on the canvas */
   'help.startDraw': 'Draw',
   'help.startDrawDesc': 'Pick a tool from the toolbar (or press its letter) and drag on the canvas.',
@@ -27,7 +27,7 @@ export default {
   'help.startTemplatesDesc': 'Start from architecture, AI agent, agile and planning templates.',
   'help.startPresent': 'Present & share',
   'help.startPresentDesc': 'Frames become slides. Share a link that contains the whole board.',
-  'help.openAi': 'Open Copilot',
+  'help.openAi': 'Open {assistant}',
   'help.browseTemplates': 'Browse templates',
   'help.allShortcuts': 'All shortcuts',
   /** {key} is the ? key */
@@ -91,7 +91,7 @@ export default {
   'help.scDarkMode': 'Dark / light mode',
 
   'help.scPalette': 'Command palette',
-  'help.scAi': 'Copilot',
+  'help.scAi': '{assistant}',
   'help.scCode': 'Diagram as code',
   'help.scApplyCode': 'Apply diagram code',
   'help.scFormatCode': 'Format diagram code',

@@ -8,6 +8,7 @@
  * blocks read this context and nothing else, which is what lets the same panel
  * ship in Lending, in Money, and in whatever is built next.
  */
+import { ASSISTANT_NAME, ASSISTANT_SHORT_NAME } from './assistantName';
 import { COPILOT_LOAD_FAILED, COPILOT_SEND_FAILED, COPILOT_STOPPED } from './errors';
 import {
     createContext,
@@ -83,6 +84,10 @@ interface CopilotContextValue {
 
     // ── The conversation ─────────────────────────────────────────────────────
     conversations: CopilotConversationSummary[];
+    /** Older conversations the server has that `conversations` does not, yet. */
+    olderConversations: number;
+    /** Brings the next page of them. */
+    showOlderConversations: () => Promise<void>;
     activeConversationId: string | undefined;
     messages: CopilotMessage[];
     /** True from the moment a turn is sent until its reply lands or fails. */
@@ -92,7 +97,11 @@ interface CopilotContextValue {
      * writing — on a transport that streams. The thinking row says so.
      */
     lookingUp: boolean;
-    send: (text: string, payload?: Record<string, unknown>, options?: { event?: boolean; images?: CopilotImage[] }) => Promise<void>;
+    send: (
+        text: string,
+        payload?: Record<string, unknown>,
+        options?: { event?: boolean; images?: CopilotImage[] },
+    ) => Promise<void>;
     /** Whether the composer offers to attach pictures. See CopilotProviderProps.acceptImages. */
     acceptImages: boolean;
     /**
@@ -161,11 +170,16 @@ interface CopilotContextValue {
     ) => void;
     /** Display name — a white-labelled deployment does not call it ours. */
     assistantName: string;
+    /** The name where there is little room. See `CopilotProviderProps.assistantShortName`. */
+    assistantShortName: string;
     assistantTagline?: string;
     voice?: CopilotVoiceAdapter;
     /** Whether the transport can list past conversations. Hides the history sidebar when it cannot. */
     hasHistory: boolean;
 }
+
+/** How many conversations the history list brings at a time. */
+const HISTORY_PAGE = 50;
 
 const Ctx = createContext<CopilotContextValue | null>(null);
 
@@ -216,6 +230,13 @@ export interface CopilotProviderProps {
      * greeting its staff in the corner of every screen.
      */
     assistantName?: string;
+    /**
+     * The name where there is little room: the top bar's button and the
+     * sidebar's row. The full name is still what a screen reader hears and what
+     * the tooltip says. Defaults to our short name, or to `assistantName` when
+     * a deployment has set only that.
+     */
+    assistantShortName?: string;
     assistantTagline?: string;
 
     // No `attribution` prop, deliberately. A "Powered by <product> · <vendor>"
@@ -306,7 +327,8 @@ export interface CopilotProviderProps {
 export function CopilotProvider({
     children,
     transport,
-    assistantName = 'Copilot',
+    assistantName = ASSISTANT_NAME,
+    assistantShortName = assistantName === ASSISTANT_NAME ? ASSISTANT_SHORT_NAME : assistantName,
     assistantTagline,
     suggestions = [],
     followUps = [],
@@ -330,7 +352,7 @@ export function CopilotProvider({
     const permissions = useOptionalPermissions();
 
     const registry = useMemo(() => providedRegistry ?? createCopilotRegistry(), [providedRegistry]);
-    const hasHistory = typeof transport.listConversations === 'function';
+    const hasHistory = typeof (transport.listConversationsPage ?? transport.listConversations) === 'function';
 
     const store = useMemo<CopilotStore>(
         () => (hasHistory ? noCopilotStore : createLocalCopilotStore(storageKey)),
@@ -463,8 +485,15 @@ export function CopilotProvider({
     useEffect(() => {
         if (panelState === 'closed' || !hasHistory || listed.current) return;
         listed.current = true;
-        void transport.listConversations!()
-            .then(setRemote)
+        const first: Promise<{ items: CopilotConversationSummary[]; total: number }> =
+            transport.listConversationsPage
+                ? transport.listConversationsPage(1, HISTORY_PAGE)
+                : transport.listConversations!().then((items) => ({ items, total: items.length }));
+        void first
+            .then(({ items, total }) => {
+                setRemote(items);
+                setHistoryLeft(Math.max(0, total - items.length));
+            })
             .catch(() => {
                 // A history sidebar that cannot load is an empty sidebar, not a
                 // broken assistant. The transcript in front of the person is
@@ -472,6 +501,31 @@ export function CopilotProvider({
                 listed.current = false;
             });
     }, [panelState, hasHistory, transport]);
+
+    // How many older conversations the list has not brought yet.
+    const [historyLeft, setHistoryLeft] = useState(0);
+    const loadingOlder = useRef(false);
+    const showOlder = useCallback(async () => {
+        if (!transport.listConversationsPage || loadingOlder.current) return;
+        loadingOlder.current = true;
+        try {
+            // The page the next one falls on, counted from what is here: one
+            // started or deleted since shifts the pages, so some rows may come
+            // twice and are dropped, and none is stepped over.
+            const page = Math.floor(remote.length / HISTORY_PAGE) + 1;
+            const { items, total } = await transport.listConversationsPage(page, HISTORY_PAGE);
+            const have = new Set(remote.map((c) => c.id));
+            const fresh = items.filter((c) => !have.has(c.id));
+            setRemote((was) => [...was, ...fresh.filter((c) => !was.some((w) => w.id === c.id))]);
+            // Nothing new means nothing more, whatever the count says: a button
+            // that does nothing when pressed is worse than none.
+            setHistoryLeft(fresh.length === 0 ? 0 : Math.max(0, total - remote.length - fresh.length));
+        } catch {
+            // The button is still there to press again.
+        } finally {
+            loadingOlder.current = false;
+        }
+    }, [transport, remote]);
 
     const conversations = useMemo<CopilotConversationSummary[]>(
         () => (hasHistory ? remote : local.map(({ id, title, updatedAt }) => ({ id, title, updatedAt }))),
@@ -491,7 +545,8 @@ export function CopilotProvider({
         void transport
             .listModels()
             .then((list) => {
-                if (current) setModelList(list.models.length > 1 ? list : { models: [], default: list.default });
+                if (current)
+                    setModelList(list.models.length > 1 ? list : { models: [], default: list.default });
             })
             .catch(() => {
                 // no list is no picker: the server's own model still answers
@@ -504,7 +559,10 @@ export function CopilotProvider({
 
     const models = modelList.models;
     // a remembered choice the list no longer offers falls back to the default
-    const model = chosenModel && models.some((m) => m.id === chosenModel) ? chosenModel : modelList.default || undefined;
+    const model =
+        chosenModel && models.some((m) => m.id === chosenModel)
+            ? chosenModel
+            : modelList.default || undefined;
     const chooseModel = useCallback(
         (id: string) => {
             setChosenModel(id);
@@ -651,7 +709,11 @@ export function CopilotProvider({
     }, []);
 
     const send = useCallback(
-        async (text: string, payload?: Record<string, unknown>, options?: { event?: boolean; images?: CopilotImage[] }) => {
+        async (
+            text: string,
+            payload?: Record<string, unknown>,
+            options?: { event?: boolean; images?: CopilotImage[] },
+        ) => {
             const trimmed = text.trim();
             if (!trimmed || thinking) return;
 
@@ -1005,6 +1067,8 @@ export function CopilotProvider({
             placement,
             setPlacement,
             conversations,
+            olderConversations: hasHistory ? historyLeft : 0,
+            showOlderConversations: showOlder,
             activeConversationId,
             messages,
             thinking,
@@ -1035,6 +1099,7 @@ export function CopilotProvider({
             commandRun,
             runCommand,
             assistantName,
+            assistantShortName,
             assistantTagline,
             voice,
             hasHistory,
@@ -1056,6 +1121,9 @@ export function CopilotProvider({
             placement,
             setPlacement,
             conversations,
+            historyLeft,
+            hasHistory,
+            showOlder,
             activeConversationId,
             messages,
             thinking,
@@ -1086,6 +1154,7 @@ export function CopilotProvider({
             commandRun,
             runCommand,
             assistantName,
+            assistantShortName,
             assistantTagline,
             voice,
             hasHistory,

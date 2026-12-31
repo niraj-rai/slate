@@ -12,7 +12,7 @@ import { browserCopilotTransport } from './browser/transport';
 import { KeySetup } from './KeySetup';
 import { loadBrowserKey } from './browser/key';
 import { canvasCopilotRegistry } from './registry';
-import { BRAND } from '../brand';
+import { ASSISTANT, BRAND } from '../brand';
 import { boardAnswered, currentBoard, post, readElements, useBoard } from './board';
 import { catalogForModel } from './catalog';
 import { ContextBar } from './ContextBar';
@@ -155,7 +155,7 @@ export function CopilotApp() {
     <LocaleProvider sources={[UI_MESSAGES]} locales={PANEL_LANGUAGES} locale={locale}>
       <CopilotProvider
         transport={transport}
-        assistantName="Copilot"
+        assistantName={ASSISTANT}
         context={context}
         navigate={navigate}
         registry={registry}

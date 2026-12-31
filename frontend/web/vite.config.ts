@@ -168,6 +168,19 @@ function serviceWorker(): Plugin {
   }
 }
 
+/**
+ * The dev server adds a source map to every module that has none, made again for each request. For the
+ * icon sets that turns 20 MB into 140 MB and holds up every other file, so they carry an empty one.
+ */
+function noIconSourceMaps(): Plugin {
+  return {
+    name: 'slate-no-icon-source-maps',
+    apply: 'serve',
+    enforce: 'post',
+    transform: (code, id) => (/\/@iconify-json\/[^/]+\/icons\.json/.test(id) ? `${code}\n//# sourceMappingURL=data:application/json;base64,e30=` : null),
+  }
+}
+
 /** `.env`, `.env.local` and `.env.example` live at the repository root, next to the backend's settings. */
 const ENV_DIR = fileURLToPath(new URL('../..', import.meta.url))
 
@@ -194,7 +207,7 @@ export default defineConfig(({ mode }) => ({
   // where the app is served from: '/' unless VITE_BASE names a folder (a GitHub Pages project site)
   base: loadEnv(mode, ENV_DIR, 'VITE_').VITE_BASE || '/',
   // Tailwind only touches CSS that imports it: the account pages' and the Copilot frame's, never the editor's
-  plugins: [react(), tailwindcss(), brandPages(), accountPages(), contentSecurityPolicy(relayOrigin(loadEnv(mode, ENV_DIR, 'VITE_').VITE_COLLAB_URL)), serviceWorker()],
+  plugins: [react(), tailwindcss(), noIconSourceMaps(), brandPages(), accountPages(), contentSecurityPolicy(relayOrigin(loadEnv(mode, ENV_DIR, 'VITE_').VITE_COLLAB_URL)), serviceWorker()],
   build: {
     rollupOptions: {
       // three pages: the editor, and the account pages and the Copilot frame, which use the platform's design system

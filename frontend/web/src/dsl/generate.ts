@@ -3,6 +3,7 @@ import type { Arrowhead, FontFamily, Point, XElement } from '../types';
 import { createElement, newId, normalizeLinear } from '../lib/element';
 import { arrowLabelSize, updateBoundArrows } from '../lib/geometry';
 import { DEFAULT_STYLE, NAMED_COLORS } from '../lib/constants';
+import { loadFonts } from '../lib/fonts';
 import { measureText } from '../lib/text';
 import { labelContent, labelPad } from '../render/labelSize';
 import { getIcon, loadIcons } from '../icons/registry';
@@ -800,7 +801,7 @@ function generateErd(d: Diagram, look: Look): XElement[] {
  * diagram engine service runs the same code in Node.
  */
 export async function generateFromCode(code: string, sketchDefault = false, boardTheme: Theme = DEFAULT_THEME): Promise<GenerateResult> {
-  await loadIcons();
+  await Promise.all([loadIcons(), loadFonts()]);
   let d: Diagram;
   if (isMermaid(code)) {
     const { convertMermaid } = await import('./mermaid');
@@ -827,7 +828,7 @@ export async function generateFromCode(code: string, sketchDefault = false, boar
 }
 
 export async function generateFromDiagram(d: Diagram, sketchDefault = false, boardTheme: Theme = DEFAULT_THEME): Promise<GenerateResult> {
-  await loadIcons();
+  await Promise.all([loadIcons(), loadFonts()]);
   const sketch = d.look ? d.look === 'sketch' : sketchDefault;
   theme = boardTheme;
   const cleanFont = theme.font === 'hand' ? 'sans' : theme.font;

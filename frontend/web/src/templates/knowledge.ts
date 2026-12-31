@@ -289,7 +289,7 @@ Incident > Postmortem: documented in
 
 export const AIOPS_AGENTS = `// Agentic AIOps: agents detect, correlate, diagnose and fix incidents, reading and writing a shared knowledge graph
 title Agentic AIOps incident response
-subtitle Specialist agents share one knowledge graph; a person approves any change to production.
+subtitle Specialist agents share one knowledge graph; a person approves any change to production, and an evaluation pipeline gates every agent change.
 direction right
 
 group Telemetry [color: gray] {
@@ -310,6 +310,15 @@ Approve? [shape: diamond, color: yellow, label: "Human approves?"]
 Automation [icon: play, color: green, label: "Automation\\nrun the runbook"]
 On-call [icon: user, color: orange, label: "On-call engineer"]
 Verify [icon: circle-check, color: green, label: "Verify\\nsignals back to normal"]
+group Evaluation pipeline [color: red] {
+  Replay set [icon: list-checks, color: red, label: "Replay set\\npast incidents with known\\ncause and fix"]
+  Eval run [icon: play, color: red, label: "Replay through the agents\\nafter each prompt, model\\nor tool change\\n+ shadow mode on live incidents"]
+  Scores [icon: gauge, color: red, label: "Metrics\\nroot-cause accuracy\\ntime to detect · false alerts\\nfix success · safety"]
+  Review [icon: scale, color: red, label: "LLM judge +\\nSRE review"]
+  Gate [shape: diamond, color: yellow, label: "Better than\\nbaseline?"]
+  Promote [icon: rocket, color: green, label: "Promote agents"]
+  Tune [icon: sliders-horizontal, color: red, label: "Tune prompts, tools\\nand autonomy limits"]
+}
 
 Metrics > Detect
 Logs > Detect
@@ -327,6 +336,9 @@ Approve? > Automation: yes
 Approve? > On-call: no: hand over
 Automation > Verify
 Knowledge graph <-- Verify: outcome [color: green]
+Replay set > Eval run > Scores > Review > Gate
+Gate > Promote: yes
+Gate > Tune: no
 `;
 
 /* ---------- predictive and remediation knowledge graph ---------- */

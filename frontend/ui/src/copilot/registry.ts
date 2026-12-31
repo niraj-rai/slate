@@ -32,7 +32,7 @@ export function createCopilotRegistry(): CopilotRegistry {
                 // The same reasoning as the widget registry: a silent second
                 // registration shows up as the wrong panel in the right place,
                 // which is the hardest kind of bug to be told about.
-                throw new Error(`Copilot block renderer '${name}' is already registered.`);
+                throw new Error(`Assistant block renderer '${name}' is already registered.`);
             }
             blocks.set(name, renderer as CopilotBlockRenderer);
         },
@@ -40,7 +40,7 @@ export function createCopilotRegistry(): CopilotRegistry {
 
         registerSurface(surface) {
             if (surfaces.has(surface.id)) {
-                throw new Error(`Copilot surface '${surface.id}' is already registered.`);
+                throw new Error(`Assistant surface '${surface.id}' is already registered.`);
             }
             surfaces.set(surface.id, surface);
         },

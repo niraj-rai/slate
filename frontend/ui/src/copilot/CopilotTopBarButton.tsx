@@ -60,7 +60,7 @@ export function CopilotTopBarButton({ className, anchorProps }: CopilotTopBarBut
                     )}
                 >
                     <Sparkles className="size-4 text-primary" />
-                    {!phone && <span>{copilot.assistantName}</span>}
+                    {!phone && <span>{copilot.assistantShortName}</span>}
                 </button>
             </TooltipTrigger>
             <TooltipContent side="bottom">{hint}</TooltipContent>

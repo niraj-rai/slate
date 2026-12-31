@@ -1,4 +1,4 @@
-import { test, expect, openMenu, menuRow, drawRectangle } from './fixtures';
+import { test, expect, openMenu, menuRow, drawRectangle, reloadApp } from './fixtures';
 import type { Page } from '@playwright/test';
 
 const SHOTS = process.env.SHOTS; // folder for screenshots while developing
@@ -178,8 +178,7 @@ test.describe('command palette', () => {
     await app.keyboard.press('ControlOrMeta+Shift+P');
     await app.keyboard.type('toggle grid');
     await app.keyboard.press('Enter');
-    await app.reload();
-    await expect(app.locator('.toolbar')).toBeVisible();
+    await reloadApp(app);
     await app.keyboard.press('ControlOrMeta+Shift+P');
     await expect(palette(app).locator('.palette-section').first()).toHaveText('Recent');
     await expect(options(app).first()).toContainText('Toggle grid');

@@ -65,18 +65,64 @@ export const LEGACY_CLIP_MIME = 'slate/elements';
 /** Last copied elements, for pasting when the system clipboard can't be read. */
 export const clipboard: { elements: XElement[] } = { elements: [] };
 
-/** Copies (or cuts) the selection to the clipboard. */
-export async function copySelection(cut = false) {
+/**
+ * Puts text on the system clipboard. Where the browser refuses the clipboard API (no permission, a
+ * page not served over HTTPS), the text is copied from a hidden field instead, which needs neither.
+ * False when both fail.
+ */
+async function writeClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const focused = document.activeElement as HTMLElement | null;
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.readOnly = true; // no on-screen keyboard
+    field.setAttribute('aria-hidden', 'true');
+    field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.append(field);
+    field.focus({ preventScroll: true });
+    field.select();
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      field.remove();
+      focused?.focus({ preventScroll: true });
+    }
+  }
+}
+
+/** The selected elements and their clipboard text; null with nothing selected. */
+function takeSelection() {
   const s = useStore.getState();
   const sel = s.elements.filter((e) => s.selectedIds.includes(e.id));
-  if (!sel.length) return;
+  if (!sel.length) return null;
   clipboard.elements = sel;
-  try {
-    await navigator.clipboard.writeText(JSON.stringify({ type: CLIP_MIME, elements: sel }));
-  } catch {
-    /* clipboard not available */
-  }
-  if (cut) s.deleteElements(sel.map((e) => e.id));
+  return { ids: sel.map((e) => e.id), text: JSON.stringify({ type: CLIP_MIME, elements: sel }) };
+}
+
+/** Copy and Cut from the menus and the palette. When the browser refuses, it says so, and a cut removes nothing. */
+export async function copySelection(cut = false) {
+  const taken = takeSelection();
+  if (!taken) return;
+  const s = useStore.getState();
+  if (!(await writeClipboard(taken.text))) return s.toast(t('dialogs.clipboardUnavailable'), 'error');
+  if (cut) s.deleteElements(taken.ids);
+}
+
+/**
+ * ⌘C and ⌘X: fills the browser's own copy or cut event, which needs no permission and is done before
+ * a paste pressed straight after.
+ */
+export function copyToEvent(e: ClipboardEvent) {
+  const taken = e.clipboardData && takeSelection();
+  if (!taken) return;
+  e.clipboardData!.setData('text/plain', taken.text);
+  e.preventDefault();
+  if (e.type === 'cut') useStore.getState().deleteElements(taken.ids);
 }
 
 /** Deletes the selected elements that are not locked. */

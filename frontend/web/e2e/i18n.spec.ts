@@ -1,4 +1,4 @@
-import { test, expect, openMenu, menuRow } from './fixtures';
+import { test, expect, openMenu, menuRow, reloadApp } from './fixtures';
 import es from '../src/i18n/locales/es';
 import ar from '../src/i18n/locales/ar';
 import en from '../src/i18n/en';
@@ -21,8 +21,7 @@ test('switches the interface language from the main menu and remembers it', asyn
   await expect(app.locator('.main-menu > button')).toHaveAttribute('title', es['menu.menu']!);
 
   // the choice survives a reload
-  await app.reload();
-  await expect(app.locator('.toolbar')).toBeVisible();
+  await reloadApp(app);
   await expect(app.locator('html')).toHaveAttribute('lang', 'es');
   await openMenu(app);
   await expect(menuRow(app, es['menu.myBoards']!)).toBeVisible();

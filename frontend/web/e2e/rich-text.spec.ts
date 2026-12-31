@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, savedBoards } from './fixtures';
+import { test, expect, savedBoards, reloadApp, copySelected } from './fixtures';
 
 /**
  * Lists and tables in sticky notes and text boxes, and the table shape (src/lib/richText.ts,
@@ -466,19 +466,15 @@ test.describe('the table shape', () => {
     // copy and paste makes a second table with the same cells
     const id = (await state(app)).selectedIds[0];
     expect(id).toBe(table.id);
-    // (the system clipboard is shared with tests running alongside: copy again if a paste missed)
-    await expect(async () => {
-      await app.keyboard.press('ControlOrMeta+c');
-      await app.keyboard.press('ControlOrMeta+v');
-      await expect.poll(async () => (await elements(app)).filter((e) => e.type === 'table').length, { timeout: 2000 }).toBeGreaterThan(1);
-    }).toPass();
+    await copySelected(app);
+    await app.keyboard.press('ControlOrMeta+v');
+    await expect.poll(async () => (await elements(app)).filter((e) => e.type === 'table').length).toBe(2);
     const tables = (await elements(app)).filter((e) => e.type === 'table');
     expect(tables[tables.length - 1].table!.rows).toEqual(tables[0].table!.rows);
 
     // saved with the board, and back after a reload
     await expect.poll(async () => (await savedBoards(app)).some((s) => s.includes('"Name","Role","Team"'))).toBe(true);
-    await app.reload();
-    await expect(app.locator('.toolbar')).toBeVisible();
+    await reloadApp(app);
     await expect.poll(async () => (await elements(app)).filter((e) => e.type === 'table').length).toBe(tables.length);
     await expect(app.locator('svg.scene text', { hasText: 'Ada' })).toHaveCount(tables.length);
   });
@@ -526,7 +522,7 @@ async function selectLeft(app: Page, n: number) {
 
 test.describe('formatting part of the text', () => {
   test('a note: shortcuts and the edit bar format the selection, drawn, exported, undone and saved', async ({ app }) => {
-    // a long one, with a paste that may wait on the clipboard other tests share
+    // a long one
     test.slow();
     await newNote(app);
     await app.keyboard.type('make this bold');
@@ -594,18 +590,15 @@ test.describe('formatting part of the text', () => {
 
     // copy and paste keeps the formatting
     expect((await state(app)).selectedIds).toEqual([note.id]);
-    await expect(async () => {
-      await app.keyboard.press('ControlOrMeta+c');
-      await app.keyboard.press('ControlOrMeta+v');
-      await expect.poll(async () => (await elements(app)).filter((e) => e.type === 'sticky').length, { timeout: 2000 }).toBeGreaterThan(1);
-    }).toPass();
+    await copySelected(app);
+    await app.keyboard.press('ControlOrMeta+v');
+    await expect.poll(async () => (await elements(app)).filter((e) => e.type === 'sticky').length).toBe(2);
     const notes = (await elements(app)).filter((e) => e.type === 'sticky');
     expect(notes[notes.length - 1].rich).toEqual(notes[0].rich);
 
     // saved with the board, and back after a reload
     await expect.poll(async () => (await savedBoards(app)).some((s) => s.includes('"hl":"#ffec99"'))).toBe(true);
-    await app.reload();
-    await expect(app.locator('.toolbar')).toBeVisible();
+    await reloadApp(app);
     await expect(app.locator('svg.scene tspan[data-mark="b"]', { hasText: 'bold' })).toHaveCount(notes.length);
   });
 

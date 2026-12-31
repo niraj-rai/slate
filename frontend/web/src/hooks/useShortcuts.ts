@@ -3,7 +3,7 @@ import { useStore } from '../store/store';
 import type { ToolType } from '../types';
 import { insertImageFile } from '../lib/insert';
 import { pasteText } from '../lib/paste';
-import { deleteSelection, openFind } from '../lib/boardActions';
+import { copyToEvent, deleteSelection, openFind } from '../lib/boardActions';
 import { runAction } from '../actions/registry';
 import { formatKey } from '../lib/textFormat';
 import { textTargets } from '../lib/textActions';
@@ -51,10 +51,6 @@ function modAction(key: string, shift: boolean, alt: boolean): string | undefine
       return 'selectAll';
     case 'd':
       return 'duplicate';
-    case 'c':
-      return 'copy';
-    case 'x':
-      return 'cut';
     case 'g':
       return shift ? 'ungroup' : 'group';
     case 'l':
@@ -129,8 +125,7 @@ export function useShortcuts() {
         }
         const id = modAction(key, e.shiftKey, e.altKey);
         if (!id) return;
-        // copy and cut keep the browser's default so the system clipboard event still fires
-        if (id !== 'copy' && id !== 'cut') e.preventDefault();
+        e.preventDefault();
         runAction(id);
         return;
       }
@@ -197,6 +192,14 @@ export function useShortcuts() {
       if (!e.altKey && TOOL_KEYS[key]) runAction(`tool.${TOOL_KEYS[key]}`);
     };
 
+    // ⌘C and ⌘X, through the events the browser sends for them
+    const onCopy = (e: ClipboardEvent) => {
+      if (isTyping(e.target)) return;
+      const s = useStore.getState();
+      if (s.presenting !== null || s.tourStep !== null) return;
+      copyToEvent(e);
+    };
+
     const onPaste = async (e: ClipboardEvent) => {
       if (isTyping(e.target)) return;
       const s = useStore.getState();
@@ -211,9 +214,13 @@ export function useShortcuts() {
     };
 
     window.addEventListener('keydown', onKey);
+    window.addEventListener('copy', onCopy);
+    window.addEventListener('cut', onCopy);
     window.addEventListener('paste', onPaste);
     return () => {
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('copy', onCopy);
+      window.removeEventListener('cut', onCopy);
       window.removeEventListener('paste', onPaste);
     };
   }, []);

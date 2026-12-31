@@ -25,10 +25,10 @@ export default {
   'kc.groupIdeas': 'Ideas & people',
 
   // Ask Copilot
-  'kc.askCopilot': 'Ask Copilot',
+  'kc.askCopilot': 'Ask {assistant}',
   'kc.askPlaceholder': 'Ask a question about this…',
   'kc.askSend': 'Ask',
-  'kc.askUnavailable': 'Copilot isn’t available for your account here.',
+  'kc.askUnavailable': '{assistant} isn’t available for your account here.',
   'kc.askSuggestRead': 'Walk me through this diagram step by step',
   'kc.askSuggestWhy': 'Why is it drawn this way?',
   'kc.askSuggestImprove': 'What’s missing or could be clearer?',
@@ -586,7 +586,7 @@ export default {
   'kc.component.make': 'Draw each component as a box (an icon helps), put related ones in a group, and use dashed arrows (“A --> B: IOrders”) labelled with the interface.',
   'kc.swimlane.make': 'Start the code with “swimlane”, add “lane Name { … }” for each team with its steps inside, and connect steps with arrows. Add “phases A, B” and [phase: A] on steps for stages.',
   'kc.erd.make': 'Start the code with “erd”, write each table as “name { column type pk }”, and join keys with “users.id < orders.user_id” for one-to-many.',
-  'kc.architecture.make': 'Write one box per line with an icon ([icon: server], [icon: aws-lambda]), wrap related boxes in “group Name { … }”, and connect them with labelled arrows. Or ask Copilot to draw it.',
+  'kc.architecture.make': 'Write one box per line with an icon ([icon: server], [icon: aws-lambda]), wrap related boxes in “group Name { … }”, and connect them with labelled arrows. Or ask {assistant} to draw it.',
   'kc.mindmap.make': 'Pick the Mind map template, or paste Mermaid mindmap code: the root first, then each subtopic indented one step further than its parent.',
   'kc.bpmn.make': 'Pick the BPMN template and edit it, or drag BPMN symbols from the Shapes tab of the library and connect them with arrows.',
   'kc.org.make': 'Pick the Org chart template, or write one person per line with “direction down” and join each manager to their reports with lines (“CEO - CTO”).',

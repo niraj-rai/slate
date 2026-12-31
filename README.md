@@ -2,7 +2,7 @@
 
 <h1 align="center">Slate</h1>
 
-<p align="center">A local-first whiteboard for diagrams, sketches and architecture, with diagrams as code and an AI copilot built in.</p>
+<p align="center">A local-first whiteboard for diagrams, sketches and architecture, with diagrams as code and an AI assistant built in.</p>
 
 <p align="center"><a href="https://niraj-rai.github.io/slate/"><b>Open Slate</b></a></p>
 
@@ -14,7 +14,7 @@ Slate runs entirely in your browser. Boards are saved on your device, nothing ne
 
 - **Sketch and diagram**: shapes, arrows that stay connected, text, sticky notes, frames, freehand drawing that snaps to neat shapes when you hold still at the end of a stroke, a hand-drawn or a clean look, and themes for both.
 - **Diagrams as code**: write a flowchart, sequence diagram, ERD or swimlane as text and see it drawn; every diagram keeps its code, so you can change it later either way. Mermaid, draw.io and Excalidraw files import too.
-- **Copilot**: ask the Copilot agent about your board, or have it draw a diagram for you. In Auto mode the diagram is drawn on the board as Copilot writes it. Copilot runs on Claude with your own Anthropic API key, which stays in your browser and is sent only to Anthropic.
+- **Assist**: ask the assistant about your board, or have it draw a diagram for you. In Auto mode the diagram is drawn on the board as it writes it. It runs on Claude with your own Anthropic API key, which stays in your browser and is sent only to Anthropic.
 - **27,000+ icons**, including AWS, Azure, Google Cloud and brand icons, for architecture diagrams.
 - **Diagram guide**: what each common kind of diagram is for and how to read it, with an example you can insert.
 - **Present** a board as slides, with a laser pointer whose colour and trail you choose.
@@ -40,7 +40,7 @@ The product's name, description and colours are in [`frontend/web/brand.json`](f
 
 ## How it's built
 
-React and TypeScript with Vite. The editor draws boards on a canvas (Rough.js for the hand-drawn look), lays out diagrams from code with Dagre, and keeps boards in IndexedDB. `frontend/ui` holds the design-system pieces the Copilot panel and themes use.
+React and TypeScript with Vite. The editor draws boards on a canvas (Rough.js for the hand-drawn look), lays out diagrams from code with Dagre, and keeps boards in IndexedDB. `frontend/ui` holds the design-system pieces the assistant panel and themes use.
 
 ## License
 

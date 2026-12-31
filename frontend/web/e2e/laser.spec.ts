@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, reloadApp } from './fixtures';
 import type { Browser, Page } from '@playwright/test';
 
 /**
@@ -50,7 +50,7 @@ test('a colour and "until cleared" are remembered, and Escape clears the strokes
 
   // remembered after a reload (prefs save shortly after the change)
   await app.waitForTimeout(500);
-  await app.reload();
+  await reloadApp(app);
   await app.keyboard.press('k');
   await expect(panel(app).getByRole('button', { name: 'Blue', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(panel(app).getByRole('button', { name: 'Until cleared', exact: true })).toHaveAttribute('aria-pressed', 'true');

@@ -11,7 +11,7 @@
  */
 import { create } from 'zustand';
 import en from './en';
-import { BRAND } from '../brand';
+import { ASSISTANT, ASSISTANT_SHORT, BRAND } from '../brand';
 
 type EnKey = keyof typeof en;
 /** `foo_one` / `foo_other` are looked up as `foo` with a `count`. */
@@ -142,8 +142,8 @@ function lookup(key: string, vars: TVars | undefined): string {
 
 /** Replaces `{name}` placeholders. Unknown placeholders are left as they are. */
 export function interpolate(text: string, vars?: TVars): string {
-  // `{product}` is the product's name in every string, unless a caller says otherwise
-  const all: TVars = { product: BRAND.name, ...vars };
+  // `{product}` is the product's name in every string, and `{assistant}` the assistant's, unless a caller says otherwise
+  const all: TVars = { product: BRAND.name, assistant: ASSISTANT, assistantShort: ASSISTANT_SHORT, ...vars };
   return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in all ? String(all[name]) : m));
 }
 

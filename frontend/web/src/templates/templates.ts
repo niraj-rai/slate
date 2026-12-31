@@ -515,7 +515,7 @@ direction right
 group Apps [color: gray] {
   Chat assistant [icon: chat]
   Support agent [icon: agent]
-  Coding copilot [icon: copilot]
+  Coding assistant [icon: assistant]
 }
 group AI gateway [color: blue] {
   Router [icon: router]
@@ -531,7 +531,7 @@ group Model providers [color: purple] {
 Evals [icon: evals]
 Observability [icon: observability]
 
-Chat assistant, Support agent, Coding copilot > Router
+Chat assistant, Support agent, Coding assistant > Router
 Router > Prompt cache > PII redaction > Rate limits
 Rate limits > Claude, Gemini, Self-hosted Llama
 Router --> Observability: traces

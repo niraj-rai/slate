@@ -618,19 +618,19 @@
        The sign-in column is its own container and follows the same rule.
     */
     @container app (max-width: 639.98px) {
-        :is([data-slot='button']:not(.h-auto), [data-slot='select-trigger'], [data-slot='field'], input[data-slot='input']:not([type='checkbox'], [type='radio'], [type='range'])):not([data-slot='topbar'] *, [role='grid'] *) {
+        :is([data-slot='button']:not(.h-auto), [data-slot='select-trigger'], [data-slot='field'], [data-slot='date-field'], input[data-slot='input']:not([type='checkbox'], [type='radio'], [type='range'])):not([data-slot='topbar'] *, [role='grid'] *) {
             min-height: 2.5rem;
         }
     }
     @container slate-auth (max-width: 639.98px) {
-        :is([data-slot='button']:not(.h-auto), [data-slot='select-trigger'], [data-slot='field'], input[data-slot='input']:not([type='checkbox'], [type='radio'], [type='range'])) {
+        :is([data-slot='button']:not(.h-auto), [data-slot='select-trigger'], [data-slot='field'], [data-slot='date-field'], input[data-slot='input']:not([type='checkbox'], [type='radio'], [type='range'])) {
             min-height: 2.5rem;
         }
     }
     /* A dialog or sheet is portalled out of the shell, so no shell container
        holds it; on a phone-width window it gets the same 40 px controls. */
     @media (max-width: 639.98px) {
-        :is([role='dialog'], [role='alertdialog']) :is([data-slot='button']:not(.h-auto), [data-slot='select-trigger'], [data-slot='field'], input[data-slot='input']:not([type='checkbox'], [type='radio'], [type='range'])):not([role='grid'] *) {
+        :is([role='dialog'], [role='alertdialog']) :is([data-slot='button']:not(.h-auto), [data-slot='select-trigger'], [data-slot='field'], [data-slot='date-field'], input[data-slot='input']:not([type='checkbox'], [type='radio'], [type='range'])):not([role='grid'] *) {
             min-height: 2.5rem;
         }
     }
@@ -1196,6 +1196,118 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+}
+
+/* The showcase (`AuthShowcase`): the product's own screens in the field
+   between the pill and the claim. A size container, so the frame can be as
+   wide as the field allows *and* short enough that the caption and controls
+   still fit under it — on a 1440 × 900 laptop and a 1280 × 720 one alike.
+
+   The frame is glass on the panel — the panel's own ink at low alpha, not the
+   card — so a light screenshot sits on it the same way in either theme. Only
+   the screenshot is the product's colours; everything around it is
+   `--primary-foreground` on `--primary`, like the pill and the chips. */
+.slate-auth-art[data-showcase] {
+    gap: 28px;
+}
+
+.slate-auth-showcase {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-top: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    container-type: size;
+}
+
+/* Frame width: the field's width, or whatever the height leaves for a 3:2
+   screenshot after the frame's bar and bezel (≈ 42px), the caption (≈ 64px),
+   the controls (≈ 32px) and the gaps between them (≈ 32px). It stops at
+   1000px, before a 1200px screenshot starts to look soft. */
+.slate-auth-frame {
+    width: min(100%, 1000px, calc((100cqh - 170px) * 1.5 + 12px));
+    padding: 0 6px 6px;
+    border-radius: 16px;
+    background: color-mix(in oklch, var(--primary-foreground) 9%, transparent);
+    border: 1px solid color-mix(in oklch, var(--primary-foreground) 16%, transparent);
+    /* A shadow of the panel's own hue, darkened: whichever way the theme
+       turns the ink (light on a deep field, dark on a bright one), a
+       shadow is darker than what it falls on. */
+    box-shadow: var(--elev-lg);
+    box-shadow:
+        0 30px 60px -28px oklch(from var(--primary) calc(l * 0.35) c h / 0.6),
+        0 12px 24px -14px oklch(from var(--primary) calc(l * 0.4) c h / 0.45);
+    backdrop-filter: blur(6px);
+}
+
+.slate-auth-frame-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+}
+
+.slate-auth-frame-dots {
+    position: absolute;
+    left: 8px;
+    display: inline-flex;
+    gap: 6px;
+}
+
+.slate-auth-frame-dots > i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: color-mix(in oklch, var(--primary-foreground) 26%, transparent);
+}
+
+.slate-auth-frame-url {
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 1px 12px;
+    border-radius: 999px;
+    background: color-mix(in oklch, var(--primary-foreground) 10%, transparent);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    opacity: 0.85;
+}
+
+.slate-auth-frame-shot {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    object-position: top left;
+    border-radius: 10px;
+    user-select: none;
+}
+
+/* A slide with a picture for each theme shows the app's. */
+:root:not(.dark) .slate-auth-frame-shot[data-shot='dark'],
+:root.dark .slate-auth-frame-shot[data-shot='light'] {
+    display: none;
+}
+
+/* The carousel's controls take the panel's ink: its tokens restated on the
+   row, so the dots and buttons are the pill's glass rather than white cards
+   and a `--primary` dot on a `--primary` field. */
+.slate-auth-showcase-controls {
+    --card: color-mix(in oklch, var(--primary-foreground) 10%, transparent);
+    --border: color-mix(in oklch, var(--primary-foreground) 22%, transparent);
+    --accent: color-mix(in oklch, var(--primary-foreground) 18%, transparent);
+    --foreground: var(--primary-foreground);
+    --muted-foreground: color-mix(in oklch, var(--primary-foreground) 60%, transparent);
+    --primary: var(--primary-foreground);
+    --ring: var(--primary-foreground);
+}
+
+.slate-auth-showcase-controls button {
+    box-shadow: none;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────

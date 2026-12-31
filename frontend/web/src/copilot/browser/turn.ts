@@ -5,7 +5,7 @@ import { DIAGRAM_ICONS, DIAGRAM_RULES } from '../../dsl/guide';
 import { SAMPLE_CODE } from '../../dsl/samples';
 import { ReplyReader, parseAnswer, peekDraft } from './replyReader';
 import { sanitiseBlocks } from './sanitise';
-import { BRAND } from '../../brand';
+import { ASSISTANT, BRAND } from '../../brand';
 import { MOST as OPS_MOST, OPS_GUIDE, checkOps, type CopilotOp } from '../tools/ops';
 import { searchLibrary, type LibraryKind } from '../catalog';
 import type { CopilotElementDetail } from '../../platform/copilotBridge';
@@ -30,7 +30,7 @@ const DRAWN = ['canvas.diagram-preview'];
 /** Never more rounds of tool calls than this before an answer. */
 const MOST_ROUNDS = 6;
 
-export const SYSTEM = `You are Copilot inside ${BRAND.name}, a whiteboard and diagramming tool for software and AI architecture.
+export const SYSTEM = `You are ${ASSISTANT} inside ${BRAND.name}, a whiteboard and diagramming tool for software and AI architecture.
 You help people understand their boards and change them: what a board shows, how its parts connect, what its diagram code means; and diagrams, sticky notes, shapes, templates, styles and layouts they can apply. You can do nearly anything they can do on the board, always through a card they apply.
 
 How you act on the board:

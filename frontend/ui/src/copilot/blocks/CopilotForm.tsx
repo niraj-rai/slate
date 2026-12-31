@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../primitives/button';
+import { DatePicker } from '../../primitives/date-picker';
 import { Input } from '../../primitives/input';
 import { Label } from '../../primitives/label';
 import { Textarea } from '../../primitives/textarea';
@@ -159,16 +160,17 @@ export function CopilotFields({
                                     onCheckedChange={set}
                                 />
                             </div>
+                        ) : field.kind === 'date' ? (
+                            <DatePicker
+                                id={`${idPrefix}-${field.name}`}
+                                disabled={disabled}
+                                value={String(values[field.name] ?? '')}
+                                onChange={set}
+                            />
                         ) : (
                             <Input
                                 id={`${idPrefix}-${field.name}`}
-                                type={
-                                    field.kind === 'number'
-                                        ? 'number'
-                                        : field.kind === 'date'
-                                          ? 'date'
-                                          : 'text'
-                                }
+                                type={field.kind === 'number' ? 'number' : 'text'}
                                 disabled={disabled}
                                 placeholder={
                                     'placeholder' in field

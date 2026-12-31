@@ -45,7 +45,7 @@ test('draws every built-in sample as the app does', async ({ app, request }, tes
       const inApp = await app.evaluate(
         async ({ code, sketch }) => {
           // the app's fonts, loaded as they are before anyone draws
-          await Promise.all(['16px Kalam', '14px Kalam', '28px Kalam', '16px Inter', '14px Inter', '28px Inter'].map((f) => document.fonts.load(f)));
+          await Promise.all(['16px Kalam', '14px Kalam', '28px Kalam', '16px Inter', '14px Inter', '28px Inter', "14px 'JetBrains Mono'"].map((f) => document.fonts.load(f)));
           const load = (path: string) => import(path);
           const { generateFromCode } = await load('/src/dsl/generate.ts');
           const { DEFAULT_THEME } = await load('/src/themes/themes.ts');

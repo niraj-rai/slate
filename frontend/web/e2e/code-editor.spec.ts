@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, reloadApp } from './fixtures';
 import type { Page } from '@playwright/test';
 
 const SHOTS = process.env.SHOTS; // folder for screenshots while developing
@@ -136,7 +136,7 @@ test.describe('side panel', () => {
     await expect.poll(async () => (await panel.boundingBox())!.width).toBeCloseTo(before.width, 0);
     await handle.focus();
     await app.keyboard.press('ArrowLeft');
-    await app.reload();
+    await reloadApp(app);
     await app.keyboard.press('ControlOrMeta+k');
     await expect.poll(async () => (await app.locator('.code-panel').boundingBox())?.width ?? 0).toBeCloseTo(before.width + 20, 0);
   });
